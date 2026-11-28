@@ -6,7 +6,7 @@
 import { PRESENTATION_FORMS } from './presentation-forms.ts';
 import { RULES_AWAITING_D012_REVIEWER, type PendingMode } from './search-config.ts';
 
-export type RuleStatus = 'D-073' | 'D-072' | 'D-074' | 'awaiting D-012 reviewer';
+export type RuleStatus = 'D-073' | 'D-072' | 'D-074' | 'D-285' | 'awaiting D-012 reviewer';
 export type Rule = {
   id: string;
   status: RuleStatus;
@@ -32,6 +32,13 @@ export const V25_MAP: [number, number[]][] = [
 ];
 
 export const RULES: Rule[] = [
+  // Kit v44 (D-285 A): encoding equivalence for the official King Fahd Complex file (Hafs v3.0), so
+  // that search treats its encodings like the development file's (no spelling rule). Yeh + hamza
+  // above (U+064A U+0654, once in v3.0, at 35:43) is read as yeh with hamza above U+0626, which the
+  // development file has there. It runs first (sequence replacements run before any removal), on
+  // index words and search input. The open tanween U+08F0 to U+08F2 are in V-05 with their old code
+  // points; U+065C, U+06E3 and U+06DC were already removed by V-28, V-20 and V-19.
+  { id: 'E-01', status: 'D-285', side: 'both', seq: [[[0x064a, 0x0654], [0x0626]]] },
   // Approved under D-073 (no reviewer needed).
   { id: 'V-01', status: 'D-073', side: 'both', remove: [0x064e, 0x064f, 0x0650] },
   { id: 'V-02', status: 'D-073', side: 'both', remove: [0x064b, 0x064c, 0x064d] },
@@ -57,7 +64,9 @@ export const RULES: Rule[] = [
   // and remove operations are the draft list's proposals ('draft' mode). interimRemove is the round 1
   // placeholder behaviour for the same code points ('interim-placeholder' mode, awaiting the
   // reviewer); a rule with no interimRemove keeps its characters in that mode, as the placeholder did.
-  { id: 'V-05', status: 'awaiting D-012 reviewer', side: 'both', remove: [0x0656, 0x0657, 0x065e], interimRemove: [0x0656, 0x0657, 0x065e] },
+  // Kit v44 (D-285 A): with the open tanween of the official file, U+08F2 / U+08F0 / U+08F1, which it
+  // writes where the development file has U+0656 / U+0657 / U+065E; treated exactly like them.
+  { id: 'V-05', status: 'awaiting D-012 reviewer', side: 'both', remove: [0x0656, 0x0657, 0x065e, 0x08f0, 0x08f1, 0x08f2], interimRemove: [0x0656, 0x0657, 0x065e, 0x08f0, 0x08f1, 0x08f2] },
   { id: 'V-07', status: 'awaiting D-012 reviewer', side: 'both', remove: [0x0670], interimRemove: [0x0670] },
   { id: 'V-09', status: 'awaiting D-012 reviewer', side: 'both', remove: [0x06e5, 0x06e6], interimRemove: [0x06e5, 0x06e6] },
   { id: 'V-10', status: 'awaiting D-012 reviewer', side: 'both', interimRemove: [0x06e7, 0x06e8], seq: [[[0x0640, 0x06e7], [0x064a]], [[0x0640, 0x06e8], [0x0646]]], map: [[0x06e7, [0x064a]], [0x06e8, [0x0646]]] },

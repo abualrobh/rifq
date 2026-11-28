@@ -1,7 +1,8 @@
 // Build-time data. It reads the source named by RIFQ_RECORD and runs the source gate again, so a
 // release build cannot skip it. This module runs only at build time; nothing here ships to browsers
 // except what the pages render.
-import { juzStarts, loadSource, surahsOf } from '../../core/source-adapter.ts';
+import { juzStarts, loadDevelopmentFile, loadSource, surahsOf } from '../../core/source-adapter.ts';
+import { compareTexts } from '../../core/text-check.ts';
 import { gate, type Mode } from '../../core/source-gate.ts';
 import { juzOfAyah } from '../../core/recent.ts';
 import { enKeys, foldName } from '../../core/surah-match.ts';
@@ -10,7 +11,7 @@ const recordPath = process.env.RIFQ_RECORD;
 if (!recordPath) throw new Error('RIFQ_RECORD is not set. Run the build through scripts/build.ts.');
 export const mode: Mode = process.env.RIFQ_MODE === 'release' ? 'release' : 'development';
 const src = loadSource(recordPath);
-const g = gate(mode, src.record, src.sha256);
+const g = gate(mode, src.record, src.sha256, src.packageSha256);
 if (!g.ok) throw new Error('Source gate failed: ' + g.reasons.join('; '));
 
 export const dev = mode !== 'release';
@@ -39,3 +40,8 @@ import { pagesOf, pageStarts as starts0 } from '../../core/mushaf.ts';
 export const pagesOn = dev && process.env.RIFQ_PAGES !== 'off';
 export const mushafPages = pagesOn ? pagesOf(src.list) : [];
 export const pageStarts: number[] = pagesOn ? starts0(mushafPages) : [];
+// Kit v44 (D-285 A): the development page /dev/text-check/ (development builds only) compares the
+// official file with the D-045 development file the record names. Null in release builds and for a
+// record that names no development file. The texts are passed to the page exactly as in the files.
+const devFile = dev ? loadDevelopmentFile(src) : null;
+export const textCheck = devFile ? { ...compareTexts(src.list, devFile.list), devList: devFile.list, officialList: src.list, devSha256: devFile.sha256 } : null;

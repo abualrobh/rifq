@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import type { Source } from '../src/core/source-adapter.ts';
-import { AYAH_NO_CLOSE, AYAH_NO_OPEN } from '../src/core/ayah-number.ts';
+import { AYAH_MARK_OPEN, AYAH_NO_CLOSE, AYAH_NO_OPEN } from '../src/core/ayah-number.ts';
 
 // Kit v39 (RQ-008 D-186 B, P-23, AC99, AC107): on reader routes the stored number is wrapped in one
 // element for the end-of-ayah ornament. A reader ayah is equal only when its delivered bytes are the
@@ -22,15 +22,17 @@ const h8 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex').slice
 // Byte-level equality only. No decode, no normalization.
 export const sameBytes = (a: Uint8Array, b: Uint8Array) => Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
 
-// Finds every <p ... data-r="S:A">TEXT</p> in a page, as raw bytes.
-export function extractAyat(html: Buffer): { ref: string; bytes: Buffer }[] {
+// Finds every <p ... data-r="S:A">TEXT</p> in a page, as raw bytes. Kit v44: `attr` picks another
+// attribute (the /dev/text-check/ page marks its texts data-o, official, and data-d, development).
+export function extractAyat(html: Buffer, attr = ''): { ref: string; bytes: Buffer }[] {
   const out: { ref: string; bytes: Buffer }[] = [];
+  const open = attr ? Buffer.from(` ${attr}="`) : OPEN;
   let i = 0;
   for (;;) {
-    const k = html.indexOf(OPEN, i);
+    const k = html.indexOf(open, i);
     if (k < 0) break;
-    const q = html.indexOf(0x22, k + OPEN.length);
-    const ref = html.subarray(k + OPEN.length, q).toString('latin1');
+    const q = html.indexOf(0x22, k + open.length);
+    const ref = html.subarray(k + open.length, q).toString('latin1');
     const gt = html.indexOf(0x3e, q);
     const end = html.indexOf(CLOSE, gt);
     out.push({ ref, bytes: html.subarray(gt + 1, end) });
@@ -59,18 +61,20 @@ export function compareSurahPage(src: Pick<Source, 'list' | 'slices'>, s: number
   }
 }
 
-// The stored bytes with the ornament element around the trailing digits, or the same buffer when the
+// The stored bytes with the ornament element around the trailing number, or the same buffer when the
 // text does not end with U+00A0 (bytes C2 A0) and 1 to 4 decimal digits (ASCII or Arabic-Indic or
-// Extended Arabic-Indic, as UTF-8). Byte level only, the same split as splitAyahNumber.
+// Extended Arabic-Indic, as UTF-8), optionally preceded by the end-of-ayah mark U+06DD (bytes DB 9D,
+// kit v44: the official file's own ending). Byte level only, the same split as splitAyahNumber; the
+// opening tag is AYAH_MARK_OPEN when the number starts with U+06DD, else AYAH_NO_OPEN.
 const NBSP = Buffer.from([0xc2, 0xa0]);
-const OPEN_B = Buffer.from(AYAH_NO_OPEN), CLOSE_B = Buffer.from(AYAH_NO_CLOSE);
+const OPEN_B = Buffer.from(AYAH_NO_OPEN), MARK_B = Buffer.from(AYAH_MARK_OPEN), CLOSE_B = Buffer.from(AYAH_NO_CLOSE);
 export function ornamented(b: Uint8Array): Uint8Array {
   const buf = Buffer.from(b);
   const i = buf.lastIndexOf(NBSP);
   if (i < 0) return b;
   const tail = buf.subarray(i + 2).toString('utf8');
-  if (!/^\p{Nd}{1,4}$/u.test(tail)) return b;
-  return Buffer.concat([buf.subarray(0, i + 2), OPEN_B, buf.subarray(i + 2), CLOSE_B]);
+  if (!/^\u06dd?\p{Nd}{1,4}$/u.test(tail)) return b;
+  return Buffer.concat([buf.subarray(0, i + 2), tail.charCodeAt(0) === 0x06dd ? MARK_B : OPEN_B, buf.subarray(i + 2), CLOSE_B]);
 }
 
 // Reader routes, and the RQ-005 Tafseer routes (AC5) when the build has Tafseer on.

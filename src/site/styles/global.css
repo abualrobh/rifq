@@ -629,10 +629,16 @@ div.ap-more, .src-box { container-type: inline-size; }
 .ayah-no::before, .ayah-no::after { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; clip-path: polygon(50% 2.5%, 63.75% 16.75%, 83.5% 16.5%, 83.25% 36.25%, 97.5% 50%, 83.25% 63.75%, 83.5% 83.5%, 63.75% 83.25%, 50% 97.5%, 36.25% 83.25%, 16.5% 83.5%, 16.75% 63.75%, 2.5% 50%, 16.75% 36.25%, 16.5% 16.5%, 36.25% 16.75%); }
 .ayah-no::before { width: 2.9em; height: 2.9em; margin: -1.45em 0 0 -1.45em; background: var(--orn-line); }
 .ayah-no::after { width: 2.7em; height: 2.7em; margin: -1.35em 0 0 -1.35em; background: radial-gradient(circle closest-side, var(--orn-inner) 0 62%, var(--orn-line) 62% 68%, var(--orn-fill) 68%); }
+/* Kit v44 (D-285 A): the official file's ending is its own end-of-ayah mark U+06DD followed by the
+   digits, kept as written in one element (class ayah-mark). The Quran font draws that mark around the
+   digits at the text's own size, so no star is drawn behind it and the element is not shrunk. */
+.ayah-no.ayah-mark { padding-inline: 0; font-size: 1em; }
+.ayah-no.ayah-mark::before, .ayah-no.ayah-mark::after { content: none; display: none; }
 /* AC105: forced colours: the shape gives way to a plain system-colour ring; the number stays. */
 @media (forced-colors: active) {
   .ayah-no::before, .ayah-no::after { display: none; }
   .ayah-no { padding-inline: .3em; border: 1px solid CanvasText; border-radius: .6em; }
+  .ayah-no.ayah-mark { padding-inline: 0; border: 0; }
 }
 /* P-22 (applies with the ornament, D-186 B): each ayah keeps its own actions button (AC26), but it is
    not shown until it gets keyboard focus (or a mouse points at it); its 44 px place is kept, so

@@ -54,9 +54,11 @@ const pageRuns = pagesOn ? surahPageRuns(surah.items) : undefined;
             ornament never part. The element's text content is the stored text byte for byte (AC99):
             nothing is added, removed or changed; the digits stay real text in the Quran font, read
             once by screen readers (AC100, AC101). An ayah not ending that way is shown as stored,
-            with no ornament (AC107; the build lists it). */}
+            with no ornament (AC107; the build lists it). Kit v44 (D-285 A): with the official file the
+            element holds the file's own end-of-ayah mark U+06DD and the digits, as written; class
+            ayah-mark, and the Quran font draws that mark (src/core/ayah-number.ts). */}
         {(() => { const x = splitAyahNumber(a.aya_text); return x
-          ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class="ayah-no">{x.no}</span></p>
+          ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
           : <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>; })()}
         {/* RQ-008 AC26 (kit v38, D-187 A): one actions button per ayah replaces the four per-ayah
             controls of kit v37 (play, play from here, bookmark, Tafseer link); they are in the ayah

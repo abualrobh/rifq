@@ -32,7 +32,8 @@ export type VerifyRow = { ref: string; result: 'same_with_number' | 'same_withou
 // Proposal: 250 ms between pages inside one surah. The docs publish no rate limit, and the
 // Developer Terms treat rate-limit values as confidential.
 export const PAGE_PAUSE_MS = 250;
-const NUMBER_END = /[ \u00a0][0-9\u0660-\u0669\u06f0-\u06f9]+$/u;
+// Kit v44: the number may follow the end-of-ayah mark U+06DD (the official file's form, D-285 A).
+const NUMBER_END = /[ \u00a0]\u06dd?[0-9\u0660-\u0669\u06f0-\u06f9]+$/u;
 
 type Deps = { fetch?: (u: string, i: RequestInit) => Promise<Response>; now?: () => number; pauseMs?: number; timeoutMs?: number };
 

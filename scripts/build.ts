@@ -22,7 +22,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadSource, readRecord, sha256 } from '../src/core/source-adapter.ts';
+import { loadDevelopmentFile, loadSource, readRecord, sha256 } from '../src/core/source-adapter.ts';
+import { compareTexts } from '../src/core/text-check.ts';
 import { gate, type Mode } from '../src/core/source-gate.ts';
 import { writeIndex } from './build-index.ts';
 import { writeHeaders } from './headers.ts';
@@ -87,7 +88,7 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
 
   // 1. Source gate. Release mode stops here unless the record is approved and the hash matches.
   const l = readRecord(recordPath);
-  const g = gate(mode, l.record, l.sha256);
+  const g = gate(mode, l.record, l.sha256, l.packageSha256);
   log({ step: 'gate', mode, ok: g.ok, reasons: g.reasons, sha256: l.sha256 });
   if (!g.ok) { process.exitCode = 2; throw new Error('source gate failed'); }
 
@@ -194,6 +195,28 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
     const bad = got.filter((g) => !byRef.has(g.ref) || !sameBytes(g.bytes, byRef.get(g.ref)!)).length;
     devBad = !got.length || bad > 0;
     log({ step: 'bytes-font-check', ayat: got.length, mismatches: bad });
+    // Kit v44 (D-285 A): /dev/text-check/ shows, for the ayat that differ in more than the open
+    // tanween encoding, the development file's text (data-d) and the official text (data-o). Each must
+    // be the bytes of that file, and the page must list exactly the ayat the comparison finds.
+    const devFile = loadDevelopmentFile(l);
+    const tcf = join(outDir, 'site', 'dev', 'text-check', 'index.html');
+    if (devFile) {
+      const tc = compareTexts(src.list, devFile.list);
+      const html = existsSync(tcf) ? readFileSync(tcf) : Buffer.alloc(0);
+      const o = extractAyat(html, 'data-o'), d = extractAyat(html, 'data-d');
+      const idx = new Map<string, number>(src.list.map((a, n) => [`${a.sora}:${a.aya_no}`, n]));
+      const want = tc.other.map((r) => r.ref).join(',');
+      const badO = o.filter((g) => !idx.has(g.ref) || !sameBytes(g.bytes, src.slices[idx.get(g.ref)!])).length;
+      const badD = d.filter((g) => !idx.has(g.ref) || !sameBytes(g.bytes, devFile.slices[idx.get(g.ref)!])).length;
+      const listOk = o.map((g) => g.ref).join(',') === want && d.map((g) => g.ref).join(',') === want;
+      log({ step: 'bytes-text-check', ayat: tc.ayat, identical: tc.identical, tanweenOnly: tc.tanween, other: tc.other.length, pages: tc.pages, pageDiffs: tc.pageDiffs, shownOfficial: o.length, shownDevelopment: d.length, mismatches: badO + badD, listOk });
+      if (badO + badD > 0 || !listOk || !o.length) devBad = true;
+    } else log({ step: 'bytes-text-check', page: existsSync(tcf), note: 'the record names no development file' });
+  } else {
+    // Kit v44: no development page in a release build (the text-check page above all).
+    const leak = existsSync(join(outDir, 'site', 'dev'));
+    log({ step: 'dev-pages-release', devFolder: leak });
+    if (leak) devBad = true;
   }
   // D-157: no letters-only ayah (either form) in any static file the site serves.
   const lettersScan = tf.on ? checkLettersNotServed(src.list, join(outDir, 'site')) : null;

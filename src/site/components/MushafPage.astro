@@ -64,7 +64,7 @@ const prevName = t(lang, 'mushafGoPage', { label: t(lang, 'prevPage'), p: p - 1 
           </div>}
           <ol class="ayat mp-flow" lang="ar" dir="rtl" aria-label={t(lang, 'ayatLabel')} data-surah={part.s}>{part.items.map((a, k) => (
             <Fragment><li class="ayah-row" id={`m${a.sora}-${a.aya_no}`} data-s={a.sora} data-a={a.aya_no}>{(() => { const x = splitAyahNumber(a.aya_text); return x
-              ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class="ayah-no">{x.no}</span></p>
+              ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
               : <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>; })()}<span class="ayah-tools"><button type="button" class="ayah-act" data-act={a.aya_no} aria-label={t(lang, 'ayahActions', { a: a.aya_no })} aria-haspopup="dialog" data-pending tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button></span></li>{k < part.items.length - 1 ? ' ' : ''}</Fragment>
           ))}</ol>
         </Fragment>

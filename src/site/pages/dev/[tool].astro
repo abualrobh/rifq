@@ -5,8 +5,10 @@ import Layout from '../../layouts/Layout.astro';
 import VerifyText from '../../islands/VerifyText.tsx';
 import QuoteCheck from '../../islands/QuoteCheck.tsx';
 import EnCoverage from '../../islands/EnCoverage.tsx';
-import { counts, dev, surahs } from '../../lib/data';
-export const getStaticPaths = () => (dev ? [{ params: { tool: 'verify-text' } }, { params: { tool: 'font-check' } }, { params: { tool: 'quote-check' } }, { params: { tool: 'tafseer-en-coverage' } }] : []);
+import { counts, dev, record, surahs, textCheck } from '../../lib/data';
+// Kit v44: text-check only when the record names the D-045 development file to compare with (the
+// official record does); never in a release build (textCheck is null there).
+export const getStaticPaths = () => (dev ? [{ params: { tool: 'verify-text' } }, { params: { tool: 'font-check' } }, { params: { tool: 'quote-check' } }, { params: { tool: 'tafseer-en-coverage' } }, ...(textCheck ? [{ params: { tool: 'text-check' } }] : [])] : []);
 const { tool } = Astro.params;
 // Font check: a fixed set of ayat, taken from the approved file at build time.
 const WANT = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7], [2, 255], [2, 282], [112, 1], [112, 2], [112, 3], [112, 4]];
@@ -39,6 +41,29 @@ const rows = WANT.map(([s, a]) => surahs[s - 1]?.items[a - 1]).filter((x) => !!x
       <EnCoverage counts={counts} client:load />
     </>
   )}
+  {tool === 'text-check' && textCheck && (
+    <>
+      <h1 class="surah-title">D-285: the official text (King Fahd Complex, Hafs v3.0) beside the development file</h1>
+      <p data-tc-summary>{textCheck.ayat.toLocaleString('en-US')} ayat: {textCheck.identical.toLocaleString('en-US')} identical, {textCheck.tanween.toLocaleString('en-US')} differ only in how the open tanween is encoded (U+08F0, U+08F1, U+08F2 in v3.0 where the development file has U+0657, U+065E, U+0656), {textCheck.other.length.toLocaleString('en-US')} other. {textCheck.pages.toLocaleString('en-US')} pages, {textCheck.pageDiffs.toLocaleString('en-US')} page differences.</p>
+      <p>Below are the {textCheck.other.length} ayat that differ in more than the open-tanween encoding. For each: the reference, the kind of difference, the code points whose counts differ (open tanween read as the development file's code points), then the development file's text and the official text, both exactly as stored in the two files (with their own endings: the development file's no-break space and number, the official file's no-break space, end-of-ayah mark and number), in the Quran font (Noto Naskh Arabic, Scheherazade New as fallback). Nothing on this page was typed: the build reads both files and checks that each text below is their bytes.</p>
+      <p class="tc-sha">SHA-256 of the official file: <code data-tc-official-sha>{record.sha256}</code>. Of the development file (D-045): <code data-tc-dev-sha>{textCheck.devSha256}</code>.</p>
+      <ol class="tc-list">
+        {textCheck.other.map((r) => (
+          <li class="tc-row" data-tc={r.ref}>
+            <p class="tc-ref"><strong>{r.ref}</strong> · <span data-tc-kind>{r.kind}</span></p>
+            <ul class="tc-cps">
+              {r.diffs.map((d) => <li data-tc-cp={d.cp.toString(16)}>{d.name}: official file {d.official}, development file {d.development}</li>)}
+              {r.tanweenDiffs > 0 && <li data-tc-tanween>also {r.tanweenDiffs} open tanween in the official file (encoding only)</li>}
+            </ul>
+            <p class="tc-label">Development file (D-045)</p>
+            <p class="ayah tc-text" lang="ar" dir="rtl" translate="no" data-d={r.ref}>{textCheck.devList[r.i].aya_text}</p>
+            <p class="tc-label">Official file (Hafs v3.0)</p>
+            <p class="ayah tc-text" lang="ar" dir="rtl" translate="no" data-o={r.ref}>{textCheck.officialList[r.i].aya_text}</p>
+          </li>
+        ))}
+      </ol>
+    </>
+  )}
   {tool === 'font-check' && (
     <>
       <h1 class="surah-title">Font check: QPC Hafs (UthmanicHafs1Ver18) beside Noto Naskh Arabic</h1>
@@ -63,4 +88,11 @@ const rows = WANT.map(([s, a]) => surahs[s - 1]?.items[a - 1]).filter((x) => !!x
   .fc-ref { font-size: .85rem; color: var(--muted); margin: 0; }
   .fc-qpc { font-family: "QF UthmanicHafs1Ver18", serif; }
   .fc-noto { font-family: "Noto Naskh Arabic", serif; }
+  .tc-list { list-style: none; padding: 0; }
+  .tc-row { border-bottom: 1px solid var(--border); padding-block: .75rem; }
+  .tc-ref { margin: 0; }
+  .tc-cps { margin: .25rem 0; padding-inline-start: 1.2rem; font-size: .85rem; overflow-wrap: anywhere; }
+  .tc-label { font-size: .8rem; color: var(--muted); margin: .5rem 0 0; }
+  .tc-text { display: block; }
+  .tc-sha { overflow-wrap: anywhere; word-break: break-all; }
 </style>
