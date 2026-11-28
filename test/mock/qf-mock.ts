@@ -46,8 +46,9 @@ export const OPEN = '\ufd3f', CLOSE = '\ufd3e';
 type Quran = { list: { sora: number; aya_no: number; aya_text: string }[] };
 type Opts = { quran?: Quran; expiresIn?: number; slowMs?: number; now?: () => number; noAudioScope?: boolean; arCatalogueFails?: boolean; audioHang?: (id: number, s: number) => boolean; audioDown?: (id: number, s: number) => boolean; emptyCatalogue?: () => boolean; counts?: number[]; audioOverride?: (id: number, s: number, file: Record<string, unknown>) => Record<string, unknown> };
 
-// The ayah text without the no-break space and number stored at its end (D-068).
-export function bareAyah(t: string): string { return t.replace(/\u00a0[\u0660-\u0669\u06f0-\u06f90-9]+$/u, ''); }
+// The ayah text without the no-break space and number stored at its end (D-068), with the
+// end-of-ayah mark U+06DD before the number when the file writes one (kit v44, official file).
+export function bareAyah(t: string): string { return t.replace(/\u00a0\u06dd?[\u0660-\u0669\u06f0-\u06f90-9]+$/u, ''); }
 
 // A short run of words cut from the source ayah s:a, by program (never typed or generated).
 export function quoteFrom(q: Quran | undefined, s: number, a: number): string | null {

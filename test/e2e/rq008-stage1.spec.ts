@@ -141,7 +141,7 @@ test('R8-04 (AC4, AC97): without JavaScript the tab bar is plain links; developm
 });
 
 test('R8-04b (AC97): development pages are unchanged: no tab bar, no in-place router', async ({ request }) => {
-  for (const p of ['/dev/verify-text/', '/dev/font-check/', '/dev/quote-check/', '/dev/tafseer-en-coverage/']) {
+  for (const p of ['/dev/verify-text/', '/dev/font-check/', '/dev/quote-check/', '/dev/tafseer-en-coverage/', '/dev/text-check/']) {
     const r = await request.get(p);
     if (r.status() !== 200) continue;
     const html = await r.text();
