@@ -632,7 +632,10 @@ div.ap-more, .src-box { container-type: inline-size; }
 /* Kit v44 (D-285 A): the official file's ending is its own end-of-ayah mark U+06DD followed by the
    digits, kept as written in one element (class ayah-mark). The Quran font draws that mark around the
    digits at the text's own size, so no star is drawn behind it and the element is not shrunk. */
-.ayah-no.ayah-mark { padding-inline: 0; font-size: 1em; }
+/* Its inline padding gives the element about the width of the v43 star element (75 px at 200% text),
+   so line breaks and the page-mode actions button's place stay as in v43 (the button is anchored at
+   the number and was outside the page card at 320 px and 200% text with a narrower element). */
+.ayah-no.ayah-mark { padding-inline: .15em; font-size: 1em; }
 .ayah-no.ayah-mark::before, .ayah-no.ayah-mark::after { content: none; display: none; }
 /* AC105: forced colours: the shape gives way to a plain system-colour ring; the number stays. */
 @media (forced-colors: active) {
