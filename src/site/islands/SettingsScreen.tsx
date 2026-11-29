@@ -34,13 +34,15 @@ import { fill } from '../client/fill.ts';
 import { onDeviceChange } from '../client/device-events.ts';
 import { clearTipsSeen, tipList } from '../../core/tips.ts';
 import { TipsDialog } from './Tips.tsx';
+import { DatesPart, JourneyData } from './SettingsJourney.tsx';
+import { JOURNEY_BUILT } from '../client/flags.ts';
 
-type Props = { lang: Lang; counts: number[]; names: [string, string][]; audio: boolean; tafseer?: boolean; dev: boolean };
+type Props = { lang: Lang; counts: number[]; names: [string, string][]; audio: boolean; tafseer?: boolean; dev: boolean; journey?: boolean };
 
 // As the reader page player (AudioPlayer): a name with Latin letters is English, otherwise Arabic.
 const nameLang = (n: string) => (/[A-Za-z]/.test(n) ? 'en' : 'ar');
 
-export default function SettingsScreen({ lang, counts, names, audio, tafseer = false, dev }: Props) {
+export default function SettingsScreen({ lang, counts, names, audio, tafseer = false, dev, journey = false }: Props) {
   const [tipsMsg, setTipsMsg] = useState('');
   const [tipsOpen, setTipsOpen] = useState(false);
   // AC85; AC81 with storage blocked.
@@ -145,6 +147,8 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
           <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
         </button>
       </section>
+      {/* RQ-011 AC100, P-19 (kit v45): Dates, after Appearance (journey builds only). */}
+      {JOURNEY_BUILT && journey && <DatesPart lang={lang} />}
       <section className="set-sec" aria-labelledby="set-size-h">
         <h2 id="set-size-h">{t(lang, 'textSize')}</h2>
         <div className="set-size" role="group" aria-labelledby="set-size-h">
@@ -210,6 +214,8 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
       <section className="set-sec" aria-labelledby="set-data-h" data-set-data>
         <h2 id="set-data-h" ref={dataHeading} tabIndex={-1}>{t(lang, 'deviceData')}</h2>
         <p className="hint">{t(lang, 'bookmarksNote')}</p>
+        {/* RQ-011 AC3, AC62 (kit v45): the journey switch and Clear journey data. */}
+        {JOURNEY_BUILT && journey && <JourneyData lang={lang} />}
         {ready && !ok && <p className="msg alert" data-storage-blocked>{t(lang, 'storageBlocked')}</p>}
         {ready && ok && last && (!confirmLast
           ? <p><button type="button" className="btn" data-set-clear-last ref={lastBtn}

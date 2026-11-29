@@ -45,8 +45,13 @@ export const TALL_TEXT_REM = 40;
 function tallText() {
   const root = document.documentElement;
   const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
-  root.classList.toggle('rifq-tall-text', window.innerHeight / rem < TALL_TEXT_REM);
+  const tall = window.innerHeight / rem < TALL_TEXT_REM;
+  root.classList.toggle('rifq-tall-text', tall);
+  // Kit v45 (D-291 A): where the mini-player is one row (MiniPlayer.tsx compactNow(): narrower than
+  // ONE_ROW_REM, or large text on a phone-width page); the early script uses the same numbers.
+  root.classList.toggle('rifq-one-row', root.clientWidth < ONE_ROW_REM * rem || (tall && matchMedia('(max-width: 51.99rem)').matches));
 }
+export const ONE_ROW_REM = 22;
 
 const w = (typeof window === 'undefined' ? {} : window) as unknown as { __rifqTabs?: boolean };
 if (typeof document !== 'undefined' && !w.__rifqTabs) {

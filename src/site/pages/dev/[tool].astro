@@ -81,8 +81,11 @@ const rows = WANT.map(([s, a]) => surahs[s - 1]?.items[a - 1]).filter((x) => !!x
     </>
   )}
 </Layout>
+{/* Kit v45 (D-340, QA v44 Q4): the QF font face only on the font check page, so the other /dev/
+    pages make no font request the CSP refuses (no report); long code lines wrap (no sideways scroll). */}
+{tool === 'font-check' && <style is:inline set:html={'@font-face { font-family: "QF UthmanicHafs1Ver18"; src: url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2"); font-display: swap; }'} />}
 <style is:global>
-  @font-face { font-family: "QF UthmanicHafs1Ver18"; src: url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2"); font-display: swap; }
+  main code { overflow-wrap: anywhere; word-break: break-word; }
   .fc-list { list-style: none; padding: 0; }
   .fc-row { border-bottom: 1px solid var(--border); padding-block: .5rem; }
   .fc-ref { font-size: .85rem; color: var(--muted); margin: 0; }

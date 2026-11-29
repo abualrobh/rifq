@@ -7,6 +7,12 @@ import { addRecent } from '../../core/recent.ts';
 import { t, type Lang } from '../../core/strings.ts';
 import { headerBottom, innerScroller, topRow } from '../client/place.ts';
 import { revealRow } from '../client/reveal.ts';
+// RQ-011 (D-343 A, kit v45): My journey counts in this same check (AC7, AC87: no second loop).
+import { record, startRecorder } from '../client/journey.ts';
+import { journeyTables } from '../client/meta.ts';
+import { posOf } from '../../core/journey.ts';
+import { CongratsDialog, congratsDue, markShown } from './JourneyParts.tsx';
+import { JOURNEY_BUILT } from '../client/flags.ts';
 
 // Last position (RQ-003 AC4). U-24 is open; this build uses: among the ayat that have stayed
 // visible for 3 seconds without a break, the one nearest the top. "Visible" means at least half of
@@ -18,6 +24,7 @@ export const DWELL_MS = 3000;
 // recorded with its own surah, in the same stored format (surah and ayah; no page number).
 export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: Lang; s: number; count: number; mushaf?: boolean }) {
   const [msg, setMsg] = useState('');
+  const [congrats, setCongrats] = useState(false);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -74,6 +81,14 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
     ]);
 
     const since = new Map<HTMLElement, number>();
+    // RQ-011 AC7 to AC10: the journey's own copy of the same 3-second timers. It is cleared with the
+    // D-062 ones (page hidden, a panel or the surah list open, font not ready), but not while a
+    // recitation drives the position (AC10: ayat on screen still count while it plays).
+    const jsince = new Map<HTMLElement, number>();
+    const counted = new Set<HTMLElement>();
+    const tb = JOURNEY_BUILT ? journeyTables() : null;
+    const journey = JOURNEY_BUILT && !!tb && startRecorder();
+    let due = false; // AC94 a: the congratulation waits for a moment with nothing open and no recitation
     // An ayah counts as visible when at least half of it is on screen, or when it fills at least
     // half of the screen (a long ayah). A sliver at the edge does not count.
     const seen = (e: IntersectionObserverEntry) => e.isIntersecting &&
@@ -82,21 +97,39 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
       const now = performance.now();
       for (const e of entries) {
         const el = e.target as HTMLElement;
-        if (seen(e)) { if (!since.has(el)) since.set(el, now); } else since.delete(el);
+        if (seen(e)) { if (!since.has(el)) since.set(el, now); if (!jsince.has(el)) jsince.set(el, now); } else { since.delete(el); jsince.delete(el); }
       }
     }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], rootMargin: `-${Math.ceil(headerH())}px 0px 0px 0px` });
     let iv = 0;
     let panelWas = false;
+    let dlgWas = false;
     const tick = () => {
-      if (document.visibilityState !== 'visible') { since.clear(); return; }
+      if (document.visibilityState !== 'visible') { since.clear(); jsince.clear(); return; }
+      // RQ-008 AC35, P-7 (kit v38): while the ayah actions panel or the Tafseer panel is open the
+      // last position does not change; the rule starts again from zero when it closes. Kit v45: the
+      // surah list (D-342 A) sets the same mark, so it counts as a panel too (change note AC143).
+      if (document.documentElement.dataset.panel === '1') { since.clear(); jsince.clear(); panelWas = true; return; }
+      // RQ-011 AC9, AC94: no journey counting under any other open dialog (tips, mini-player sheet,
+      // the congratulation); the last position rule is unchanged there (AC5).
+      if (document.querySelector('dialog[open]')) { jsince.clear(); dlgWas = true; } else if (dlgWas) { dlgWas = false; reseed(true); }
+      if (panelWas) { panelWas = false; reseed(); return; }
+      const now = performance.now();
+      if (journey) {
+        const got: number[] = [];
+        for (const [el, t0] of jsince) {
+          if (now - t0 < DWELL_MS || counted.has(el)) continue;
+          counted.add(el);
+          got.push(posOf(tb!, Number(el.dataset.s) || s, Number(el.dataset.a)));
+        }
+        if (record(got)) due = true;
+        if (due && !document.querySelector('dialog[open]') && congratsDue()) {
+          const audio = document.querySelector<HTMLAudioElement>('audio[data-audio]');
+          if (!audio || audio.paused) { due = false; if (markShown()) setCongrats(true); }
+        }
+      }
       // RQ-006 AC50 (D-117 A): while a surah plays, the player saves the playing ayah instead, and
       // the 3-second rule starts again from zero once playback stops.
       if (document.documentElement.dataset.audioFollow === '1') { since.clear(); return; }
-      // RQ-008 AC35, P-7 (kit v38): while the ayah actions panel or the Tafseer panel is open the
-      // last position does not change; the rule starts again from zero when it closes.
-      if (document.documentElement.dataset.panel === '1') { since.clear(); panelWas = true; return; }
-      if (panelWas) { panelWas = false; reseed(); return; }
-      const now = performance.now();
       let best = 0, bs = 0;
       for (const [el, t0] of since) {
         if (now - t0 < DWELL_MS) continue;
@@ -117,7 +150,7 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
       iv = window.setInterval(tick, 500);
     });
     // The ayat on screen now start their 3 seconds again (after the tab was hidden, or a panel closed).
-    function reseed() {
+    function reseed(journeyOnly = false) {
       const now = performance.now();
       // Kit v43: on a Mushaf page whose card scrolls inside itself, only the card's part on screen.
       const sc = innerScroller()?.getBoundingClientRect();
@@ -125,7 +158,7 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
       for (const r of rows) {
         const b = r.getBoundingClientRect();
         const vis = Math.min(b.bottom, bottom) - Math.max(b.top, top);
-        if (vis > 0 && (vis >= 0.5 * b.height || vis >= 0.5 * (bottom - top))) since.set(r, now);
+        if (vis > 0 && (vis >= 0.5 * b.height || vis >= 0.5 * (bottom - top))) { if (!journeyOnly) since.set(r, now); jsince.set(r, now); }
       }
     }
     const onVis = () => { if (document.visibilityState === 'visible') reseed(); };
@@ -142,5 +175,8 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
     };
   }, [lang, s, count, mushaf]);
 
-  return <p className="toast" role="status" aria-live="polite" data-reader-status>{msg}</p>;
+  return <>
+    <p className="toast" role="status" aria-live="polite" data-reader-status>{msg}</p>
+    {JOURNEY_BUILT && congrats && <CongratsDialog lang={lang} onClose={() => setCongrats(false)} />}
+  </>;
 }

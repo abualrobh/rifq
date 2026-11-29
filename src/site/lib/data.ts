@@ -45,3 +45,9 @@ export const pageStarts: number[] = pagesOn ? starts0(mushafPages) : [];
 // record that names no development file. The texts are passed to the page exactly as in the files.
 const devFile = dev ? loadDevelopmentFile(src) : null;
 export const textCheck = devFile ? { ...compareTexts(src.list, devFile.list), devList: devFile.list, officialList: src.list, devSha256: devFile.sha256 } : null;
+// Kit v45: page numbers from the development copy unless the record is approved and takes `page`
+// from the official file (RQ-009 AC50, RQ-011 AC6); and My journey (RQ-011, D-343 A) only in builds
+// with page mode (AC6: none in a release build until the official page field and the privacy
+// wording are approved, AC73). scripts/build.ts makes the same choices for the browser data.
+export const pagesDev = !(src.record.status === 'approved' && (src.record.fields?.fromOfficial ?? []).includes('page'));
+export const journeyOn = pagesOn;

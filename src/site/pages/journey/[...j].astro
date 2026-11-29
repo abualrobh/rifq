@@ -1,0 +1,7 @@
+---
+// RQ-011 (kit v45): /journey/ in builds with the journey only (AC6); none in a release build.
+import JourneyPage from '../../components/JourneyPage.astro';
+import { journeyOn } from '../../lib/data';
+export const getStaticPaths = () => (journeyOn ? [{ params: { j: undefined } }] : []);
+---
+<JourneyPage lang="ar" />

@@ -8,12 +8,14 @@ import { getStorage, load, refExists, type Saves } from '../../core/store.ts';
 import { juzOfAyah } from '../../core/recent.ts';
 import { ayahPath, savedPath, t, type Lang } from '../../core/strings.ts';
 import { onDeviceChange } from '../client/device-events.ts';
+import HomeJourney from './HomeJourney.tsx';
+import { JOURNEY_BUILT } from '../client/flags.ts';
 
-type Props = { lang: Lang; counts: number[]; names: [string, string][]; juz: { juz: number; s: number; a: number }[]; juzOk: boolean };
+type Props = { lang: Lang; counts: number[]; names: [string, string][]; juz: { juz: number; s: number; a: number }[]; juzOk: boolean; journey?: boolean };
 
 export const HOME_BOOKMARKS = 3;
 
-export default function HomeSaved({ lang, counts, names, juz, juzOk }: Props) {
+export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = false }: Props) {
   const [ready, setReady] = useState(false);
   const [ok, setOk] = useState(true);
   const [saves, setSaves] = useState<Saves>({ v: 1, b: [], l: null });
@@ -50,6 +52,8 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk }: Props) {
       {/* AC93 (P-4): before the island loads, room for the card when the early script saw a saved
           position (html.rifq-last); hidden, no text. */}
       {!ready && <p className="continue home-continue reserve-last" aria-hidden="true"><a><span className="cc-kicker">{'\u00a0'}</span><span className="cc-name">{'\u00a0'}</span><span className="cc-sub">{'\u00a0'}</span><span className="cc-go" /></a></p>}
+      {/* RQ-011 AC58 (kit v45): the "Today" section, after the continue card, before mySaved. */}
+      {JOURNEY_BUILT && journey && <HomeJourney lang={lang} />}
       <section className="home-sec" aria-labelledby="my-saved-h" data-my-saved>
         <div className="home-sec-head">
           <h2 id="my-saved-h">{t(lang, 'mySaved')}</h2>

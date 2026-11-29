@@ -31,6 +31,23 @@ function reciterField(): { reciter?: number } {
   const r = rawSettings().reciter;
   return Number.isInteger(r) && (r as number) > 0 && (r as number) < 100000 ? { reciter: r as number } : {};
 }
+// Kit v45 (RQ-011 AC100, AC103): the date calendar and the Hijri adjustment, kept by every writer.
+export function dateFields(): { cal?: 'g' | 'h' | 'b'; hadj?: -1 | 1 } {
+  const v = rawSettings(), o: { cal?: 'g' | 'h' | 'b'; hadj?: -1 | 1 } = {};
+  if (v.cal === 'g' || v.cal === 'h' || v.cal === 'b') o.cal = v.cal;
+  if (v.hadj === -1 || v.hadj === 1) o.hadj = v.hadj;
+  return o;
+}
+// Returns false when the choice could not be stored (AC100: settingsNotRemembered).
+export function writeDateFields(cal: 'g' | 'h' | 'b', hadj: -1 | 0 | 1): boolean {
+  try {
+    const v = { ...rawSettings(), cal } as Record<string, unknown>;
+    if (hadj) v.hadj = hadj; else delete v.hadj;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(v));
+    const b = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+    return b.cal === cal && (b.hadj ?? 0) === hadj;
+  } catch { return false; }
+}
 export function readReciter(): number | null { return reciterField().reciter ?? null; }
 // Returns false when the choice could not be stored (AC16).
 export function writeReciter(id: number): boolean {
@@ -40,6 +57,7 @@ export function writeReciter(id: number): boolean {
     if (SIZES.includes(v.size as number)) keep.size = v.size;
     if (v.dark === true || v.dark === false) keep.dark = v.dark;
     if (v.view === 'pages') keep.view = 'pages'; // kit v43 (RQ-009 AC4): the reading view is kept
+    Object.assign(keep, dateFields()); // kit v45 (RQ-011 AC100, AC103): the date settings are kept
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...keep, reciter: id }));
     return JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}').reciter === id;
   } catch { return false; }
@@ -56,7 +74,7 @@ export function apply(s: S): boolean {
   d.classList.toggle('dark', s.dark);
   if (anchor) window.scrollBy({ top: anchor.el.getBoundingClientRect().top - anchor.top, behavior: 'instant' as ScrollBehavior });
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, ...reciterField(), ...viewField() }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, ...reciterField(), ...viewField(), ...dateFields() }));
     const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
     return v?.size === s.size && v?.dark === s.dark;
   } catch { return false; /* reading continues without saved settings */ }

@@ -1,5 +1,6 @@
-// RQ-008 v1.0 stage 3 (kit v39, D-199): the reader header (AC50), the Mushaf-style end-of-ayah
-// ornament (D-186 B, AC98 to AC107, D-194 A, D-191 A) with P-22, and the Go to view (AC10, AC59 to
+// RQ-008 v1.0 stage 3 (kit v39, D-199): the reader header (AC50), the end of each ayah (since kit v44
+// the font's own ayah sign, D-337 A, which replaces the D-186 B star for the official text; AC98 to
+// AC107, D-191 A) with P-22, and the Go to view (AC10, AC59 to
 // AC69, D-190 C, D-092). Arabic and English, made-up data (the local mock), disposable profiles. No
 // Arabic characters and no Quran text in this file: expected text comes from the source file and
 // strings.ts; Arabic-Indic digits and the article are written as code points. RIFQ_SHOTS (private
@@ -96,7 +97,7 @@ for (const lang of LANGS) {
   });
 }
 
-test('R10-02 (D-186 B, AC57, AC98, AC99, AC100, AC101, AC107, P-23): every reader ayah keeps its stored text byte for byte; the stored number sits in one ornament element; no text is added', async ({ page }) => {
+test('R10-02 (D-337 A, AC57, AC98, AC99, AC100, AC101, AC107, P-23): every reader ayah keeps its stored text byte for byte; the stored ending (the official ayah sign and number) sits in one element; no text is added', async ({ page }) => {
   test.setTimeout(240_000);
   for (const route of ['/', '/en/']) for (const s of [1, 2, 3, 36, 112, 114]) {
     await page.goto(`${route}${s}/`);
@@ -127,7 +128,7 @@ test('R10-02 (D-186 B, AC57, AC98, AC99, AC100, AC101, AC107, P-23): every reade
 });
 
 for (const lang of LANGS) {
-  test(`R10-03 (AC102, AC103, AC104, AC106, D-194 A, D-191 A): the ornament scales with the 5 sizes, stays on the last word's line, never overlaps other lines or marks; outline 3:1, digits 4.5:1 in the text colour, light and dark, ${lang}`, async ({ browser }) => {
+  test(`R10-03 (D-337 A, AC102, AC103, AC104, AC106, D-191 A): the font's ayah sign scales with the 5 sizes, stays on the last word's line, never overlaps other lines or marks; no star is drawn; the digits are in the text colour, light and dark, ${lang}`, async ({ browser }) => {
     test.setTimeout(240_000);
     for (const dark of [false, true]) for (const size of [1.25, 1.5, 1.75, 2, 2.5]) {
       const ctx = await browser.newContext({ viewport: MOBILE, baseURL: 'http://127.0.0.1:8812' });

@@ -42,6 +42,9 @@ import { AUDIO_LIMIT_PER_MINUTE, type AudioRecord } from '../src/worker/audio.ts
 import { AUDIO_ORIGIN } from '../src/core/audio.ts';
 import { RULES_AWAITING_D012_REVIEWER } from '../src/core/search-config.ts';
 import { pagesOf, pageStarts } from '../src/core/mushaf.ts';
+import { juzStarts, surahsOf } from '../src/core/source-adapter.ts';
+import { enKeys, foldName } from '../src/core/surah-match.ts';
+import { checkTables, makeTables } from '../src/core/journey.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -152,6 +155,34 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
     process.env.RIFQ_PAGE_STARTS = JSON.stringify(pageStarts(mushaf));
   } else process.env.RIFQ_PAGE_STARTS = 'null';
   log({ step: 'pages-flag', pages: pagesOn, ...(pagesOn ? { pages604: mushaf.length - 1, ayat: mushaf.reduce((n, p) => n + p.length, 0) } : {}) });
+  // Kit v45 (D-339 A context, RQ-009 AC50, RQ-011 AC6): the page numbers come from the development
+  // copy unless the record is approved and names `page` among the fields from the official file.
+  const pagesDev = !(l.record.status === 'approved' && (l.record.fields?.fromOfficial ?? []).includes('page'));
+  process.env.RIFQ_PAGES_DEV = pagesDev ? 'on' : 'off';
+  // Kit v45 (D-342 A; change note AC134, AC144, P-31): the surah list data for the reader header's
+  // surah list (number, names, ayah count, first juz; the search forms used for matching only), from
+  // the approved file, compiled into the shared client module (src/site/client/meta.ts): no request.
+  // RQ-011 (D-343 A, AC6, AC73): My journey only in builds with page mode (development builds; a
+  // release build waits for the official page field and the privacy wording). AC90, AC91: the
+  // journey's tables (position, page, surah, juz of each ayah) must equal the file's.
+  const sl = surahsOf(src.list);
+  const journeyOn = pagesOn;
+  const meta = {
+    c: [0, ...sl.map((x) => x.items.length)], ar: ['', ...sl.map((x) => x.ar)], en: ['', ...sl.map((x) => x.en)],
+    f: ['', ...sl.map((x) => foldName(x.ar))], k: [['', ''], ...sl.map((x) => enKeys(x.en))], j: [0, ...sl.map((x) => x.items[0]?.jozz ?? 0)],
+    js: juzStarts(src.list),
+  };
+  process.env.RIFQ_META = JSON.stringify(meta);
+  process.env.RIFQ_FLAGS = JSON.stringify({ pd: pagesDev, jn: journeyOn });
+  process.env.RIFQ_JOURNEY = journeyOn ? 'on' : 'off';
+  let journeyBad = false;
+  if (journeyOn) {
+    const tb = makeTables(meta.c, pageStarts(mushaf), meta.js);
+    const problems = checkTables(tb, src.list);
+    journeyBad = problems.length > 0;
+    log({ step: 'journey-tables', ayat: tb.n, pages: 604, surahs: meta.c.length - 1, juz: new Set(Array.from(tb.juzOf)).size, problems });
+  }
+  log({ step: 'client-meta', bytes: Buffer.byteLength(process.env.RIFQ_META), pagesDev, journey: journeyOn });
   process.env.ASTRO_TELEMETRY_DISABLED = '1';
   const { build: astroBuild } = await import('astro');
   // Astro puts its temporary prerender bundle inside outDir only when outDir "starts with" the
@@ -221,7 +252,9 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // D-157: no letters-only ayah (either form) in any static file the site serves.
   const lettersScan = tf.on ? checkLettersNotServed(src.list, join(outDir, 'site')) : null;
   if (lettersScan) log({ step: 'letters-not-served', files: lettersScan.files, probes: lettersScan.probes, hits: lettersScan.hits.length });
-  const bad0 = mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  const journeyLeak = !journeyOn && (existsSync(join(outDir, 'site', 'journey')) || existsSync(join(outDir, 'site', 'en', 'journey')));
+  if (!journeyOn) log({ step: 'journey-release', journeyFolders: journeyLeak });
+  const bad0 = journeyBad || journeyLeak || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the

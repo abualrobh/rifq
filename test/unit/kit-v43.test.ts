@@ -17,9 +17,14 @@ const warm = readFileSync(new URL('../../src/worker/warm.ts', import.meta.url), 
 
 test('FIND-CJ: the early inline script sets rifq-tall-text with the same 40-line rule as tabbar.ts', () => {
   const n = Number(/export const TALL_TEXT_REM = (\d+);/.exec(tabbar)![1]);
-  const early = /<script is:inline>(\(function\(\)\{[\s\S]*?\}\)\(\);)<\/script>/.exec(layout);
+  // Kit v45: the script text is the template `early` (its journey part only in journey builds).
+  const early = /const early = String\.raw`(\(function\(\)\{[\s\S]*?\}\)\(\);)`;/.exec(layout);
   assert.ok(early, 'the early inline script');
-  assert.match(early![1], new RegExp(`innerHeight/r<${n}\\)d\\.classList\\.add\\('rifq-tall-text'\\)`));
+  // Kit v45 (D-291 A): the rule is kept in T, which also feeds html.rifq-one-row (the mini-player's
+  // one-row rule: narrower than 22rem, or T on a phone-width page; tabbar.ts ONE_ROW_REM).
+  assert.match(early![1], new RegExp(`T=innerHeight/r<${n};if\\(T\\)d\\.classList\\.add\\('rifq-tall-text'\\)`));
+  const one = Number(/export const ONE_ROW_REM = (\d+);/.exec(tabbar)![1]);
+  assert.match(early![1], new RegExp(`d\\.clientWidth<${one}\\*r\\|\\|T&&matchMedia\\('\\(max-width: 51\\.99rem\\)'\\)\\.matches\\)d\\.classList\\.add\\('rifq-one-row'\\)`));
   assert.match(early![1], /getComputedStyle\(d\)\.fontSize/);
   // Nothing is read from storage for the class: the rule uses the screen and the root font only.
   const part = early![1].slice(early![1].indexOf('var r=parseFloat'));
