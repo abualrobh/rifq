@@ -152,7 +152,9 @@ for (const lang of LANGS) for (const dark of [false, true]) {
   test(`V46-05 (D-355): before the Settings island loads, the night switch follows night mode (no flash); ${dark ? 'dark' : 'light'}, ${lang}`, async ({ page }) => {
     await page.addInitScript(TIPS);
     if (dark) await page.addInitScript(DARK);
-    await page.route(/\/_astro\/SettingsScreen\.[^/]+\.js$/, (r) => r.abort());
+    // No island hydrates: astro-island is taken by an empty element before Astro defines it. The
+    // layout's early inline script still runs (it sets html.dark).
+    await page.addInitScript(() => { customElements.define('astro-island', class extends HTMLElement {}); });
     await page.goto(`${home(lang)}settings/`);
     await page.waitForTimeout(800);
     await expect(page.locator('[data-night-switch]')).toBeDisabled();
