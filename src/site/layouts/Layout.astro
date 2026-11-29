@@ -60,6 +60,9 @@ const switchTail = t(lang, 'surahSwitchName', { s: '\u0001', name: '\u0001' }).s
     {reader && reader.pageRuns && <meta name="rifq-ayah-pages" content={reader.pageRuns} data-s={reader.s} />}
     {inPlace && <meta name="rifq-page" content="a1" />}
     {inPlace && notFound && <meta name="rifq-not-found" content="1" />}
+    {/* Kit v46 (D-352, QA v45 FIND-DO): before the router, so its popstate listener is added first
+        (client/pop-first.ts); the surah list's Back step then never reaches the router. */}
+    {inPlace && <script>import '../client/pop-first.ts';</script>}
     {inPlace && <ClientRouter fallback="swap" />}
     {inPlace && <script>import '../client/nav.ts';</script>}
     <script is:inline set:html={early}></script>

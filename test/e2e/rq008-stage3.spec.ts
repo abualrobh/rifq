@@ -330,12 +330,16 @@ test('R10-07 (AC65): direct results update within 200 ms of the last key with 4x
 });
 
 for (const lang of LANGS) {
-  test(`R10-08 (AC66, AC67, AC10, AC69, P-3): word search only when asked, by POST body; nothing typed is kept; the home box is the same view; chips fill the box, ${lang}`, async ({ page, seen, context }) => {
+  test(`R10-08 (AC66, AC67, AC10, AC69, P-3): word search only when asked, by POST body; nothing typed is kept; the Search tab box (D-356 A: Home has none); chips fill the box, ${lang}`, async ({ page, seen, context }) => {
     await page.setViewportSize(MOBILE);
+    // Kit v46 (D-356 A): Home has no Go to box; the same view is the Search tab's.
     await page.goto(P(lang, ''));
     await hydrated(page);
-    const box = page.locator('[data-home-goto]');
-    await expect(box.locator('[data-goto-input]')).toHaveAccessibleName(t(lang, 'gotoLabel'));
+    await expect(page.locator('[data-home-goto], [data-goto]')).toHaveCount(0);
+    await page.goto(P(lang, 'search/'));
+    await hydrated(page);
+    const box = page.locator('main [data-goto]');
+    await expect(box.locator('[data-goto-input]')).toHaveAccessibleName(t(lang, 'gotoSearchLabel'));
     await box.locator('[data-goto-input]').fill('2:255');
     await expect(box.locator('[data-goto-result]').first()).toHaveAttribute('data-goto-ref', '2:255');
     // Chips: the box gets the chip's text and its results (AC69); names from the file.
@@ -370,7 +374,7 @@ for (const lang of LANGS) {
     await expect(page).toHaveURL(/saved\/$/);
     await page.goBack();
     await hydrated(page);
-    await expect(page.locator('[data-home-goto] [data-goto-input]')).toHaveValue('');
+    await expect(page.locator('main [data-goto-input]')).toHaveValue('');
   });
 }
 

@@ -90,13 +90,14 @@ test('D092-01: two letters after the Arabic article find the surah in the index 
     const offered = (await r.json()).offers.filter((o: { kind: string }) => o.kind === 'surah').map((o: { s: number }) => o.s);
     expect(offered, `surah ${s.n}`).toContain(s.n);
   }
-  // In the browser: the index filter and the home search offers, for surah 2.
+  // In the browser: the index filter and the Go to offers, for surah 2 (kit v46, D-356 A: on the
+  // Search tab; Home has no box).
   const q2 = [...afterArticle(foldName(surahs[1].ar))].slice(0, 2).join('');
   await page.goto('/surahs/');
   await hydrated(page);
   await filter(page, q2);
   expect(await visible(page)).toContain(2);
-  await page.goto('/');
+  await page.goto('/search/');
   await hydrated(page);
   // Kit v39 (RQ-008 AC61): the home box shows the same match as a direct result as it is typed.
   await page.fill('#q', q2);
@@ -134,6 +135,8 @@ test('BIDI-01: decision IDs in Arabic text are isolated left to right and keep t
   await page.goto('/');
   await expect(page.locator('[data-dev-banner]')).toHaveText(t('ar', BANNER));
   await expect(page.locator('[data-dev-banner] bdi[dir="ltr"]')).toHaveText(BANNER === 'devBannerOfficial' ? 'D-336' : 'D-045');
+  // Kit v46 (D-356 A): the Go to box's hint is on the Search tab (Home has no box).
+  await page.goto('/search/');
   await hydrated(page);
   await expect(page.locator('#q-hint bdi[dir="ltr"]')).toHaveText('D-027');
   // English pages are not changed.

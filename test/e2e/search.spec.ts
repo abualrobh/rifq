@@ -27,6 +27,7 @@ const NOMATCH = String.fromCodePoint(0x638, 0x638, 0x638, 0x638, 0x638, 0x638);
 const MARKER = String.fromCodePoint(0x636, 0x638, 0x63a, 0x636, 0x638, 0x63a);
 
 // Waits for this search's own answer: the island's finished-search counter must move on.
+// Kit v46 (D-356 A): these tests use the Search tab's box (Home has none).
 // Kit v40 (D-213 A): through enterBox (below), so a query the Go to box answers itself (a direct
 // result or a message of its own) sends no word search.
 async function searchUi(page: Page, q: string) {
@@ -105,7 +106,7 @@ test('prototype fix: text typed before the island loads is kept and then searche
 
 test('TP2-04, TP2-06, TP2-12: results open the exact ayah; highlighted text equals the source bytes', async ({ page, browser }) => {
   test.setTimeout(Number(process.env.T04 ?? 600_000));
-  await page.goto('/');
+  await page.goto('/search/');
   await hydrated(page);
   for (const q of [PHRASE, COMMON]) {
     await searchUi(page, q);
@@ -128,7 +129,7 @@ test('TP2-04, TP2-06, TP2-12: results open the exact ayah; highlighted text equa
     const [s, a] = ref.split(':').map(Number);
     const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812' });
     const p = await ctx.newPage();
-    await p.goto('/');
+    await p.goto('/search/');
     await hydrated(p);
     await searchUi(p, COMMON);
     await p.click(`[data-results] li[data-res="${ref}"] a`);
@@ -142,7 +143,7 @@ for (const lang of ['ar', 'en'] as const) {
   test(`TP2-05: tap a result at mobile width opens the exact ayah in view, ${lang}`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: MOBILE, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
-    await page.goto(lang === 'ar' ? '/' : '/en/');
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
     await hydrated(page);
     await searchUi(page, PHRASE);
     const ref = (await uiRefs(page))[0];
@@ -157,7 +158,7 @@ for (const lang of ['ar', 'en'] as const) {
 for (const [lang, vp] of [['ar', null], ['en', null], ['ar', MOBILE], ['en', MOBILE]] as const) {
   test(`TP2-14, TP2-15: no-match message in the interface language, ${lang}${vp ? ' mobile' : ''}`, async ({ page }) => {
     if (vp) await page.setViewportSize(vp);
-    await page.goto(lang === 'ar' ? '/' : '/en/');
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
     await hydrated(page);
     await searchUi(page, NOMATCH);
     await expect(page.locator('[data-search-status]')).toHaveText(t(lang, 'noResults'));
@@ -186,7 +187,7 @@ for (const lang of ['ar', 'en'] as const) {
 }
 
 test('TP2-17: the same query twice gives the same order, which is Mushaf order', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/search/');
   await hydrated(page);
   await searchUi(page, COMMON);
   const a = await uiRefs(page);
@@ -243,16 +244,17 @@ test('TP2-18 server backstop: the 121st direct request in a minute gets 429 with
 
 for (const lang of ['ar', 'en'] as const) {
   test(`TP2-22: the search input has a label in the interface language, ${lang}`, async ({ page }) => {
-    await page.goto(lang === 'ar' ? '/' : '/en/');
-    // Kit v39 (RQ-008 AC10, AC59): the home box is the Go to view's input, labelled gotoLabel; its
-    // direction follows what is typed (references, Arabic names, and English names in English).
-    await expect(page.getByLabel(t(lang, 'gotoLabel'))).toHaveAttribute('id', 'q');
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
+    // Kit v39 (RQ-008 AC59): the Go to view's input; its direction follows what is typed (references,
+    // Arabic names, and English names in English). Kit v46 (D-356 A): Home has no box; this is the
+    // Search tab's, labelled gotoSearchLabel.
+    await expect(page.getByLabel(t(lang, 'gotoSearchLabel'))).toHaveAttribute('id', 'q');
     await expect(page.locator('#q')).toHaveAttribute('dir', 'auto');
   });
 }
 
 test('TP2-23 (browser part), TP2-24: query goes only in a POST body, with no identifier, and is not kept in the browser', async ({ page, seen }) => {
-  await page.goto('/');
+  await page.goto('/search/');
   await hydrated(page);
   await searchUi(page, MARKER);
   const posts = seen.filter((s) => s.url.includes('/api/search'));
@@ -271,7 +273,7 @@ test('TP2-23 (browser part), TP2-24: query goes only in a POST body, with no ide
 });
 
 test('TP2-26: while a search is loading, a loading state shows and older results are not shown as new', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/search/');
   await hydrated(page);
   await searchUi(page, COMMON);
   await page.route('**/api/search', async (r) => { await new Promise((x) => setTimeout(x, 1500)); await r.continue(); });
@@ -314,7 +316,7 @@ test('TP2-28: every surah name in Arabic is offered (API), and offers open the e
   const ar = (x: string) => x.replace(/\d/g, (c) => String.fromCodePoint(0x660 + Number(c)));
   const last = surahs[1].items.length;
   for (const lang of ['ar', 'en'] as const) for (const q of [`2:${last}`, ar(`2:${last}`)]) {
-    await page.goto(lang === 'ar' ? '/' : '/en/');
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
     await hydrated(page);
     const r = await enterBox(page, q);
     expect(r.direct).toBe(2);
@@ -323,13 +325,13 @@ test('TP2-28: every surah name in Arabic is offered (API), and offers open the e
     await expect(page).toHaveURL(new RegExp(`/2/#a${last}$`));
     await expect(page.locator(`#a${last}`)).toBeInViewport();
   }
-  await page.goto('/');
+  await page.goto('/search/');
   await hydrated(page);
   await enterBox(page, surahs[1].ar);
   await page.click('[data-goto-result="surah"][data-goto-ref="2"]');
   await expect(page).toHaveURL(/\/2\/$/);
   // D-213 A: Enter opens the first direct result (here the ayah) in place.
-  await page.goto('/');
+  await page.goto('/search/');
   await hydrated(page);
   await enterBox(page, `2:${last}`);
   await page.press('#q', 'Enter');
@@ -339,7 +341,7 @@ test('TP2-28: every surah name in Arabic is offered (API), and offers open the e
 for (const lang of ['ar', 'en'] as const) {
   test(`TP2-29: a reference that does not exist offers nothing and opens nothing, ${lang}`, async ({ page }) => {
     const ar = (x: string) => x.replace(/\d/g, (c) => String.fromCodePoint(0x660 + Number(c)));
-    await page.goto(lang === 'ar' ? '/' : '/en/');
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
     await hydrated(page);
     for (const q of [`${N + 1}`, ar(`${N + 1}:1`), `2:${surahs[1].items.length + 1}`, '0']) {
       const r = await enterBox(page, q);
@@ -357,7 +359,7 @@ for (const lang of ['ar', 'en'] as const) {
 for (const [lang, vp] of [['ar', null], ['en', null], ['ar', MOBILE]] as const) {
   test(`TP2-30, TP2-31: Latin letters show the Arabic-only message; Arabic with Latin digits does not, ${lang}${vp ? ' mobile' : ''}`, async ({ page, seen }) => {
     if (vp) await page.setViewportSize(vp);
-    await page.goto(lang === 'ar' ? '/' : '/en/');
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
     await hydrated(page);
     // Kit v40: in the Arabic interface the box itself says latinOnly (and Enter adds nothing); in the
     // English interface English names are direct results (D-190 C), and other Latin text is refused
@@ -382,7 +384,7 @@ test('TP2-32: 100 characters accepted, 101 shows the limit, and the server also 
   const q101 = q100 + String.fromCodePoint(0x628);
   expect([...q100].length).toBe(100);
   for (const lang of ['ar', 'en'] as const) {
-    await page.goto(lang === 'ar' ? '/' : '/en/');
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
     await hydrated(page);
     await page.fill('#q', q100);
     await expect(page.locator('[data-count]')).toHaveText(t(lang, 'charCount', { n: 100 }));
@@ -407,7 +409,7 @@ test('TP2-32: 100 characters accepted, 101 shows the limit, and the server also 
 for (const vp of [null, MOBILE]) {
   test(`TP2-33, TP2-34: paging shows at most 50 per page; all pages equal the expected set in order${vp ? ', mobile' : ''}`, async ({ page }) => {
     if (vp) await page.setViewportSize(vp);
-    await page.goto('/');
+    await page.goto('/search/');
     await hydrated(page);
     await searchUi(page, COMMON);
     const want = brute(COMMON);
@@ -428,7 +430,7 @@ for (const vp of [null, MOBILE]) {
 }
 
 test('TP2-36: script and injection payloads run nothing and change nothing', async ({ page, request }) => {
-  await page.goto('/');
+  await page.goto('/search/');
   await hydrated(page);
   const B = String.fromCodePoint(0x628, 0x628);
   for (const q of ['<img src=x onerror=alert(1)>', `${B}"><svg/onload=alert(1)>`, `${B} '"<>&;--`, `${B} \${alert(1)}`]) {
@@ -476,7 +478,7 @@ test('TP2-37 (measured, placeholder profile): submit to results with 4x CPU and 
 // interface language. English pages use the English name from the source.
 for (const lang of ['ar', 'en'] as const) {
   test(`H-1: result and offer labels show the ${lang} surah name first, then the numbers`, async ({ page }) => {
-    await page.goto(lang === 'ar' ? '/' : '/en/');
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
     await hydrated(page);
     await searchUi(page, PHRASE);
     const rows = await page.$$eval('[data-results] li', (ls) => ls.map((l) => ({ ref: l.getAttribute('data-res')!, name: l.querySelector('a bdi[data-res-name]')!, label: l.querySelector('a[data-res-link]')!.textContent! })).map((x) => ({ ref: x.ref, name: x.name.textContent!, lang: x.name.getAttribute('lang'), label: x.label })));

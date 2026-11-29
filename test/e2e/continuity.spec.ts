@@ -560,10 +560,14 @@ test('CN-08 (AC70, R-9): settings, search, bookmarks, index filter, Tafseer and 
   await expect(page.locator('[data-source-details]')).toHaveCount(1);
   // Search (RQ-002) works on the swapped page, by its island (no full load to the Worker page).
   // Kit v40 (D-213 A): Enter on 2:255 opens its first direct result in place; then Back to home.
+  // Kit v46 (D-356 A): Home has no box; the Search tab is reached in place.
+  await hop(page, () => page.click('nav[data-tabbar]:visible a[data-tab="search"]'), '/search/');
+  await hydrated(page);
   await page.fill('#q', '2:255');
   await expect(page.locator('[data-search] a[href*="#a255"]').first()).toBeVisible();
   await hop(page, () => page.press('#q', 'Enter'), /\/2\/#a255$/);
   expect(await sameDoc(page)).toBe(true);
+  await hop(page, () => page.goBack(), '/search/');
   await hop(page, () => page.goBack(), '/');
   // Index filter (RQ-004).
   await hop(page, () => page.click('a[data-all-surahs]'), '/surahs/');
