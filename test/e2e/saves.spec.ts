@@ -22,7 +22,10 @@ async function bookmark(page: Page, a: number) {
   await ayahAction(page, a, 'bookmark', false);
 }
 // The D-062 rule waits while a panel is open (RQ-008 AC35), so a test that then reads is closed first.
+// Kit v45 (QA v43 FIND-DF): the close time is taken from the panel's own close event, not from when
+// the test has seen the panel closed (which can be some hundreds of ms later).
 async function closePanel(page: Page) {
+  await page.evaluate(() => { const d = document.querySelector('dialog[data-ayah-panel]'); d?.addEventListener('close', () => { (window as unknown as { __closedAt: number }).__closedAt = performance.now(); }, { once: true }); });
   await page.locator('[data-act-close]').click();
   await expect(page.locator('dialog[data-ayah-panel]')).toHaveJSProperty('open', false);
 }
@@ -38,7 +41,7 @@ const SAVE_MIN_MS = 2900, SAVE_MAX_MS = 4500;
 async function savedWithinRule(page: Page) {
   const before = await page.evaluate(() => {
     const w = window as unknown as { __saveAt?: number; __closedAt: number };
-    w.__closedAt = performance.now();
+    w.__closedAt ??= performance.now();
     const has = () => { try { return !!JSON.parse(localStorage.getItem('rifq.saves') ?? '{}').l; } catch { return false; } };
     const was = has();
     const iv = setInterval(() => { if (has()) { w.__saveAt = performance.now() - w.__closedAt; clearInterval(iv); } }, 20);

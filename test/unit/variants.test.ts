@@ -15,13 +15,13 @@ import { synthetic } from '../fixtures/load.ts';
 const c = (...cps: number[]) => String.fromCodePoint(...cps);
 const BA = 0x628, LAM = 0x644, MEEM = 0x645, YEH = 0x64a, KAF = 0x643, HEH = 0x647, ALEF = 0x627;
 
-test('rule table: 15 rules under D-073, 3 under D-072, V-14 under D-074, E-01 under D-285, 9 awaiting the D-012 reviewer', () => {
+test('rule table: 15 rules under D-073, 3 under D-072, V-14 under D-074, E-01 under D-338, 9 awaiting the D-012 reviewer', () => {
   const by = (s: string) => RULES.filter((r) => r.status === s).map((r) => r.id);
   assert.deepEqual(by('D-073'), ['V-01', 'V-02', 'V-03', 'V-04', 'V-06', 'V-08', 'V-12', 'V-16', 'V-19', 'V-20', 'V-21', 'V-22', 'V-23', 'V-24', 'V-28']);
   assert.deepEqual(by('D-072'), ['V-25', 'V-26', 'V-27']);
   assert.deepEqual(by('D-074'), ['V-14']);
   assert.deepEqual(by('awaiting D-012 reviewer'), ['V-05', 'V-07', 'V-09', 'V-10', 'V-11', 'V-13', 'V-15', 'V-17', 'V-18']);
-  assert.deepEqual(by('D-285'), ['E-01'], 'kit v44: encoding equivalence for the official file');
+  assert.deepEqual(by('D-338'), ['E-01'], 'kit v44: encoding equivalence for the official file; kit v45: confirmed by Hamzeh, D-338 A');
   assert.equal(RULES.length, 29);
   assert.equal(RULES_AWAITING_D012_REVIEWER, 'interim-placeholder', 'interim mode awaiting the D-012 reviewer');
   assert.ok(RULES.filter((r) => r.status === 'awaiting D-012 reviewer').every((r) => !isOn(r)), 'no draft operation is on');
