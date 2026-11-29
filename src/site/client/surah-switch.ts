@@ -10,7 +10,9 @@
 //   surah (on a Mushaf page: the surah of its first ayah, P-26) is marked surahCurrent and
 //   aria-current, scrolled into view and focused (AC135, AC136, P-27: the keyboard does not open).
 // - Esc, ✕, a swipe down from the heading area (or with the list at its top, P-29) and a tap on the
-//   dimmed area (P-28) close it; focus returns to the button (AC141). No history entry (P-30). The
+//   dimmed area (P-28) close it; focus returns to the button (AC141). D-345 (Hamzeh, 2026-11-29,
+//   replaces P-30): opening adds one history entry on the same address, so the phone's Back gesture
+//   closes the list and stays on the page; every other way of closing goes Back over that entry. The
 //   filter text stays in memory only and is empty at each opening (AC139, P-32).
 // - A row opens that surah at its start; the reading view rules of client/view.ts make it the Mushaf
 //   page in page mode (AC140). While open the page counts as having a panel open (AC143).
@@ -20,6 +22,7 @@ import { MAX_CHARS } from '../../core/query.ts';
 import { ayahPath, ayatLabel, surahPath, t, type Lang } from '../../core/strings.ts';
 import { META } from './meta.ts';
 import { FOCUSABLE } from './modal.ts';
+import { navigate } from 'astro:transitions/client';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const lang = (): Lang => (document.documentElement.lang === 'en' ? 'en' : 'ar');
@@ -39,7 +42,10 @@ function closeIcon(): SVGSVGElement {
   return s;
 }
 
-let open: { dlg: HTMLDialogElement; btn: HTMLButtonElement; navigating: boolean } | null = null;
+let open: { dlg: HTMLDialogElement; btn: HTMLButtonElement; navigating: boolean; pushed: boolean } | null = null;
+// D-345: after the list's own history entry is left (Back), what to do next: nothing, or open a row.
+let afterBack: { href: string | null } | null = null;
+const SL = 'rifqSurahList';
 
 function rowOf(l: Lang, s: number, current: number, onMushaf: boolean): HTMLLIElement {
   const m = META!;
@@ -122,10 +128,19 @@ function build(btn: HTMLButtonElement): HTMLDialogElement {
     else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
   });
   // AC140: a row (or the ayah offer) opens in place; the list closes without moving focus back.
+  // D-345: first Back over the list's entry, then the in-place change to the row's address (its
+  // href is already the stored view's, client/view.ts rewrites it in the capture phase).
   dlg.addEventListener('click', (e) => {
-    const a = (e.target as Element | null)?.closest?.('a[href]');
-    if (a && open) open.navigating = true;
-  }, { capture: true });
+    const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a || !open) return;
+    const me = e as MouseEvent;
+    if (me.button !== 0 || me.metaKey || me.ctrlKey || me.shiftKey || me.altKey) return;
+    open.navigating = true;
+    if (!open.pushed) return; // no entry: the router follows the link as usual
+    e.preventDefault();
+    e.stopPropagation();
+    shut(false, a.getAttribute('href'));
+  });
   document.addEventListener('astro:before-swap', () => { if (open?.dlg === dlg) shut(true); }, { once: true });
   // AC142, P-29: a swipe down from the top area, or with the list at its top, closes it.
   let st: { y: number; x: number; ok: boolean } | null = null;
@@ -147,10 +162,13 @@ function build(btn: HTMLButtonElement): HTMLDialogElement {
   return dlg;
 }
 
-function shut(silent = false) {
+// silent: the page is being replaced (no focus, no history). fromPop: Back already left the entry.
+function shut(silent = false, href: string | null = null, fromPop = false) {
   if (!open) return;
-  const { dlg, btn, navigating } = open;
+  const { dlg, btn, navigating, pushed } = open;
   open = null;
+  if (pushed && !silent && !fromPop && history.state?.[SL]) { afterBack = { href }; history.back(); }
+  else if (href) void navigate(href);
   const x = scrollX, y = scrollY;
   try { dlg.close(); } catch { /* closed */ }
   dlg.remove();
@@ -166,7 +184,9 @@ function show(btn: HTMLButtonElement) {
   const x = scrollX, y = scrollY;
   document.documentElement.dataset.panel = '1';
   try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); }
-  open = { dlg, btn, navigating: false };
+  let pushed = false;
+  try { history.pushState({ ...(history.state ?? {}), [SL]: 1 }, ''); pushed = true; } catch { /* no entry: still works */ }
+  open = { dlg, btn, navigating: false, pushed };
   btn.setAttribute('aria-expanded', 'true');
   const cur = dlg.querySelector<El>('a[aria-current]');
   const scroller = dlg.querySelector<El>('[data-ss-scroll]')!;
@@ -195,9 +215,21 @@ function upgrade() {
   }
 }
 
+// D-345: Back with the list open closes it; the router never sees this step (capture listeners on the
+// window run before its own popstate listener), so the page is not changed or reloaded.
+function onPop(e: PopStateEvent) {
+  if (open) { e.stopImmediatePropagation(); shut(false, null, true); return; }
+  if (afterBack) {
+    e.stopImmediatePropagation();
+    const go = afterBack.href;
+    afterBack = null;
+    if (go) void navigate(go);
+  }
+}
 const w = (typeof window === 'undefined' ? {} : window) as unknown as { __rifqSwitch?: boolean };
 if (typeof document !== 'undefined' && !w.__rifqSwitch) {
   w.__rifqSwitch = true;
+  window.addEventListener('popstate', onPop, { capture: true });
   document.addEventListener('astro:page-load', upgrade);
   upgrade();
 }

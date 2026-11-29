@@ -57,7 +57,7 @@ for (const lang of LANGS) {
     await ctx.close();
   });
 
-  test(`V45-02 (AC134 to AC136, AC141, AC143, P-27, P-28, P-30): the list opens as a modal dialog with 114 rows, the current surah marked and focused; Esc, the close button and the dimmed area close it and focus returns; ${lang}`, async ({ page }) => {
+  test(`V45-02 (AC134 to AC136, AC141, AC143, P-27, P-28, D-345): the list opens as a modal dialog with 114 rows, the current surah marked and focused; Esc, the close button, the dimmed area and Back close it and focus returns; ${lang}`, async ({ page }) => {
     await page.addInitScript(BOTH_TIPS);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${home(lang)}18/`);
@@ -101,7 +101,18 @@ for (const lang of LANGS) {
     await openList(page);
     await page.mouse.click(195, 12); // the dimmed area above the sheet
     await expect(sheet(page)).toHaveCount(0);
-    expect(await page.evaluate(() => history.length)).toBe(hist);
+    expect(await page.evaluate(() => scrollY)).toBe(y0);
+    // D-345: each way of closing leaves the list's history entry: the entry before it is current.
+    expect(await page.evaluate(() => !!(history.state as { rifqSurahList?: number } | null)?.rifqSurahList)).toBe(false);
+    // D-345: the phone's Back gesture (browser Back) closes the open list and stays on the page.
+    await page.evaluate(() => { (window as unknown as { __keep45: number }).__keep45 = 1; });
+    await openList(page);
+    await page.goBack();
+    await expect(sheet(page)).toHaveCount(0);
+    expect(page.url()).toMatch(new RegExp(`${home(lang)}18/$`));
+    expect(await page.evaluate(() => (window as unknown as { __keep45?: number }).__keep45)).toBe(1);
+    await expect(btn(page)).toBeFocused();
+    expect(await page.evaluate(() => history.length)).toBe(hist + 1);
     expect(await page.evaluate(() => scrollY)).toBe(y0);
     // P-32: the filter is empty at each opening.
     await openList(page);
@@ -149,6 +160,12 @@ for (const lang of LANGS) {
     await page.waitForURL(new RegExp(`${home(lang)}36/$`));
     await expect(sheet(page)).toHaveCount(0);
     await expect(page.locator('h1 [data-sw-name]')).toHaveText(lang === 'ar' ? surahs[35].ar : surahs[35].en);
+    // D-345: Back from the chosen surah goes to the page the list was opened on, with the list closed.
+    await page.goBack();
+    await page.waitForURL(new RegExp(`${home(lang)}2/$`));
+    await expect(sheet(page)).toHaveCount(0);
+    await page.goForward();
+    await page.waitForURL(new RegExp(`${home(lang)}36/$`));
     // A Mushaf page: the current surah is the surah of the page's first ayah (P-26).
     const p50 = refsOn(50)[0].split(':').map(Number);
     await page.goto(PG(lang, 50));
