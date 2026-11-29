@@ -35,6 +35,7 @@ import { onDeviceChange } from '../client/device-events.ts';
 import { clearTipsSeen, tipList } from '../../core/tips.ts';
 import { TipsDialog } from './Tips.tsx';
 import { DatesPart, JourneyData } from './SettingsJourney.tsx';
+import { JOURNEY_BUILT } from '../client/flags.ts';
 
 type Props = { lang: Lang; counts: number[]; names: [string, string][]; audio: boolean; tafseer?: boolean; dev: boolean; journey?: boolean };
 
@@ -147,7 +148,7 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
         </button>
       </section>
       {/* RQ-011 AC100, P-19 (kit v45): Dates, after Appearance (journey builds only). */}
-      {journey && <DatesPart lang={lang} />}
+      {JOURNEY_BUILT && journey && <DatesPart lang={lang} />}
       <section className="set-sec" aria-labelledby="set-size-h">
         <h2 id="set-size-h">{t(lang, 'textSize')}</h2>
         <div className="set-size" role="group" aria-labelledby="set-size-h">
@@ -214,7 +215,7 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
         <h2 id="set-data-h" ref={dataHeading} tabIndex={-1}>{t(lang, 'deviceData')}</h2>
         <p className="hint">{t(lang, 'bookmarksNote')}</p>
         {/* RQ-011 AC3, AC62 (kit v45): the journey switch and Clear journey data. */}
-        {journey && <JourneyData lang={lang} />}
+        {JOURNEY_BUILT && journey && <JourneyData lang={lang} />}
         {ready && !ok && <p className="msg alert" data-storage-blocked>{t(lang, 'storageBlocked')}</p>}
         {ready && ok && last && (!confirmLast
           ? <p><button type="button" className="btn" data-set-clear-last ref={lastBtn}

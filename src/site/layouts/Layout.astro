@@ -6,7 +6,7 @@ import { ClientRouter } from 'astro:transitions';
 import Settings from '../islands/Settings.tsx';
 import Bidi from '../components/Bidi.astro';
 import TabBar, { type Tab } from '../components/TabBar.astro';
-import { dev, record, audioOn } from '../lib/data';
+import { dev, record, audioOn, journeyOn } from '../lib/data';
 import { t, bannerKey, homePath, indexPath, privacyPath, searchPath, type Lang } from '../../core/strings.ts';
 // inPlace (RQ-006 v1.3, D-126 1A): pages a reader can open (A1: home, index, reader, Tafseer,
 // privacy, 404) change in place with Astro's client router (src/site/client/nav.ts), so a recitation
@@ -34,6 +34,8 @@ interface Props { lang: Lang; title: string; alt: string; wide?: boolean; inPlac
 const { lang, title, wide = false, inPlace = true, notFound = false, tab, textSize = false, reader } = Astro.props;
 // Kit v45: the surah button's chevron, and the words after "{s}. {name}. " in surahSwitchName.
 const chevron = '<svg class="rh-chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// The early script (below). Kit v45: the journey part (P-14) only in builds with the journey (AC6).
+const early = `(function(){try{var v=JSON.parse(localStorage.getItem('rifq.settings')||'{}'),d=document.documentElement;if(v&&v.dark===true)d.classList.add('dark');var z=[1.25,1.5,1.75,2,2.5];if(v&&z.indexOf(v.size)>=0)d.style.setProperty('--ayah-size',v.size+'rem');var w=JSON.parse(localStorage.getItem('rifq.saves')||'{}');if(w&&w.v===1){if(w.l)d.classList.add('rifq-last');if(w.b&&w.b.length)d.classList.add('rifq-bm')}}catch(e){}${journeyOn ? `try{var J=localStorage.getItem('rifq.journey'),q='i';if(J!==null){try{var o=JSON.parse(J);q=o&&o.v===1?(o.on?(o.f?'f':o.p?'p':'n'):'o'):'u'}catch(e){q='u'}}d.classList.add('rifq-jn-'+q)}catch(e){}` : ''}try{var r=parseFloat(getComputedStyle(d).fontSize)||16,T=innerHeight/r<40;if(T)d.classList.add('rifq-tall-text');if(d.clientWidth<22*r||T&&matchMedia('(max-width: 51.99rem)').matches)d.classList.add('rifq-one-row')}catch(e){}try{var m=document.querySelector('meta[name="rifq-ayah-pages"]');if(m&&v&&v.view==='pages'){var h=/^#a(\d{1,3})(;tafseer)?$/.exec(location.hash),a=h?+h[1]:1,k=0,p=0,q=m.content.split(',');for(var i=0;i<q.length;i++){var x=q[i].split(':');k+=+x[1];if(a<=k){p=+x[0];break}}if(p)location.replace((location.pathname.indexOf('/en/')===0?'/en':'')+'/page/'+p+'/'+(h?'#m'+m.getAttribute('data-s')+'-'+a+(h[2]||''):''))}}catch(e){}})();`;
 const switchTail = t(lang, 'surahSwitchName', { s: '\u0001', name: '\u0001' }).split('\u0001. ').pop() ?? '';
 ---
 <!doctype html>
@@ -60,7 +62,7 @@ const switchTail = t(lang, 'surahSwitchName', { s: '\u0001', name: '\u0001' }).s
     {inPlace && notFound && <meta name="rifq-not-found" content="1" />}
     {inPlace && <ClientRouter fallback="swap" />}
     {inPlace && <script>import '../client/nav.ts';</script>}
-    <script is:inline>(function(){try{var v=JSON.parse(localStorage.getItem('rifq.settings')||'{}'),d=document.documentElement;if(v&&v.dark===true)d.classList.add('dark');var z=[1.25,1.5,1.75,2,2.5];if(v&&z.indexOf(v.size)>=0)d.style.setProperty('--ayah-size',v.size+'rem');var w=JSON.parse(localStorage.getItem('rifq.saves')||'{}');if(w&&w.v===1){if(w.l)d.classList.add('rifq-last');if(w.b&&w.b.length)d.classList.add('rifq-bm')}}catch(e){}try{var J=localStorage.getItem('rifq.journey'),q='i';if(J!==null){try{var o=JSON.parse(J);q=o&&o.v===1?(o.on?(o.f?'f':o.p?'p':'n'):'o'):'u'}catch(e){q='u'}}d.classList.add('rifq-jn-'+q)}catch(e){}try{var r=parseFloat(getComputedStyle(d).fontSize)||16,T=innerHeight/r<40;if(T)d.classList.add('rifq-tall-text');if(d.clientWidth<22*r||T&&matchMedia('(max-width: 51.99rem)').matches)d.classList.add('rifq-one-row')}catch(e){}try{var m=document.querySelector('meta[name="rifq-ayah-pages"]');if(m&&v&&v.view==='pages'){var h=/^#a(\d{1,3})(;tafseer)?$/.exec(location.hash),a=h?+h[1]:1,k=0,p=0,q=m.content.split(',');for(var i=0;i<q.length;i++){var x=q[i].split(':');k+=+x[1];if(a<=k){p=+x[0];break}}if(p)location.replace((location.pathname.indexOf('/en/')===0?'/en':'')+'/page/'+p+'/'+(h?'#m'+m.getAttribute('data-s')+'-'+a+(h[2]||''):''))}}catch(e){}})();</script>
+    <script is:inline set:html={early}></script>
     {/* RQ-008 AC93 (kit v37): the early script above also marks whether a last position and
         bookmarks are saved (rifq-last, rifq-bm: yes/no only, nothing is read out or sent), so the
         home page keeps room for its continue card and bookmark cards before its island loads.

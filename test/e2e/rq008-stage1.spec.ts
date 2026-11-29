@@ -368,7 +368,9 @@ for (const lang of LANGS) {
     const heads = await page.locator('.settings-screen h2').allTextContents();
     // Kit v43 (RQ-009 AC1): builds with page mode have Reading view after Text size.
     const view = (await page.locator('[data-set-view]').count()) ? [t(lang, 'readingView')] : [];
-    expect(heads).toEqual([t(lang, 'appearance'), t(lang, 'textSize'), ...view, t(lang, 'interfaceLanguage'), t(lang, 'audioReciter'), t(lang, 'deviceData')]);
+    // Kit v45 (RQ-011 AC100, P-19): builds with the journey have Dates after Appearance.
+    const dates = (await page.locator('[data-set-dates]').count()) ? [t(lang, 'dateCalendar')] : [];
+    expect(heads).toEqual([t(lang, 'appearance'), ...dates, t(lang, 'textSize'), ...view, t(lang, 'interfaceLanguage'), t(lang, 'audioReciter'), t(lang, 'deviceData')]);
     await expect(page.locator('[data-set-privacy-link]')).toHaveAttribute('href', P(lang, 'privacy/'));
     await expect(page.locator('[data-set-saved-link]')).toHaveAttribute('href', P(lang, 'saved/'));
     // AC71: one switch with a visible label and its state exposed.
@@ -496,7 +498,7 @@ for (const mode of ['light', 'dark'] as const) for (const lang of LANGS) {
     }
     await page.goto(P(lang, 'settings/'));
     await hydrated(page);
-    const sw = await page.locator('.switch-track').evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e.closest('.set-sec')!).backgroundColor]);
+    const sw = await page.locator('[data-night-switch] .switch-track').evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e.closest('.set-sec')!).backgroundColor]);
     expect(ratio(rgb(sw[0]), rgb(sw[1])), 'switch border 3:1').toBeGreaterThanOrEqual(3);
     const tb = await bottomBar(page).evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(document.body).backgroundColor, getComputedStyle(e).backgroundColor]);
     expect(Math.max(ratio(rgb(tb[0]), rgb(tb[1])), ratio(rgb(tb[0]), rgb(tb[2]))), 'tab bar edge 3:1').toBeGreaterThanOrEqual(3);

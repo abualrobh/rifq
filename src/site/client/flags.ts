@@ -6,3 +6,7 @@ declare const __RIFQ_FLAGS__: { pd: boolean; jn: boolean } | null;
 const F = typeof __RIFQ_FLAGS__ === 'undefined' ? null : __RIFQ_FLAGS__;
 export const pagesFromDev = () => F?.pd !== false;
 export const journeyFlag = () => !!F?.jn;
+// The same journey flag as a literal true or false, so the bundler leaves the journey code out of a
+// build without it (RQ-011 AC6: nothing of the journey in a release build).
+declare const __RIFQ_JOURNEY__: boolean;
+export const JOURNEY_BUILT: boolean = typeof __RIFQ_JOURNEY__ === 'undefined' ? false : __RIFQ_JOURNEY__;

@@ -12,6 +12,7 @@ import { record, startRecorder } from '../client/journey.ts';
 import { journeyTables } from '../client/meta.ts';
 import { posOf } from '../../core/journey.ts';
 import { CongratsDialog, congratsDue, markShown } from './JourneyParts.tsx';
+import { JOURNEY_BUILT } from '../client/flags.ts';
 
 // Last position (RQ-003 AC4). U-24 is open; this build uses: among the ayat that have stayed
 // visible for 3 seconds without a break, the one nearest the top. "Visible" means at least half of
@@ -85,8 +86,8 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
     // recitation drives the position (AC10: ayat on screen still count while it plays).
     const jsince = new Map<HTMLElement, number>();
     const counted = new Set<HTMLElement>();
-    const tb = journeyTables();
-    const journey = !!tb && startRecorder();
+    const tb = JOURNEY_BUILT ? journeyTables() : null;
+    const journey = JOURNEY_BUILT && !!tb && startRecorder();
     let due = false; // AC94 a: the congratulation waits for a moment with nothing open and no recitation
     // An ayah counts as visible when at least half of it is on screen, or when it fills at least
     // half of the screen (a long ayah). A sliver at the edge does not count.
@@ -176,6 +177,6 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
 
   return <>
     <p className="toast" role="status" aria-live="polite" data-reader-status>{msg}</p>
-    {congrats && <CongratsDialog lang={lang} onClose={() => setCongrats(false)} />}
+    {JOURNEY_BUILT && congrats && <CongratsDialog lang={lang} onClose={() => setCongrats(false)} />}
   </>;
 }

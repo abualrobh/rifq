@@ -3,7 +3,7 @@
 // the source named by RIFQ_RECORD (its `page` field); no Quran text and no Arabic characters are in
 // this file (the page keyword comes from strings.ts, Arabic-Indic digits from code points).
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { test, expect, src, surahs, hydrated, ROOT_200, rootFontPx, sliceOf } from './helpers.ts';
+import { test, expect, src, surahs, hydrated, ROOT_200, rootFontPx, sliceOf, PAGES_DEV } from './helpers.ts';
 import { t, type Lang } from '../../src/core/strings.ts';
 import { AUDIO_HOST } from '../../src/core/audio.ts';
 import { audioState, serveAudio, STEP } from './audio-helpers.ts';
@@ -55,7 +55,9 @@ for (const lang of LANGS) {
       expect(got.map((g) => g.r), `page ${p}`).toEqual(refsOn(p));
       for (const g of got) { const [s, a] = g.r.split(':').map(Number); expect(Buffer.from(g.t, 'utf8').equals(sliceOf(s, a)), `${p} ${g.r}`).toBe(true); }
       await expect(page.locator('h1[data-mushaf-h]')).toHaveText(t(lang, 'mushafPageName', { p }));
-      await expect(page.locator('[data-page-dev]')).toHaveText(t(lang, 'pageNumberDev'));
+      // Kit v45: the note only while the pages come from the development copy.
+      if (PAGES_DEV) await expect(page.locator('[data-page-dev]')).toHaveText(t(lang, 'pageNumberDev'));
+      else await expect(page.locator('[data-page-dev]')).toHaveCount(0);
       // AC8: a title block before each surah's first ayah on the page.
       const starts = refsOn(p).filter((r) => r.endsWith(':1')).map((r) => r.split(':')[0]);
       expect(await page.locator('h2[data-mp-title]').evaluateAll((e) => e.map((x) => x.getAttribute('data-mp-title')))).toEqual(starts);
@@ -216,7 +218,8 @@ for (const lang of LANGS) {
     }
     const st = refsOn(50)[0].split(':');
     await expect(res.locator('.goto-sub').first()).toContainText(`${st[0]}:${st[1]}`);
-    await expect(res.locator('[data-goto-page-dev]')).toHaveText(t(lang, 'pageNumberDev'));
+    if (PAGES_DEV) await expect(res.locator('[data-goto-page-dev]')).toHaveText(t(lang, 'pageNumberDev'));
+    else await expect(res.locator('[data-goto-page-dev]')).toHaveCount(0);
     await box.fill('page 50');
     if (lang === 'en') await expect(res).toHaveAttribute('data-goto-result', 'page');
     else await expect(page.locator('a[data-goto-result="page"]')).toHaveCount(0);

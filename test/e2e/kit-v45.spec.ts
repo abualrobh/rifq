@@ -99,7 +99,7 @@ for (const lang of LANGS) {
     await expect(sheet(page)).toHaveCount(0);
     await expect(btn(page)).toBeFocused();
     await openList(page);
-    await page.mouse.click(195, 20); // the dimmed area above the sheet
+    await page.mouse.click(195, 12); // the dimmed area above the sheet
     await expect(sheet(page)).toHaveCount(0);
     expect(await page.evaluate(() => history.length)).toBe(hist);
     expect(await page.evaluate(() => scrollY)).toBe(y0);

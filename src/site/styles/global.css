@@ -821,19 +821,21 @@ div.ap-more, .src-box { container-type: inline-size; }
 /* The button (a link to the surah index until client/surah-switch.ts loads; same box either way):
    44 px, an edge in the control border token (3:1, AC132), the chevron after the name. The name
    may wrap to two lines and is then cut, the chevron stays (AC145). */
-.rh-switch { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; max-width: 100%; min-height: 44px; min-width: 44px; box-sizing: border-box; margin: 0; padding: 0 .4rem; border: 2px solid var(--control-border); border-radius: .75rem; background: transparent; color: var(--fg); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.rh-switch { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; max-width: 100%; min-height: 44px; min-width: 44px; box-sizing: border-box; margin: 0; padding: 0 .2rem; border: 2px solid var(--control-border); border-radius: .75rem; background: transparent; color: var(--fg); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .rh-switch:hover { background: var(--selected); }
 .rh-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .rh-sw-name { display: flex; align-items: center; gap: .3rem; max-width: 100%; min-width: 0; }
 .rh-sw-name > [data-sw-name] { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .rh-chev { flex: none; display: block; }
-.rh-switch .rh-meta { display: block; }
-.rh-meta-sw { margin: .1rem 0 0; }
-.rh-switch-m { flex-direction: row; align-items: center; gap: .3rem; font-size: .8rem; color: var(--muted); }
+.rh-switch .rh-meta { display: block; line-height: 1.2; font-size: .75rem; }
+.site-header .rh-switch .rh-sw-name { line-height: 1.2; }
+.rh-meta-sw { margin: 0; line-height: 1.2; }
+.rh-switch-m { flex-direction: row; align-items: center; gap: .3rem; font-size: .75rem; color: var(--muted); }
 .rh-switch-m [data-reader-meta] { min-width: 0; overflow-wrap: anywhere; }
 @media (forced-colors: active) { .rh-switch { border: 2px solid ButtonText; } }
 /* The list: a tall bottom sheet; heading, ✕ and the filter stay at its top and the rows scroll. */
-.ss-sheet { display: none; top: max(.5rem, env(safe-area-inset-top)); }
+.ss-sheet { display: none; top: max(1.5rem, env(safe-area-inset-top)); }
+@media (max-width: 51.99rem) { :root.rifq-tall-text .ss-sheet { top: max(.5rem, env(safe-area-inset-top)); } }
 .ss-sheet[open] { display: flex; flex-direction: column; }
 .ss-top { flex: none; display: flex; flex-direction: column; gap: .25rem; padding: .5rem 1rem 0; touch-action: pan-x; }
 @media (max-width: 51.99rem) { :root.rifq-tall-text .ss-sheet .sheet-head .icon-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } :root.rifq-tall-text .ss-sheet .sheet-title { font-size: 1rem; } :root.rifq-tall-text .ss-filter .search-row .btn { min-height: 44px; font-size: .8rem; } }

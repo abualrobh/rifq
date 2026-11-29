@@ -16,7 +16,7 @@ export default defineConfig({
   // text), set by scripts/build.ts in development builds, for the browser's page lookups. null in a
   // release build: page mode is left out (AC50). Kit v45: __RIFQ_META__ is the surah list data
   // (D-342 A) and the page-number and journey flags (RQ-011), set by scripts/build.ts.
-  vite: { plugins: [tailwindcss()], define: { __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null' } },
+  vite: { plugins: [tailwindcss()], define: { __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false' } },
   devToolbar: { enabled: false },
   prefetch: false,
 });

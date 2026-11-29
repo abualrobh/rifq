@@ -91,7 +91,7 @@ test('NT-04: with a dark setting saved, the page is dark before paint and the sw
   await page.addInitScript(() => { try { localStorage.setItem('rifq.settings', '{"dark":true}'); } catch { /* none */ } });
   await page.goto('/settings/');
   await expect(page.locator('html')).toHaveClass(/dark/);
-  const knob = () => page.locator('.switch-thumb').evaluate((e) => { const r = e.getBoundingClientRect(), t = e.parentElement!.getBoundingClientRect(); return (r.left + r.right) / 2 < (t.left + t.right) / 2 ? 'left' : 'right'; });
+  const knob = () => page.locator('[data-night-switch] .switch-thumb').evaluate((e) => { const r = e.getBoundingClientRect(), t = e.parentElement!.getBoundingClientRect(); return (r.left + r.right) / 2 < (t.left + t.right) / 2 ? 'left' : 'right'; });
   // Arabic (RTL): "on" puts the knob at the inline end, the left.
   expect(await knob()).toBe('left');
   await hydrated(page);

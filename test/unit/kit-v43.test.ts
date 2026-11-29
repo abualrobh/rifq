@@ -17,7 +17,8 @@ const warm = readFileSync(new URL('../../src/worker/warm.ts', import.meta.url), 
 
 test('FIND-CJ: the early inline script sets rifq-tall-text with the same 40-line rule as tabbar.ts', () => {
   const n = Number(/export const TALL_TEXT_REM = (\d+);/.exec(tabbar)![1]);
-  const early = /<script is:inline>(\(function\(\)\{[\s\S]*?\}\)\(\);)<\/script>/.exec(layout);
+  // Kit v45: the script text is the template `early` (its journey part only in journey builds).
+  const early = /const early = `(\(function\(\)\{[\s\S]*?\}\)\(\);)`;/.exec(layout);
   assert.ok(early, 'the early inline script');
   // Kit v45 (D-291 A): the rule is kept in T, which also feeds html.rifq-one-row (the mini-player's
   // one-row rule: narrower than 22rem, or T on a phone-width page; tabbar.ts ONE_ROW_REM).

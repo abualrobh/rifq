@@ -174,6 +174,7 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   };
   process.env.RIFQ_META = JSON.stringify(meta);
   process.env.RIFQ_FLAGS = JSON.stringify({ pd: pagesDev, jn: journeyOn });
+  process.env.RIFQ_JOURNEY = journeyOn ? 'on' : 'off';
   let journeyBad = false;
   if (journeyOn) {
     const tb = makeTables(meta.c, pageStarts(mushaf), meta.js);

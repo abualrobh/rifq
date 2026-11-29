@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { clearBookmarks, clearLast, getStorage, load, refExists, removeBookmark, type Saves, type StorageLike } from '../../core/store.ts';
 import { ayahPath, t, type Lang } from '../../core/strings.ts';
 import { onDeviceChange } from '../client/device-events.ts';
+import { JOURNEY_BUILT } from '../client/flags.ts';
 // Only whether rifq.journey exists is read (AC64: the journey is not touched).
-const journeyKept = () => { try { return localStorage.getItem('rifq.journey') !== null; } catch { return false; } };
+const journeyKept = () => { if (!JOURNEY_BUILT) return false; try { return localStorage.getItem('rifq.journey') !== null; } catch { return false; } };
 
 type Props = { lang: Lang; counts: number[]; names: [string, string][] };
 

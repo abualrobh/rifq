@@ -9,6 +9,7 @@ import { juzOfAyah } from '../../core/recent.ts';
 import { ayahPath, savedPath, t, type Lang } from '../../core/strings.ts';
 import { onDeviceChange } from '../client/device-events.ts';
 import HomeJourney from './HomeJourney.tsx';
+import { JOURNEY_BUILT } from '../client/flags.ts';
 
 type Props = { lang: Lang; counts: number[]; names: [string, string][]; juz: { juz: number; s: number; a: number }[]; juzOk: boolean; journey?: boolean };
 
@@ -52,7 +53,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
           position (html.rifq-last); hidden, no text. */}
       {!ready && <p className="continue home-continue reserve-last" aria-hidden="true"><a><span className="cc-kicker">{'\u00a0'}</span><span className="cc-name">{'\u00a0'}</span><span className="cc-sub">{'\u00a0'}</span><span className="cc-go" /></a></p>}
       {/* RQ-011 AC58 (kit v45): the "Today" section, after the continue card, before mySaved. */}
-      {journey && <HomeJourney lang={lang} />}
+      {JOURNEY_BUILT && journey && <HomeJourney lang={lang} />}
       <section className="home-sec" aria-labelledby="my-saved-h" data-my-saved>
         <div className="home-sec-head">
           <h2 id="my-saved-h">{t(lang, 'mySaved')}</h2>
