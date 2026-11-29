@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { clearBookmarks, clearLast, getStorage, load, refExists, removeBookmark, type Saves, type StorageLike } from '../../core/store.ts';
 import { ayahPath, t, type Lang } from '../../core/strings.ts';
 import { onDeviceChange } from '../client/device-events.ts';
+// Only whether rifq.journey exists is read (AC64: the journey is not touched).
+const journeyKept = () => { try { return localStorage.getItem('rifq.journey') !== null; } catch { return false; } };
 
 type Props = { lang: Lang; counts: number[]; names: [string, string][] };
 
@@ -43,7 +45,8 @@ export default function Saved({ lang, counts, names }: Props) {
     refresh(st);
   }
   function clear() {
-    setMsg(clearBookmarks(st) ? t(lang, 'cleared') : t(lang, 'saveFailed'));
+    // RQ-011 AC114 (D-335, kit v45): when journey data exists, the done message also says it is kept.
+    setMsg(clearBookmarks(st) ? t(lang, 'cleared') + (journeyKept() ? ' ' + t(lang, 'clearedJourneyKept') : '') : t(lang, 'saveFailed'));
     setConfirm(false);
     refresh(st);
   }

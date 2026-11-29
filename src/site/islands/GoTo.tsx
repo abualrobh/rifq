@@ -28,6 +28,7 @@ import { WordSearch, type WordSearchApi } from './Search.tsx';
 import BidiText from './BidiText.tsx';
 import { pagesOn, STARTS } from '../client/view.ts';
 import { mushafPath } from '../../core/mushaf.ts';
+import { pagesFromDev } from '../client/flags.ts'; // kit v45: the note only while pages come from the development copy
 
 type Props = {
   lang: Lang; folded: string[]; en?: [string, string][]; counts: number[]; names: [string, string][];
@@ -114,7 +115,7 @@ export default function GoTo({ lang, folded, en, counts, names, juz, juzOk, home
       <li key={key}>
         <a href={hrefOf(r)} className="goto-res" data-goto-result={r.kind} data-goto-ref={ref}>
           <span className="goto-kind" data-goto-kind>{kind}</span>
-          <span className="goto-text"><span className="goto-title">{title}</span><span className="goto-sub">{line}</span>{r.kind === 'page' && pagesOn() && <span className="goto-sub goto-dev" data-goto-page-dev>{t(lang, 'pageNumberDev')}</span>}</span>
+          <span className="goto-text"><span className="goto-title">{title}</span><span className="goto-sub">{line}</span>{r.kind === 'page' && pagesOn() && pagesFromDev() && <span className="goto-sub goto-dev" data-goto-page-dev>{t(lang, 'pageNumberDev')}</span>}</span>
           {chevron}
         </a>
       </li>

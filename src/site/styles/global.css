@@ -616,7 +616,11 @@ div.ap-more, .src-box { container-type: inline-size; }
 .reader-head .settings { margin-inline-start: 0; }
 .reader-head .tabbar-top { margin-inline: auto; }
 
-/* D-186 B (AC98 to AC107): the Mushaf-style end-of-ayah ornament around the stored number. Drawn by
+/* Kit v45 (D-337 A): the official text's ending is the font's own ayah sign (U+06DD and the digits, as
+   in the docx; .ayah-mark below), and the star below is not drawn for it. The star stays only for a file
+   whose ending has no U+06DD (the D-045 development copy, synthetic test data); its retirement is an
+   open question for Hamzeh.
+   D-186 B (AC98 to AC107): the Mushaf-style end-of-ayah ornament around the stored number. Drawn by
    CSS outside the text: two empty pseudo-elements behind the digits (an eight-pointed star in the
    outline colour, and inside it the fill with a ringed centre), so they have no text and are not
    read. The digits stay real text in the Quran font and the text colour (AC100, AC103). Sizes are in
@@ -753,20 +757,52 @@ div.ap-more, .src-box { container-type: inline-size; }
 .mp-num { display: none; }
 @media (forced-colors: active) { .mp-btn, .mushaf-card { border: 1px solid ButtonText; } .mp-flow .bm-mark { color: CanvasText; } }
 /* D-283 B at normal sizes (and D-227): on a phone the page scrolls inside its card, so the
-   page-turn row stays just above the mini-player and the tab bar. */
+   page-turn row stays just above the mini-player and the tab bar.
+   Kit v45 (D-291 A, QA v43 FIND-CZ): the large-text layout below switches where D-283 B says, where
+   the mini-player is one row (html.rifq-one-row: the same rule as MiniPlayer.tsx compactNow(): the
+   screen is narrower than 22rem, or less than 40 lines tall on a phone-width page; set by the
+   layout's early script and client/tabbar.ts), not on the 40-line rule alone. */
 @media (max-width: 51.99rem) {
-  :root:not(.rifq-tall-text) .mushaf-card { max-height: calc(100dvh - var(--header-h, 3.75rem) - var(--mini-h, 0px) - var(--tabbar-h, var(--tabbar-fb, 0px)) - 4.75rem); overflow-y: auto; overflow-x: hidden; }
-  :root:not(.rifq-tall-text) .mushaf-card .ayah-row { scroll-margin-top: .5rem; }
+  :root:not(.rifq-one-row) .mushaf-card { max-height: calc(100dvh - var(--header-h, 3.75rem) - var(--mini-h, 0px) - var(--tabbar-h, var(--tabbar-fb, 0px)) - 4.75rem); overflow-y: auto; overflow-x: hidden; }
+  :root:not(.rifq-one-row) .mushaf-card .ayah-row { scroll-margin-top: .5rem; }
+  /* Kit v45 (D-287 A): the card leaves room for the "Recitation is on page N" row while it shows. */
+  :root:not(.rifq-one-row) .mushaf:has([data-playing-on]) .mushaf-card { max-height: calc(100dvh - var(--header-h, 3.75rem) - var(--mini-h, 0px) - var(--tabbar-h, var(--tabbar-fb, 0px)) - 8.5rem); }
   /* The row stays in view above the mini-player and the tab bar even when the page itself scrolls a
      little (the development banner above the header is not counted in the card's height). */
-  :root:not(.rifq-tall-text) .mp-turn-end { position: sticky; bottom: calc(var(--mini-h, 0px) + var(--tabbar-h, var(--tabbar-fb, 0px))); z-index: 3; margin-block: 0; padding-block: .5rem; background: var(--bg); }
+  :root:not(.rifq-one-row) .mp-turn-end { position: sticky; bottom: calc(var(--mini-h, 0px) + var(--tabbar-h, var(--tabbar-fb, 0px))); z-index: 3; margin-block: 0; padding-block: .5rem; background: var(--bg); }
   /* D-283 B at large text: the card is part of the screen's own scroll (no inner box); Previous
      and Next show before and after the page, and the middle shows the page number (P-12). */
-  :root.rifq-tall-text .mp-turn-top { display: flex; }
-  :root.rifq-tall-text .mp-hint { display: none; }
-  :root.rifq-tall-text .mp-num { display: inline; }
-  :root.rifq-tall-text .mushaf-card { padding-inline: .5rem; }
-  :root.rifq-tall-text .mp-flow > li.ayah-row { scroll-margin-top: .5rem; }
+  :root.rifq-one-row .mp-turn-top { display: flex; }
+  :root.rifq-one-row .mp-hint { display: none; }
+  :root.rifq-one-row .mp-num { display: inline; }
+  :root.rifq-one-row .mushaf-card { padding-inline: .5rem; }
+  :root.rifq-one-row .mp-flow > li.ayah-row { scroll-margin-top: .5rem; }
+  /* Kit v45 (D-288 A, QA v43 FIND-DA): at large text the top Previous/Next row and the Play row are
+     one 44 px line each, so a full line of the page shows on the first screen (D-283 B kept). The top
+     row's buttons show their arrows only (their names stay: aria-label, title); the page number
+     between them is smaller. The Play row keeps the play button's arrow and the reciter button on
+     one line (the reciter's name is cut with an ellipsis; its full name is in the list it opens). */
+  :root.rifq-one-row .mp-turn-top { margin-block: .25rem; gap: .25rem; }
+  :root.rifq-one-row .mp-turn-top .mp-btn { min-height: 44px; min-width: 44px; height: 44px; padding: 0 .5rem; }
+  :root.rifq-one-row .mp-turn-top .mp-btn-in > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :root.rifq-one-row .mp-turn-top .mp-mid { font-size: .75rem; line-height: 1.2; }
+  :root.rifq-one-row .mp-audio { margin-block: .25rem; min-height: 44px; }
+  :root.rifq-one-row .mp-audio .ap-row { flex-wrap: nowrap; gap: .375rem; }
+  :root.rifq-one-row .mp-audio .ap-main { flex: none; min-height: 44px; min-width: 44px; height: 44px; padding: 0 .75rem; }
+  :root.rifq-one-row .mp-audio .ap-main[data-play-surah] > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :root.rifq-one-row .mp-audio .ap-main[data-pause] { font-size: .8rem; line-height: 1.1; }
+  :root.rifq-one-row .mp-audio .ap-chip { flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; padding-block: 0; font-size: .8rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  :root.rifq-one-row .mp-audio .ap-chip > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  :root.rifq-one-row .mp-audio .ap-status:empty, :root.rifq-one-row .mp-audio .ap-dead[hidden] { display: none; }
+}
+/* Kit v45 (D-287 A, QA v43 FIND-CY): "Recitation is on page N" is a 44 px button that is never under
+   the mini-player: it stays on screen just above the page-turn row (normal sizes) or just above the
+   mini-player and the tab bar (large text, where the page scrolls). */
+.mp-playing { margin-block: .25rem; text-align: center; }
+.mp-playing .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; text-decoration: none; }
+@media (max-width: 51.99rem) {
+  .mp-playing { position: sticky; z-index: 3; margin-block: 0; padding-block: .25rem; background: var(--bg); bottom: calc(var(--mini-h, 0px) + var(--tabbar-h, var(--tabbar-fb, 0px))); }
+  :root:not(.rifq-one-row) .mp-playing { bottom: calc(var(--mini-h, 0px) + var(--tabbar-h, var(--tabbar-fb, 0px)) + 3.75rem); }
 }
 /* AC20, P-7: a short slide in the turn direction (next pages come from the left); none with reduced
    motion (the rule above stops every animation). */
@@ -776,8 +812,110 @@ div.ap-more, .src-box { container-type: inline-size; }
 .mushaf-card.mp-in-prev { animation: mp-from-right 200ms ease-out; }
 .set-radios { display: grid; gap: .25rem; padding: 0; }
 .goto-dev { color: var(--alert); }
-.mp-playing { margin-block: .5rem; text-align: center; }
 /* RQ-009 AC2 (kit v43): with the view switch the reader header at 390 px wrapped the surah line to a
    second line in Arabic (measured: the titles had 130 px). The text-size button's inline padding is
    smaller on phones, as at large text, so the header keeps one line of title and one of meta there. */
 @media (max-width: 51.99rem) { .reader-head:has(.rh-view) .display-toggle { padding-inline: .4rem; } }
+
+/* ---------- Kit v45 (D-342 A; change note AC130 to AC150): the surah button and the surah list ---------- */
+/* The button (a link to the surah index until client/surah-switch.ts loads; same box either way):
+   44 px, an edge in the control border token (3:1, AC132), the chevron after the name. The name
+   may wrap to two lines and is then cut, the chevron stays (AC145). */
+.rh-switch { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; max-width: 100%; min-height: 44px; min-width: 44px; box-sizing: border-box; margin: 0; padding: 0 .4rem; border: 2px solid var(--control-border); border-radius: .75rem; background: transparent; color: var(--fg); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.rh-switch:hover { background: var(--selected); }
+.rh-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.rh-sw-name { display: flex; align-items: center; gap: .3rem; max-width: 100%; min-width: 0; }
+.rh-sw-name > [data-sw-name] { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.rh-chev { flex: none; display: block; }
+.rh-switch .rh-meta { display: block; }
+.rh-meta-sw { margin: .1rem 0 0; }
+.rh-switch-m { flex-direction: row; align-items: center; gap: .3rem; font-size: .8rem; color: var(--muted); }
+.rh-switch-m [data-reader-meta] { min-width: 0; overflow-wrap: anywhere; }
+@media (forced-colors: active) { .rh-switch { border: 2px solid ButtonText; } }
+/* The list: a tall bottom sheet; heading, ✕ and the filter stay at its top and the rows scroll. */
+.ss-sheet { display: none; top: max(.5rem, env(safe-area-inset-top)); }
+.ss-sheet[open] { display: flex; flex-direction: column; }
+.ss-top { flex: none; display: flex; flex-direction: column; gap: .25rem; padding: .5rem 1rem 0; touch-action: pan-x; }
+@media (max-width: 51.99rem) { :root.rifq-tall-text .ss-sheet .sheet-head .icon-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } :root.rifq-tall-text .ss-sheet .sheet-title { font-size: 1rem; } :root.rifq-tall-text .ss-filter .search-row .btn { min-height: 44px; font-size: .8rem; } }
+.ss-filter { flex: none; margin: 0; padding: 0 1rem .25rem; }
+.ss-filter .search-row input { font-size: 1rem; padding-block: .2rem; }
+@media (max-width: 51.99rem) { :root.rifq-tall-text .ss-filter .search-label { font-size: .75rem; margin-bottom: .1rem; } :root.rifq-tall-text .ss-filter .hint { font-size: .7rem; line-height: 1.25; } :root.rifq-tall-text .ss-list a { padding-block: .2rem; gap: .4rem; } :root.rifq-tall-text .ss-list .surah-label { font-size: .9rem; } :root.rifq-tall-text .ss-list .surah-meta { font-size: .75rem; } }
+.ss-filter .hint { margin-block: .15rem; font-size: .8rem; }
+.ss-filter .search-label { font-size: .9rem; }
+.ss-filter .search-row input { min-height: 44px; }
+.ss-filter .msg:empty { display: none; }
+.ss-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 1rem max(1rem, env(safe-area-inset-bottom)); }
+.ss-list { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; }
+.ss-list > li { border-bottom: 0; }
+.ss-list a { min-height: 44px; border: 1px solid var(--line); }
+.ss-list a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.ss-list a[aria-current] { border: 2px solid var(--primary); border-inline-start-width: 6px; background: var(--selected); font-weight: 700; }
+.ss-current { display: inline-block; margin-inline-start: .35rem; padding: 0 .4rem; border-radius: .4rem; background: var(--primary); color: var(--on-primary); font-size: .75rem; font-weight: 700; }
+@media (forced-colors: active) { .ss-sheet { border: 2px solid CanvasText; } .ss-list a[aria-current] { border-color: Highlight; } .ss-current { border: 1px solid CanvasText; } }
+
+/* ---------- RQ-011 v1.1 (D-343 A, kit v45): My journey ---------- */
+/* D-102 tokens only, no warning colour (AC36); the continue button is RIFQ's normal primary button
+   and the bar's fill and track border reach 3:1 (D-328 A, AC75). */
+.jn-head { display: flex; align-items: center; gap: .5rem; }
+.jn-head .jn-title { margin-block: .75rem; }
+.jn-title:focus { outline: none; }
+.jn-title:focus-visible { outline: 3px solid var(--focus); }
+.jn { display: flex; flex-direction: column; gap: .75rem; }
+.jn p { margin: 0; }
+.jn-card { display: flex; flex-direction: column; gap: .5rem; box-sizing: border-box; padding: 1rem; border: 1px solid var(--line); border-top: 4px solid var(--primary); border-radius: 1rem; background: var(--surface); overflow-wrap: anywhere; }
+.jn-card h2, .jn-plan-h { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.jn-sub { color: var(--muted); font-size: .9rem; }
+.jn-portion { font-weight: 700; }
+.jn-bar { position: relative; height: .75rem; box-sizing: border-box; border: 1px solid var(--control-border); border-radius: .5rem; background: var(--surface); overflow: hidden; }
+.jn-fill { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--primary); transition: inline-size .3s ease-out; }
+.jn-dev { color: var(--muted); font-size: .8rem; }
+.jn-tiles { display: flex; flex-wrap: wrap; gap: .75rem; }
+.jn-tile { flex: 1 1 9rem; display: flex; flex-direction: column; gap: .15rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+.jn-num { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.jn-juz h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
+.jn-juz-grid { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .3rem; }
+.jn-cell > span { display: flex; align-items: center; justify-content: center; gap: .1rem; min-height: 2rem; box-sizing: border-box; border: 1px solid var(--control-border); border-radius: .4rem; font-size: .85rem; }
+.jn-cell.on > span { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 700; }
+.jn-check { flex: none; }
+.jn-calm { color: var(--muted); }
+.jn-how summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.jn-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.jn-cont { display: inline-flex; align-items: center; text-decoration: none; }
+.jn-reserve { min-height: 12rem; }
+.jn-dlg { box-sizing: border-box; width: min(26rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--surface); color: var(--fg); box-shadow: 0 8px 32px rgb(0 0 0 / .2); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.jn-dlg::backdrop { background: rgb(0 0 0 / .4); }
+.jn-dlg h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
+.jn-dlg h2:focus { outline: none; }
+.jn-dlg h2:focus-visible { outline: 3px solid var(--focus); }
+.jn-dlg p { margin-block: .5rem; }
+.jn-dlg fieldset { margin: 0 0 .5rem; padding: 0; border: 0; }
+.jn-dlg legend { font-weight: 700; margin-bottom: .25rem; }
+.jn-radios { display: grid; gap: .25rem; }
+.jn-field { display: flex; flex-direction: column; gap: .25rem; }
+.jn-field input { min-height: 2.75rem; box-sizing: border-box; padding: .25rem .75rem; border: 1px solid var(--control-border); border-radius: .75rem; background: var(--surface); color: var(--fg); font: inherit; max-width: 12rem; }
+.jn-phrase p { margin: .25rem 0; }
+.jn-phrase-ar { font-size: 1.2rem; font-weight: 700; }
+/* Home "Today" card (artboard 13): one link, 44 px at least, bar decorative inside it. */
+.jn-hcard { margin: .25rem 0 0; }
+.jn-hcard a { display: flex; flex-direction: column; gap: .35rem; min-height: 3.5rem; box-sizing: border-box; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.jn-hcard a:hover { background: var(--selected); }
+.jn-htop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem 1rem; }
+.jn-hk { font-weight: 600; }
+.jn-hb { font-weight: 700; }
+.jn-hpage { color: var(--muted); }
+/* P-14, AC58: room for the card before the island loads, by the early script's class. */
+.jn-reserve-home { visibility: hidden; }
+.jn-reserve-home .jn-hcard a { min-height: 4.25rem; }
+:root.rifq-jn-p .jn-reserve-home .jn-hcard a { min-height: 7.4rem; }
+:root.rifq-jn-n .jn-reserve-home .jn-hcard a { min-height: 6.2rem; }
+:root.rifq-jn-f .jn-reserve-home .jn-hcard a { min-height: 5.6rem; }
+@media (max-width: 51.99rem) { :root.rifq-one-row .jn-juz-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (forced-colors: active) { .jn-bar { border: 1px solid CanvasText; } .jn-fill { background: Highlight; } .jn-cell > span { border: 1px solid CanvasText; } .jn-cell.on > span { background: Highlight; color: HighlightText; } .jn-hcard a { border: 1px solid LinkText; } .jn-dlg { border: 2px solid CanvasText; } }
+/* Kit v45 (D-288 A): at large text on a phone, the reader header's icon buttons (Back, view switch, Go
+   to, text size) are 44 px (not 2.75rem, which is 88 px at 200%), as the tab bar's are, and the
+   development banner's text is smaller, so the first screen of a Mushaf page reaches its text. */
+@media (max-width: 51.99rem) {
+  :root.rifq-tall-text .reader-head .icon-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  :root.rifq-tall-text .reader-head .display-toggle { min-height: 44px; }
+  :root.rifq-tall-text .banner { padding-block: .25rem; font-size: .7rem; line-height: 1.3; }
+}

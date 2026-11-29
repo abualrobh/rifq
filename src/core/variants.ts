@@ -6,7 +6,7 @@
 import { PRESENTATION_FORMS } from './presentation-forms.ts';
 import { RULES_AWAITING_D012_REVIEWER, type PendingMode } from './search-config.ts';
 
-export type RuleStatus = 'D-073' | 'D-072' | 'D-074' | 'D-285' | 'awaiting D-012 reviewer';
+export type RuleStatus = 'D-073' | 'D-072' | 'D-074' | 'D-338' | 'awaiting D-012 reviewer';
 export type Rule = {
   id: string;
   status: RuleStatus;
@@ -38,7 +38,8 @@ export const RULES: Rule[] = [
   // development file has there. It runs first (sequence replacements run before any removal), on
   // index words and search input. The open tanween U+08F0 to U+08F2 are in V-05 with their old code
   // points; U+065C, U+06E3 and U+06DC were already removed by V-28, V-20 and V-19.
-  { id: 'E-01', status: 'D-285', side: 'both', seq: [[[0x064a, 0x0654], [0x0626]]] },
+  // Kit v45: confirmed by Hamzeh, always on (D-338 A, QA v44 FIND-DI).
+  { id: 'E-01', status: 'D-338', side: 'both', seq: [[[0x064a, 0x0654], [0x0626]]] },
   // Approved under D-073 (no reviewer needed).
   { id: 'V-01', status: 'D-073', side: 'both', remove: [0x064e, 0x064f, 0x0650] },
   { id: 'V-02', status: 'D-073', side: 'both', remove: [0x064b, 0x064c, 0x064d] },

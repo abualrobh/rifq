@@ -22,7 +22,7 @@ import AudioPlayer from '../islands/AudioPlayer.tsx';
 import AyahPanels from '../islands/AyahPanels.tsx';
 import Tips from '../islands/Tips.tsx';
 import MushafTools from '../islands/MushafTools.tsx';
-import { surahs, tafseerOn, audioOn, dev, juz, juzByStartsOk } from '../lib/data';
+import { surahs, tafseerOn, audioOn, dev, juz, juzByStartsOk, pagesDev } from '../lib/data';
 import { t, surahPath, type Lang } from '../../core/strings.ts';
 import { splitAyahNumber } from '../../core/ayah-number.ts';
 import { mushafPath, pageJuz, partsOf, PAGES } from '../../core/mushaf.ts';
@@ -69,10 +69,10 @@ const prevName = t(lang, 'mushafGoPage', { label: t(lang, 'prevPage'), p: p - 1 
           ))}</ol>
         </Fragment>
       ))}
-      <p class="mp-foot" dir={dir}><span data-page-num>{t(lang, 'mushafPage').split('{p}')[0]}<bdi dir="ltr">{p}</bdi>{t(lang, 'mushafPage').split('{p}')[1]}</span>{dev && <span class="mp-dev" data-page-dev>{t(lang, 'pageNumberDev')}</span>}</p>
+      <p class="mp-foot" dir={dir}><span data-page-num>{t(lang, 'mushafPage').split('{p}')[0]}<bdi dir="ltr">{p}</bdi>{t(lang, 'mushafPage').split('{p}')[1]}</span>{dev && pagesDev && <span class="mp-dev" data-page-dev>{t(lang, 'pageNumberDev')}</span>}</p>
     </section>}
     {where === 'end' && <MushafTools lang={lang} p={p} dev={dev} client:idle />}
-    <nav class={`mp-turn mp-turn-${where}`} aria-label={t(lang, 'pageNavLabel')} dir="rtl" data-turn={where}>
+    <nav class={`mp-turn mp-turn-${where}`} aria-label={t(lang, where === 'top' ? 'pageNavTopLabel' : 'pageNavLabel')} dir="rtl" data-turn={where}>
       {prevHref
         ? <a class="btn mp-btn mp-prev" href={prevHref} rel="prev" data-page-prev aria-label={prevName} title={prevName}><span dir={dir} class="mp-btn-in"><Fragment set:html={rightArrow} /><span>{t(lang, 'pagePrevShort')}</span></span></a>
         : <button type="button" class="btn mp-btn mp-prev" disabled data-page-prev aria-label={t(lang, 'prevPage')}><span dir={dir} class="mp-btn-in"><Fragment set:html={rightArrow} /><span>{t(lang, 'pagePrevShort')}</span></span></button>}

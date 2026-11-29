@@ -7,7 +7,7 @@ import Settings from '../islands/Settings.tsx';
 import Bidi from '../components/Bidi.astro';
 import TabBar, { type Tab } from '../components/TabBar.astro';
 import { dev, record, audioOn } from '../lib/data';
-import { t, homePath, privacyPath, searchPath, type Lang } from '../../core/strings.ts';
+import { t, bannerKey, homePath, indexPath, privacyPath, searchPath, type Lang } from '../../core/strings.ts';
 // inPlace (RQ-006 v1.3, D-126 1A): pages a reader can open (A1: home, index, reader, Tafseer,
 // privacy, 404) change in place with Astro's client router (src/site/client/nav.ts), so a recitation
 // keeps playing; they carry the rifq-page marker the router checks before placing a page in the tab
@@ -32,6 +32,9 @@ import { t, homePath, privacyPath, searchPath, type Lang } from '../../core/stri
 type Reader = { s: number; name: string; meta: string; view?: { to: 'pages' | 'scroll'; href: string }; mushaf?: number; pageRuns?: string };
 interface Props { lang: Lang; title: string; alt: string; wide?: boolean; inPlace?: boolean; notFound?: boolean; tab?: Tab; textSize?: boolean; reader?: Reader }
 const { lang, title, wide = false, inPlace = true, notFound = false, tab, textSize = false, reader } = Astro.props;
+// Kit v45: the surah button's chevron, and the words after "{s}. {name}. " in surahSwitchName.
+const chevron = '<svg class="rh-chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const switchTail = t(lang, 'surahSwitchName', { s: '\u0001', name: '\u0001' }).split('\u0001. ').pop() ?? '';
 ---
 <!doctype html>
 <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
@@ -57,7 +60,7 @@ const { lang, title, wide = false, inPlace = true, notFound = false, tab, textSi
     {inPlace && notFound && <meta name="rifq-not-found" content="1" />}
     {inPlace && <ClientRouter fallback="swap" />}
     {inPlace && <script>import '../client/nav.ts';</script>}
-    <script is:inline>(function(){try{var v=JSON.parse(localStorage.getItem('rifq.settings')||'{}'),d=document.documentElement;if(v&&v.dark===true)d.classList.add('dark');var z=[1.25,1.5,1.75,2,2.5];if(v&&z.indexOf(v.size)>=0)d.style.setProperty('--ayah-size',v.size+'rem');var w=JSON.parse(localStorage.getItem('rifq.saves')||'{}');if(w&&w.v===1){if(w.l)d.classList.add('rifq-last');if(w.b&&w.b.length)d.classList.add('rifq-bm')}}catch(e){}try{var r=parseFloat(getComputedStyle(d).fontSize)||16;if(innerHeight/r<40)d.classList.add('rifq-tall-text')}catch(e){}try{var m=document.querySelector('meta[name="rifq-ayah-pages"]');if(m&&v&&v.view==='pages'){var h=/^#a(\d{1,3})(;tafseer)?$/.exec(location.hash),a=h?+h[1]:1,k=0,p=0,q=m.content.split(',');for(var i=0;i<q.length;i++){var x=q[i].split(':');k+=+x[1];if(a<=k){p=+x[0];break}}if(p)location.replace((location.pathname.indexOf('/en/')===0?'/en':'')+'/page/'+p+'/'+(h?'#m'+m.getAttribute('data-s')+'-'+a+(h[2]||''):''))}}catch(e){}})();</script>
+    <script is:inline>(function(){try{var v=JSON.parse(localStorage.getItem('rifq.settings')||'{}'),d=document.documentElement;if(v&&v.dark===true)d.classList.add('dark');var z=[1.25,1.5,1.75,2,2.5];if(v&&z.indexOf(v.size)>=0)d.style.setProperty('--ayah-size',v.size+'rem');var w=JSON.parse(localStorage.getItem('rifq.saves')||'{}');if(w&&w.v===1){if(w.l)d.classList.add('rifq-last');if(w.b&&w.b.length)d.classList.add('rifq-bm')}}catch(e){}try{var J=localStorage.getItem('rifq.journey'),q='i';if(J!==null){try{var o=JSON.parse(J);q=o&&o.v===1?(o.on?(o.f?'f':o.p?'p':'n'):'o'):'u'}catch(e){q='u'}}d.classList.add('rifq-jn-'+q)}catch(e){}try{var r=parseFloat(getComputedStyle(d).fontSize)||16,T=innerHeight/r<40;if(T)d.classList.add('rifq-tall-text');if(d.clientWidth<22*r||T&&matchMedia('(max-width: 51.99rem)').matches)d.classList.add('rifq-one-row')}catch(e){}try{var m=document.querySelector('meta[name="rifq-ayah-pages"]');if(m&&v&&v.view==='pages'){var h=/^#a(\d{1,3})(;tafseer)?$/.exec(location.hash),a=h?+h[1]:1,k=0,p=0,q=m.content.split(',');for(var i=0;i<q.length;i++){var x=q[i].split(':');k+=+x[1];if(a<=k){p=+x[0];break}}if(p)location.replace((location.pathname.indexOf('/en/')===0?'/en':'')+'/page/'+p+'/'+(h?'#m'+m.getAttribute('data-s')+'-'+a+(h[2]||''):''))}}catch(e){}})();</script>
     {/* RQ-008 AC93 (kit v37): the early script above also marks whether a last position and
         bookmarks are saved (rifq-last, rifq-bm: yes/no only, nothing is read out or sent), so the
         home page keeps room for its continue card and bookmark cards before its island loads.
@@ -69,16 +72,26 @@ const { lang, title, wide = false, inPlace = true, notFound = false, tab, textSi
         (scripts/headers.ts), never by 'unsafe-inline'.
         Kit v43 (RQ-009 AC5, AC25, AC26): on a scroll reader page with Mushaf pages as the stored view,
         it opens the Mushaf page holding the linked ayah (or the first) at once, before the first
-        paint, keeping the ayah and the Tafseer panel in the hash. Only the view value is read. */}
+        paint, keeping the ayah and the Tafseer panel in the hash. Only the view value is read.
+        Kit v45 (D-291 A): it also sets html.rifq-one-row where the mini-player is one row (the screen
+        is narrower than 22rem, or the large-text class on a phone-width page: MiniPlayer.tsx
+        compactNow(), the same numbers), for the Mushaf page's large-text layout (D-283 B).
+        Kit v45 (RQ-011 P-14, AC58): it also reads which journey card Home will show (invite, plan, no
+        plan, finished, off, unreadable) as one class html.rifq-jn-*, so Home keeps the card's room
+        before its island loads. Nothing is read out, stored or sent. */}
   </head>
   <!-- wide: home, the surah index and reader pages use the wider tablet and desktop layout. -->
   <body class={wide ? 'wide' : undefined}>
-    {dev && <p class="banner" role="note" data-dev-banner><Bidi text={t(lang, 'devBanner')} lang={lang} /></p>}
+    {dev && <p class="banner" role="note" data-dev-banner><Bidi text={t(lang, bannerKey(record.status))} lang={lang} /></p>}
     <a class="skip" href="#content">{t(lang, 'skip')}</a>
     <header class={reader ? 'site-header reader-head' : 'site-header'}>
       {reader && <a class="btn icon-btn rh-back" href={homePath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-reader-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>}
-      {reader && !reader.mushaf && <div class="rh-titles"><h1 class="surah-title rh-title"><bdi dir={lang === 'ar' ? 'rtl' : 'ltr'} data-sn>{reader.s}.</bdi>{' '}<span lang={lang === 'ar' ? 'ar' : 'en'}>{reader.name}</span></h1><p class="rh-meta" data-reader-meta>{reader.meta}</p></div>}
-      {reader && reader.mushaf && <div class="rh-titles"><h1 class="surah-title rh-title" tabindex="-1" data-mushaf-h>{t(lang, 'mushafPageName').split('{p}')[0]}<bdi dir="ltr">{reader.mushaf}</bdi>{t(lang, 'mushafPageName').split('{p}')[1]}</h1><p class="rh-meta" data-reader-meta>{reader.meta}</p></div>}
+      {/* Kit v45 (D-342 A; change note AC130 to AC133, P-25): the surah name (scroll view) or the line
+          of surah names and juz (Mushaf page, AC131) is the surah button. In the HTML it is a plain
+          link to the surah index with the same text, which client/surah-switch.ts turns into the
+          button in the same place (no layout shift, AC149). The chevron is decoration. */}
+      {reader && !reader.mushaf && <div class="rh-titles"><h1 class="surah-title rh-title"><a class="rh-switch" href={indexPath(lang)} aria-label={`${reader.s}. ${reader.name}. ${t(lang, 'surahIndexOpen')}`} data-surah-switch={reader.s} data-switch-name={t(lang, 'surahSwitchName', { s: reader.s, name: reader.name })}><span class="rh-sw-name"><bdi dir={lang === 'ar' ? 'rtl' : 'ltr'} data-sn>{reader.s}.</bdi>{' '}<span lang={lang === 'ar' ? 'ar' : 'en'} data-sw-name>{reader.name}</span><Fragment set:html={chevron} /></span><span class="rh-meta" data-reader-meta>{reader.meta}</span></a></h1></div>}
+      {reader && reader.mushaf && <div class="rh-titles"><h1 class="surah-title rh-title" tabindex="-1" data-mushaf-h>{t(lang, 'mushafPageName').split('{p}')[0]}<bdi dir="ltr">{reader.mushaf}</bdi>{t(lang, 'mushafPageName').split('{p}')[1]}</h1><p class="rh-meta rh-meta-sw"><a class="rh-switch rh-switch-m" href={indexPath(lang)} aria-label={`${reader.meta}. ${t(lang, 'surahIndexOpen')}`} data-surah-switch={reader.s} data-switch-name={`${reader.meta}. ${switchTail}`}><span data-reader-meta>{reader.meta}</span><Fragment set:html={chevron} /></a></p></div>}
       <a class={reader ? 'brand brand-hidden' : 'brand'} href={homePath(lang)}><svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="brand-arch-outer" d="M6 27V14a10 10 0 0120 0v13" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="brand-arch-inner" d="M11 27V16a5 5 0 0110 0v11" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg><span class="brand-name">{t(lang, 'siteName')}</span></a>
       {inPlace && <TabBar lang={lang} tab={tab} variant="top" />}
       {reader && reader.view && <a class="btn icon-btn rh-view" href={reader.view.href} data-view-switch={reader.view.to} data-view-keep aria-label={t(lang, reader.view.to === 'pages' ? 'toPages' : 'toScroll')} title={t(lang, reader.view.to === 'pages' ? 'toPages' : 'toScroll')}>{reader.view.to === 'pages'
@@ -97,6 +110,7 @@ const { lang, title, wide = false, inPlace = true, notFound = false, tab, textSi
         and tab order, and before the footer; it is fixed at the bottom of the screen. */}
     {inPlace && <TabBar lang={lang} tab={tab} variant="bottom" />}
     {inPlace && <script>import '../client/tabbar.ts';</script>}
+    {reader && <script>import '../client/surah-switch.ts';</script>}
     <footer class="site-footer">
       <details data-source-details>
         <summary>{t(lang, 'source')}</summary>

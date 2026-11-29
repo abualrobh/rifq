@@ -1,0 +1,24 @@
+---
+// RQ-011 v1.1 (D-343 A, kit v45): the journey page (P-1: /journey/ and /en/journey/), only in builds
+// with the journey (development builds with page mode; AC6, AC73). Back (RQ-008 P-18) and the heading
+// (the only h1, AC59); the island holds the rest; the device-only and Safari notes and the privacy
+// link are static (AC1, AC59). noindex and HSTS come with every page (AC89).
+import Layout from '../layouts/Layout.astro';
+import Journey from '../islands/Journey.tsx';
+import { t, homePath, journeyPath, privacyPath, type Lang } from '../../core/strings.ts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+---
+<Layout lang={lang} title={`${t(lang, 'journeyTitle')} - ${t(lang, 'siteName')}`} alt={journeyPath(other)} tab="home">
+  <div class="jn-page" data-journey-page>
+    <div class="jn-head">
+      <a class="btn icon-btn rh-back" href={homePath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-reader-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+      <h1 class="home-title jn-title" tabindex="-1" data-jn-h>{t(lang, 'journeyTitle')}</h1>
+    </div>
+    <Journey lang={lang} client:idle />
+    <p class="hint" data-jn-device>{t(lang, 'journeyDeviceOnly')}</p>
+    <p class="hint" data-jn-safari>{t(lang, 'safariNote')}</p>
+    <p><a class="set-link" href={privacyPath(lang)} data-jn-privacy>{t(lang, 'privacyLink')}</a></p>
+  </div>
+</Layout>

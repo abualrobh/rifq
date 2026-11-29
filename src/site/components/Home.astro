@@ -10,7 +10,7 @@ import Layout from '../layouts/Layout.astro';
 import GoTo from '../islands/GoTo.tsx';
 import HomeSaved from '../islands/HomeSaved.tsx';
 import HomeRecent from '../islands/HomeRecent.tsx';
-import { counts, names, juz, juzByStartsOk, gotoFolded, gotoEn } from '../lib/data';
+import { counts, names, juz, juzByStartsOk, gotoFolded, gotoEn, journeyOn } from '../lib/data';
 import { t, homePath, indexPath, ayahPath, type Lang } from '../../core/strings.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -22,7 +22,7 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
     <div class="home-goto" data-home-goto>
       <GoTo lang={lang} folded={gotoFolded} en={lang === 'en' ? gotoEn : undefined} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} home client:idle />
     </div>
-    <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} client:idle />
+    <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} client:idle />
     <!-- AC17 (D-090 D): the 30 juz, each opening the reader at its first ayah in the file, the same
          targets as the index page's juz list. AC18: "All surahs" opens the surah index. -->
     <section class="home-sec" aria-labelledby="home-juz-h" data-home-juz>
