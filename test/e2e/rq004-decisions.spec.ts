@@ -142,7 +142,7 @@ test('BIDI-01: decision IDs in Arabic text are isolated left to right and keep t
   // The Worker's no-JavaScript results page.
   const r = await request.post('/api/search', { form: { q: String.fromCodePoint(0x628, 0x633, 0x645), lang: 'ar' } });
   const html = await r.text();
-  expect(html).toContain('<bdi dir="ltr">D-045</bdi>');
+  expect(html).toContain(`<bdi dir="ltr">${BANNER === 'devBannerOfficial' ? 'D-336' : 'D-045'}</bdi>`);
   expect(html).toContain('<bdi dir="ltr">D-027</bdi>');
 });
 
