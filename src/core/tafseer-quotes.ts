@@ -27,7 +27,9 @@
 import { blockText } from './tafseer-html.ts';
 import { foldQuery } from './variants.ts';
 
-export const bareAyah = (t: string) => t.replace(/\u00a0[\u0660-\u0669\u06f0-\u06f90-9]+$/u, '');
+// The stored text without its D-068 ending: U+00A0 and the number, with the end-of-ayah mark U+06DD
+// before the digits when the file writes one (kit v44: the official King Fahd Complex file, D-285 A).
+export const bareAyah = (t: string) => t.replace(/\u00a0\u06dd?[\u0660-\u0669\u06f0-\u06f90-9]+$/u, '');
 
 const cls = (r: [number, number][]) => r.map(([a, b]) => (a === b ? `\\u{${a.toString(16)}}` : `\\u{${a.toString(16)}}-\\u{${b.toString(16)}}`)).join('');
 // Marks, superscript alef, Quranic annotation marks and tatweel.

@@ -118,6 +118,23 @@ test('/dev/reciters/ is behind the gate, and without Quran Foundation settings i
   expect(await page.locator('script').count()).toBe(0);
 });
 
+test('kit v44 (D-285 A): /dev/text-check/ is behind the gate, noindex, and shows the development banner', async ({ page, baseURL }) => {
+  const no = await fetch(baseURL + '/dev/text-check/', { redirect: 'manual' });
+  expect(no.status).toBe(401);
+  await no.arrayBuffer();
+  // Read with the signed-in context's request API, not rendered: every /dev/ page (v43 too) gets a
+  // CSP report for the font-check page's QF font, which is outside this kit.
+  const r = await page.request.get('/dev/text-check/');
+  // Built only when the record names the development file to compare with (the official record).
+  test.skip(r.status() === 404 && !src.record.developmentFile, 'the record names no development file');
+  expect(r.status()).toBe(200);
+  expect(r.headers()['x-robots-tag']).toBe('noindex, nofollow');
+  const html = await r.text();
+  expect(html).toMatch(/<p class="banner" role="note" data-dev-page[^>]*>DEVELOPMENT PAGE\./);
+  expect(html).toContain('data-tc-summary');
+  expect(html).toContain('<meta name="robots" content="noindex,nofollow"');
+});
+
 test('RQ-006: the audio routes are behind the gate, and every reader-facing page carries media-src for the audio host only (AC39 v1.3)', async ({ request, baseURL }) => {
   for (const p of ['/api/audio', '/api/audio/reciters']) {
     const r = await fetch(baseURL + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"r":7,"s":1}' });

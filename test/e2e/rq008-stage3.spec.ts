@@ -102,7 +102,7 @@ test('R10-02 (D-186 B, AC57, AC98, AC99, AC100, AC101, AC107, P-23): every reade
     await page.goto(`${route}${s}/`);
     const got = await page.$$eval('ol.ayat p.ayah[data-r]', (ps) => ps.map((p) => {
       const no = p.querySelectorAll('.ayah-no');
-      return { r: p.getAttribute('data-r'), text: p.textContent, spans: no.length, no: no[0]?.textContent ?? null, last: p.lastChild === no[0], hidden: no[0]?.getAttribute('aria-hidden') ?? null, kids: p.children.length, before: no[0] ? getComputedStyle(no[0], '::before').content : '', after: no[0] ? getComputedStyle(no[0], '::after').content : '' };
+      return { r: p.getAttribute('data-r'), text: p.textContent, spans: no.length, cls: no[0]?.className ?? null, no: no[0]?.textContent ?? null, last: p.lastChild === no[0], hidden: no[0]?.getAttribute('aria-hidden') ?? null, kids: p.children.length, before: no[0] ? getComputedStyle(no[0], '::before').content : '', after: no[0] ? getComputedStyle(no[0], '::after').content : '' };
     }));
     expect(got.length).toBe(n(s));
     for (const g of got) {
@@ -115,7 +115,12 @@ test('R10-02 (D-186 B, AC57, AC98, AC99, AC100, AC101, AC107, P-23): every reade
       expect(g.no).toBe(x!.no);
       expect(g.last).toBe(true);
       expect(g.hidden, 'the number is read (not hidden)').toBeNull();
-      expect(String.fromCodePoint(0x6dd).length && g.text!.includes(String.fromCodePoint(0x6dd))).toBe(false);
+      // Kit v44 (D-285 A): no end-of-ayah sign U+06DD is added: the page has exactly the file's (the
+      // official file writes one before each number, the development file none), and the element's
+      // class says which form it holds.
+      const END = String.fromCodePoint(0x6dd), cnt = (t: string) => t.split(END).length - 1;
+      expect(cnt(g.text!), `${g.r} U+06DD count`).toBe(cnt(sliceOf(ss, aa).toString('utf8')));
+      expect(g.cls).toBe(x!.mark ? 'ayah-no ayah-mark' : 'ayah-no');
       for (const c of [g.before, g.after]) expect(['""', 'none', 'normal']).toContain(c);
     }
   }
@@ -137,7 +142,10 @@ for (const lang of LANGS) {
           const no = p.querySelector<HTMLElement>('.ayah-no')!;
           const cs = getComputedStyle(no), pb = getComputedStyle(no, '::before');
           const pr = p.getBoundingClientRect(), nr = no.getBoundingClientRect();
-          const w = parseFloat(pb.width), h = parseFloat(pb.height);
+          // Kit v44 (D-285 A): with the official file the Quran font draws the file's own mark
+          // (U+06DD) around the digits, inside the element's own box; no star is drawn behind it.
+          const fontMark = no.classList.contains('ayah-mark');
+          const w = fontMark ? nr.width : parseFloat(pb.width), h = fontMark ? nr.height : parseFloat(pb.height);
           const cx = nr.left + nr.width / 2, cy = nr.top + nr.height / 2;
           const orn = { left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 };
           // The line boxes of the paragraph: the ornament stays inside its own line.
@@ -153,7 +161,7 @@ for (const lang of LANGS) {
           const act = row.querySelector('button.ayah-act')!.getBoundingClientRect();
           const inter = (A: { left: number; right: number; top: number; bottom: number }, B: DOMRect) => A.left < B.right && B.left < A.right && A.top < B.bottom && B.top < A.bottom;
           return {
-            fs: parseFloat(getComputedStyle(p).fontSize), w, h, lh, color: cs.color, fg: root.getPropertyValue('--fg').trim(),
+            fontMark, star: pb.display, fs: parseFloat(getComputedStyle(p).fontSize), w, h, lh, color: cs.color, fg: root.getPropertyValue('--fg').trim(),
             line: root.getPropertyValue('--orn-line').trim(), inner: root.getPropertyValue('--orn-inner').trim(), bg: getComputedStyle(document.body).backgroundColor,
             target: root.getPropertyValue('--target').trim(), surface: root.getPropertyValue('--surface').trim(),
             insideP: orn.left >= pr.left - 1 && orn.right <= pr.right + 1, withinLine: orn.top >= cy - lh / 2 - 0.5 && orn.bottom <= cy + lh / 2 + 0.5,
@@ -162,7 +170,11 @@ for (const lang of LANGS) {
           };
         }, a);
         const tag = `${dark ? 'dark' : 'light'} size ${size} 2:${a}`;
-        expect(r.h / r.fs, `${tag}: scales with the text`).toBeCloseTo(1.6, 1);
+        if (r.fontMark) {
+          // The font's mark: at the text's own size (scales with it), no star behind it.
+          expect(r.star, `${tag}: no star`).toBe('none');
+          expect(r.h / r.fs, `${tag}: scales with the text`).toBeGreaterThan(0.9);
+        } else expect(r.h / r.fs, `${tag}: scales with the text`).toBeCloseTo(1.6, 1);
         expect(r.h, tag).toBeLessThanOrEqual(r.lh);
         expect(r.insideP, `${tag}: not clipped`).toBe(true);
         expect(r.withinLine, `${tag}: inside its own line`).toBe(true);
@@ -172,9 +184,15 @@ for (const lang of LANGS) {
         // Digits: the text colour token, 4.5:1 on the ornament's centre (AC103, D-191 A).
         const hex = (h: string) => { const x = h.slice(1); const v = parseInt(x.length === 3 ? x.replace(/./g, (c) => c + c) : x, 16); return `rgb(${v >> 16}, ${(v >> 8) & 255}, ${v & 255})`; };
         expect(r.color).toBe(hex(r.fg));
-        expect(ratio(r.color, hex(r.inner)), tag).toBeGreaterThanOrEqual(4.5);
-        // Outline: 3:1 on the page, the surface and the playing-ayah background (AC104).
-        for (const b of [r.bg, hex(r.surface), hex(r.target)]) expect(ratio(hex(r.line), b), `${tag}: outline on ${b}`).toBeGreaterThanOrEqual(3);
+        if (r.fontMark) {
+          // Mark and digits are drawn in the text colour: 4.5:1 on the page, the surface and the
+          // playing-ayah background.
+          for (const b of [r.bg, hex(r.surface), hex(r.target)]) expect(ratio(r.color, b), `${tag}: text colour on ${b}`).toBeGreaterThanOrEqual(4.5);
+        } else {
+          expect(ratio(r.color, hex(r.inner)), tag).toBeGreaterThanOrEqual(4.5);
+          // Outline: 3:1 on the page, the surface and the playing-ayah background (AC104).
+          for (const b of [r.bg, hex(r.surface), hex(r.target)]) expect(ratio(hex(r.line), b), `${tag}: outline on ${b}`).toBeGreaterThanOrEqual(3);
+        }
       }
       await noOverflow(page);
       await ctx.close();

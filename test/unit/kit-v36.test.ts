@@ -29,8 +29,11 @@ const textOfNodes = (n: MNode[]) => markedText(n);
 let seed = 36;
 const rnd = (k: number) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % k; };
 
-test('the matching files are unchanged: the Arabic check version is still the kit v35 one', () => {
-  assert.equal(checkVersion(), 'm1-04181a887a9f0151');
+// Kit v44: variants.ts and tafseer-quotes.ts changed (D-285 A: open tanween U+08F0 to U+08F2 in V-05,
+// E-01, bareAyah with U+06DD), so the check version changed on purpose and marks made before kit v44
+// are never read (AC31). Kit v35 to v43: 'm1-04181a887a9f0151'.
+test('the matching files are unchanged since kit v44: the Arabic check version is the kit v44 one', () => {
+  assert.equal(checkVersion(), 'm1-a4a4d4e86798ee03');
 });
 
 test('FIND-BB: h1 and h2 become heading blocks around the same words, nothing added', () => {

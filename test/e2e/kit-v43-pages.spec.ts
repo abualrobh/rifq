@@ -129,7 +129,14 @@ for (const lang of LANGS) {
     await onPage(page, 50);
     // A tap on an ayah opens its panel; a swipe with the panel open does not turn the page behind.
     const first = page.locator('[data-mushaf-card] li.ayah-row p.ayah').first();
-    await first.tap();
+    // Kit v44: with the official ending (U+06DD and the digits, its own bidi run) the ayah's inline box
+    // is two fragments on one line, and Playwright's locator.tap refuses such an element although the
+    // point it picks is on the ayah. So the tap is a real touch at the middle of the ayah's first
+    // fragment, after checking that this point is on the ayah.
+    await first.scrollIntoViewIfNeeded();
+    const pt = await first.evaluate((e) => { const r = e.getClientRects()[0]; const x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, on: e.contains(document.elementFromPoint(x, y)) }; });
+    expect(pt.on, 'the touch point is on the ayah').toBe(true);
+    await page.touchscreen.tap(pt.x, pt.y);
     await expect(page.locator('dialog[data-ayah-panel]').first()).toHaveJSProperty('open', true);
     await swipe(page, 100, y, 260, y);
     await page.waitForTimeout(600);
