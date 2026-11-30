@@ -25,8 +25,9 @@ function Reserve({ lang }: { lang: Lang }) {
   const bar = <span className="jn-bar" aria-hidden="true" />;
   const top = (plan: boolean) => <span className="jn-htop"><span className="jn-hk">{t(lang, 'journeyTitle')}{plan ? <> · {t(lang, 'planName', { days: plural(lang, 'daysN', 30) })}</> : null}</span><span className="jn-hpage">{fillNodes(lang, 'pageOfTotal', { c: <N n={604} /> })}<DevNote lang={lang} /></span></span>;
   const pr = (k: string, body: ReactNode) => <p className={`jn-hcard pry-hcard pry-rs pry-rs-${k}`}><a>{body}</a></p>;
-  // Kit v49 (D-424 A): the invite card no longer has the on-device line (prayerInviteLine).
-  const inv = <span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span>;
+  // Kit v49 (D-424 A): the invite card no longer has the on-device line (prayerInviteLine); kit v50
+  // (D-428 A): its line is prayerInviteChoose.
+  const inv = <><span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span><span>{t(lang, 'prayerInviteChoose')}</span></>;
   return (
     <section className="home-sec jn-home jn-reserve-home" aria-hidden="true">
       <h2>{t(lang, 'todayHeading')}</h2>

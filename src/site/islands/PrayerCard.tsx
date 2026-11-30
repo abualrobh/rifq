@@ -66,7 +66,7 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
   const now = useMinute();
   const invite = (extra: Key | null, kind: string) => (
     <p className="jn-hcard pry-hcard"><a href={prayerSettingsPath(lang)} data-pr-card={kind}>
-      <span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span>
+      <span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span><span data-pr-invite-line>{t(lang, 'prayerInviteChoose')}</span>
       {extra && <span className="pry-extra" data-pr-extra={extra}>{t(lang, extra)}</span>}
     </a></p>
   );

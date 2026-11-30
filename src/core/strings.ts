@@ -571,6 +571,8 @@ const arPrayer = {
   dailyLink: 'كل ما في «اليوم»',
   prayerInviteTitle: 'مواقيت الصلاة',
   prayerInviteLine: 'اختر مدينتك لتظهر المواقيت هنا. تُحسب على جهازك فقط.',
+  // Kit v50 (D-428 A, B-09 approved): the invite card's line under its title (replaces prayerInviteLine there).
+  prayerInviteChoose: 'اختر مدينتك لتظهر المواقيت هنا.',
   mUmmAlQura: 'أم القرى',
   mMWL: 'رابطة العالم الإسلامي',
   mEgyptian: 'الهيئة المصرية العامة للمساحة',
@@ -1133,6 +1135,7 @@ const enPrayer: typeof arPrayer = {
   dailyLink: 'Everything in Today',
   prayerInviteTitle: 'Prayer times',
   prayerInviteLine: 'Choose your city to see the times here. They are calculated on your device only.',
+  prayerInviteChoose: 'Choose your city to see the times here.', // Kit v50 (D-428 A)
   mUmmAlQura: 'Umm al-Qura',
   mMWL: 'Muslim World League',
   mEgyptian: 'Egyptian General Authority of Survey',

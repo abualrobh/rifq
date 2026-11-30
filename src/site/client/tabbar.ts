@@ -7,6 +7,7 @@ import { getStorage, load, refExists } from '../../core/store.ts';
 import { ayahPath, indexPath, type Lang } from '../../core/strings.ts';
 // Kit v43 (RQ-009 AC5): loaded on every page with the tab bar: the reading view and its link rules.
 import { asPageHref, currentView, pagesOn } from './view.ts';
+declare const __RIFQ_JOURNEY__: boolean;
 
 function update() {
   const navs = document.querySelectorAll<HTMLElement>('nav[data-tabbar]');
@@ -52,7 +53,8 @@ function tallText() {
   root.classList.toggle('rifq-one-row', root.clientWidth < ONE_ROW_REM * rem || (tall && matchMedia('(max-width: 51.99rem)').matches));
   // Kit v49 (D-418 A): Home's prayer widget is a list, not the grid, on screens narrower than
   // PW_LIST_REM or at large text; the early script uses the same number.
-  root.classList.toggle('rifq-pw-list', root.clientWidth < PW_LIST_REM * rem || tall);
+  // Kit v50 (QA v49 FIND-FD): only in builds with prayer times (a define literal: left out of release).
+  if (typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__) root.classList.toggle('rifq-pw-list', root.clientWidth < PW_LIST_REM * rem || tall);
 }
 export const PW_LIST_REM = 20;
 export const ONE_ROW_REM = 22;
