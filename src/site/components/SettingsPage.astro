@@ -2,8 +2,9 @@
 // RQ-008 Settings tab (AC70 to AC78, kit v37).
 import Layout from '../layouts/Layout.astro';
 import SettingsScreen from '../islands/SettingsScreen.tsx';
-import { counts, names, audioOn, tafseerOn, dev, journeyOn } from '../lib/data';
-import { t, settingsPath, type Lang } from '../../core/strings.ts';
+import Bidi from './Bidi.astro';
+import { counts, names, audioOn, tafseerOn, dev, journeyOn, record } from '../lib/data';
+import { t, settingsPath, prayerSettingsPath, type Lang } from '../../core/strings.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -11,4 +12,30 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
 <Layout lang={lang} title={`${t(lang, 'tabSettings')} - ${t(lang, 'siteName')}`} alt={settingsPath(other)} tab="settings">
   <h1 class="home-title">{t(lang, 'tabSettings')}</h1>
   <SettingsScreen lang={lang} counts={counts} names={names} audio={audioOn} tafseer={tafseerOn} dev={dev} journey={journeyOn} client:idle />
+  {/* Kit v49 (D-426): the Sources section, the only place the source notes are shown: the Quran
+      text source details (the box that was in every page's footer, same content), the Quran
+      Foundation credits where this build has Tafseer or recitation (D-253, D-254 wording as
+      approved), and in builds with prayer times the on-device note, a link to the method choice
+      (prayer settings) and the GeoNames credit (D-405). Static: nothing here needs JavaScript. */}
+  <section class="set-sec set-sources" aria-labelledby="set-sources-h" data-set-sources>
+    <h2 id="set-sources-h">{t(lang, 'sourcesTitle')}</h2>
+    <h3 class="src-h">{t(lang, 'quranTextSource')}</h3>
+    <dl class="src-dl" dir="ltr" data-source-details>
+      <dt>{t(lang, 'sourceName')}</dt><dd data-source-name>{record.name}</dd>
+      <dt>{t(lang, 'sourceEdition')}</dt><dd data-source-edition>{record.edition}</dd>
+      <dt>{t(lang, 'sourceStatus')}</dt><dd data-source-status>{record.status}</dd>
+      <dt><Bidi text={t(lang, 'sourceSha')} lang={lang} /></dt><dd data-source-sha><code>{record.sha256}</code></dd>
+    </dl>
+    {(tafseerOn || audioOn) && <div class="src-qf" data-src-qf>
+      {tafseerOn && <p data-src-qf-tafseer>{t(lang, 'tafseerCredit')}</p>}
+      {audioOn && <p data-src-qf-audio>{t(lang, 'audioCredit')}</p>}
+      <p data-src-qf-terms>{t(lang, 'audioLicence')}</p>
+    </div>}
+    {journeyOn && <div class="src-prayer" data-src-prayer>
+      <h3 class="src-h">{t(lang, 'prayerTimesTitle')}</h3>
+      <p data-src-computed>{t(lang, 'computedOnDevice')}</p>
+      <p><a class="src-link" href={prayerSettingsPath(lang)} data-src-method>{t(lang, 'methodLabel')}</a></p>
+      <p data-src-geonames>{t(lang, 'geonamesCredit')}</p>
+    </div>}
+  </section>
 </Layout>

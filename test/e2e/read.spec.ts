@@ -99,8 +99,8 @@ test('TP1-08: backward walk with previous surah: exact reverse of the source ord
 for (const [lang, vp] of [['ar', DESKTOP], ['en', DESKTOP], ['ar', MOBILE], ['en', MOBILE]] as const) {
   test(`TP1-17: source details show the record name and edition, ${lang}, ${vp.width}px`, async ({ page }) => {
     await page.setViewportSize(vp);
-    await page.goto(lang === 'ar' ? '/2/' : '/en/2/');
-    await page.locator('[data-source-details] summary').click();
+    // Kit v49 (D-426): the source details are in the Settings page's Sources section, open.
+    await page.goto(lang === 'ar' ? '/settings/' : '/en/settings/');
     await expect(page.locator('[data-source-name]')).toHaveText(record.name);
     await expect(page.locator('[data-source-edition]')).toHaveText(record.edition);
     await expect(page.locator('[data-source-status]')).toHaveText(record.status);

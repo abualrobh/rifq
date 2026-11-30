@@ -5,7 +5,7 @@
 // box never moves and nothing below it jumps.
 import { useEffect, useState, type ReactNode } from 'react';
 import { dailyPath, journeyPath, t, type Lang } from '../../core/strings.ts';
-import PrayerCard from './PrayerCard.tsx';
+import PrayerCard, { WidgetReserve } from './PrayerCard.tsx';
 import { usePrayer } from './PrayerView.tsx';
 import HomeDate from './HomeDate.tsx';
 import { dateParts } from '../../core/journey-dates.ts';
@@ -25,14 +25,15 @@ function Reserve({ lang }: { lang: Lang }) {
   const bar = <span className="jn-bar" aria-hidden="true" />;
   const top = (plan: boolean) => <span className="jn-htop"><span className="jn-hk">{t(lang, 'journeyTitle')}{plan ? <> · {t(lang, 'planName', { days: plural(lang, 'daysN', 30) })}</> : null}</span><span className="jn-hpage">{fillNodes(lang, 'pageOfTotal', { c: <N n={604} /> })}<DevNote lang={lang} /></span></span>;
   const pr = (k: string, body: ReactNode) => <p className={`jn-hcard pry-hcard pry-rs pry-rs-${k}`}><a>{body}</a></p>;
-  const inv = <><span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span><span>{t(lang, 'prayerInviteLine')}</span></>;
+  // Kit v49 (D-424 A): the invite card no longer has the on-device line (prayerInviteLine).
+  const inv = <span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span>;
   return (
     <section className="home-sec jn-home jn-reserve-home" aria-hidden="true">
       <h2>{t(lang, 'todayHeading')}</h2>
       {pr('i', inv)}
       {pr('u', <>{inv}<span className="pry-extra">{t(lang, 'prayerUnreadable')}</span></>)}
       {pr('b', <>{inv}<span className="pry-extra">{t(lang, 'prayerBlocked')}</span></>)}
-      {pr('s', <><span className="pry-icon" /><span className="pry-main"><span className="pry-line">{t(lang, 'nextPrayerLine', { place: '\u00a0' })}</span><span className="pry-time-row"><span className="pry-time">{'\u00a0'}</span><span className="pry-cd">{'\u00a0'}</span></span></span></>)}
+      <WidgetReserve lang={lang} />
       <p className="jn-hcard jn-rs jn-rs-x"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{'\u00a0'}</span></a></p>
       <p className="jn-hcard jn-rs jn-rs-i"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{t(lang, 'inviteLine')}</span></a></p>
       <p className="jn-hcard jn-rs jn-rs-u"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{t(lang, 'journeyUnreadable')}</span></a></p>

@@ -22,6 +22,8 @@ export default function NoteSheet({ lang, s, a, name, ayahText, onDone }: Props)
   const dlg = useRef<HTMLDialogElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const delBtn = useRef<HTMLButtonElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const [kb, setKb] = useState(false);
   const start = useRef(readNotes());
   const st0 = start.current;
   const blocked = st0.blocked;
@@ -31,6 +33,9 @@ export default function NoteSheet({ lang, s, a, name, ayahText, onDone }: Props)
   const [msg, setMsg] = useState<'' | 'notesLimit' | 'notesFull' | 'noteEmpty' | 'notesBlocked'>('');
   const [ask, setAsk] = useState<'' | 'discard' | 'delete'>('');
   const tall = typeof document !== 'undefined' && document.documentElement.classList.contains('rifq-tall-text');
+  // Kit v49 (QA v48 FIND-EU): with the keyboard open the sheet uses the large-text layout too (the
+  // delete button and the Saved link move into the scrolling part), so only Save is pinned.
+  const compact = tall || kb;
   const n = chars(trimNote(text));
   const tooLong = n > NOTE_MAX;
   const empty = isEmptyText(text);
@@ -45,20 +50,57 @@ export default function NoteSheet({ lang, s, a, name, ayahText, onDone }: Props)
     // the keyboard's toolbar. The sheet is fitted to the visual viewport instead (bottom and height), so
     // its pinned footer with Save always sits just above the keyboard and its toolbar.
     const vv = window.visualViewport;
+    // Kit v49 (QA v48 FIND-EU): in a short visual viewport (a small phone with the keyboard, or large
+    // text) the whole sheet scrolls with Save pinned at its bottom, and the text box is never smaller
+    // than about three lines: it is sized to the room above Save and scrolled into view.
+    const fitBox = () => {
+      const b = box.current, f = foot.current, inner = f?.parentElement;
+      if (!d || !vv || !b || !f || !inner || !d.hasAttribute('data-nt-kb')) { b?.style.removeProperty('max-height'); inner?.style.removeProperty('scroll-padding-bottom'); return; }
+      const lh = parseFloat(getComputedStyle(b).lineHeight) || 24;
+      const cs = getComputedStyle(inner);
+      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const fh = f.getBoundingClientRect().height;
+      // The part of the sheet's scrolling area that the pinned footer does not cover.
+      const room = Math.floor(inner.clientHeight - pad - fh - 8);
+      b.style.maxHeight = `${Math.max(Math.ceil(3 * lh + 20), room)}px`;
+      inner.style.scrollPaddingBottom = `${Math.ceil(fh + parseFloat(cs.paddingBottom))}px`;
+      if (document.activeElement === b) b.scrollIntoView({ block: 'nearest' });
+    };
     const fit = () => {
       if (!d || !vv) return;
       const layoutH = document.documentElement.clientHeight;
       const below = Math.max(0, Math.round(layoutH - (vv.offsetTop + vv.height)));
-      if (below < 1) { d.style.removeProperty('bottom'); d.style.removeProperty('max-height'); d.style.removeProperty('top'); d.removeAttribute('data-nt-kb'); return; }
+      if (below < 1) { d.style.removeProperty('bottom'); d.style.removeProperty('max-height'); d.style.removeProperty('top'); d.removeAttribute('data-nt-kb'); setKb(false); requestAnimationFrame(fitBox); return; }
       d.style.bottom = `${below}px`;
       d.style.top = `${Math.round(vv.offsetTop) + 4}px`;
       d.style.maxHeight = `${Math.round(vv.height) - 4}px`;
       d.setAttribute('data-nt-kb', '');
+      setKb(true);
+      requestAnimationFrame(fitBox);
     };
     vv?.addEventListener('resize', fit);
     vv?.addEventListener('scroll', fit);
     fit();
-    return () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); closeModal(d); };
+    // Kit v49 (D-425 A): while the sheet is open the page behind it is locked (the body is fixed at
+    // the current scroll position, so neither a swipe nor iPhone Safari's rubber band moves it, and
+    // a touch move outside the sheet's own scrolling parts is stopped), and the tab bar and the
+    // mini-player are hidden (html.rifq-sheet-open; they keep their size, so nothing reflows).
+    // Closing restores both and the exact scroll position.
+    const root = document.documentElement, body = document.body;
+    const x = scrollX, y = scrollY;
+    const was = { position: body.style.position, top: body.style.top, left: body.style.left, right: body.style.right, width: body.style.width };
+    body.style.position = 'fixed'; body.style.top = `-${y}px`; body.style.left = '0'; body.style.right = '0'; body.style.width = '100%';
+    root.classList.add('rifq-sheet-open');
+    const stopMove = (e: TouchEvent) => { const tg = e.target; if (!d || !(tg instanceof Node) || tg === d || !d.contains(tg)) e.preventDefault(); };
+    document.addEventListener('touchmove', stopMove, { passive: false });
+    return () => {
+      vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit);
+      document.removeEventListener('touchmove', stopMove);
+      closeModal(d);
+      Object.assign(body.style, was);
+      root.classList.remove('rifq-sheet-open');
+      window.scrollTo({ left: x, top: y, behavior: 'instant' as ScrollBehavior });
+    };
   }, []);
   // AC5: the text box grows with the text up to the sheet's height, then scrolls inside itself.
   useEffect(() => { const b = box.current; if (!b) return; b.style.height = 'auto'; b.style.height = `${Math.min(b.scrollHeight + 2, Math.round(innerHeight * 0.45))}px`; }, [text]);
@@ -110,14 +152,14 @@ export default function NoteSheet({ lang, s, a, name, ayahText, onDone }: Props)
             {tooLong ? fillNodes(lang, 'noteTooLong', { max: <N n={NOTE_MAX.toLocaleString('en')} /> }) : fillNodes(lang, 'noteCount', { n: <N n={n.toLocaleString('en')} />, max: <N n={NOTE_MAX.toLocaleString('en')} /> })}</p>}
           <p id="nt-msg" className={msg && msg !== 'noteEmpty' ? 'msg alert' : 'msg'} role="status" aria-live="polite" data-nt-msg>{msg ? (msg === 'notesLimit' ? fillNodes(lang, 'notesLimit', { max: <N n={NOTES_MAX} /> }) : t(lang, msg)) : null}</p>
           {blocked ? <p id="nt-device" className="msg alert" data-nt-blocked>{t(lang, 'notesBlocked')}</p> : <p id="nt-device" className="hint" data-nt-device>{t(lang, 'noteDeviceOnly')}</p>}
-          {tall && <div className="nts-more">{delButton}{link}</div>}
+          {compact && <div className="nts-more">{delButton}{link}</div>}
         </div>
-        <div className="nts-foot">
+        <div className="nts-foot" ref={foot}>
           <div className="nts-actions">
             <button type="button" className={off ? 'btn primary nts-save nts-off' : 'btn primary nts-save'} aria-disabled={off ? 'true' : undefined} data-nt-save onClick={save}>{t(lang, 'noteSave')}</button>
-            {!tall && delButton}
+            {!compact && delButton}
           </div>
-          {!tall && link}
+          {!compact && link}
         </div>
       </div>
     </dialog>
