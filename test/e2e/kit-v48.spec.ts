@@ -167,3 +167,44 @@ for (const lang of ['ar', 'en'] as Lang[]) {
   });
 
 }
+
+// D-417 A: the prayer card no longer shows the on-device line (key computedOnDevice, Daily's card was
+// the only place it was drawn), and the Home card's countdown reads hours, colon, minutes from left
+// to right in both languages (one LTR isolate around the whole time; QA countdown bidi report).
+const PRAYER = JSON.stringify({ v: 1, p: { k: 'l', lat: 35.79, lon: -78.69, tz: 'America/New_York' }, m: 'UmmAlQura', h: false, r: true, f: 12 });
+for (const lang of ['ar', 'en'] as const) {
+  test(`V48-06 (D-417 A): no on-device line on the prayer cards; countdown digits in visual order; ${lang}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York', locale: lang });
+    await ctx.addInitScript(TIPS);
+    await ctx.addInitScript((v) => { try { localStorage.setItem('rifq.prayer', v); } catch { /* blocked */ } }, PRAYER);
+    const page = await ctx.newPage();
+    await page.goto(home(lang));
+    await hydrated(page);
+    const cd = page.locator('[data-pr-card="next"] [data-pr-countdown]');
+    await expect(cd).toHaveCount(1);
+    // The digits and the colon, once in DOM order and once sorted by where each is drawn.
+    const order = await cd.evaluate((el) => {
+      const chars: { c: string; x: number }[] = [];
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const s = n.textContent ?? '';
+        for (let i = 0; i < s.length; i++) {
+          if (!/[0-9:]/.test(s[i])) continue;
+          const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1);
+          chars.push({ c: s[i], x: r.getBoundingClientRect().left });
+        }
+      }
+      return { logical: chars.map((c) => c.c).join(''), visual: [...chars].sort((a, b) => a.x - b.x).map((c) => c.c).join('') };
+    });
+    expect(order.logical).toMatch(/^\d+:\d\d$/);
+    expect(order.visual, 'hours, colon, minutes from left to right').toBe(order.logical);
+    await expect(cd.locator('bdi[dir="ltr"]'), 'one LTR isolate around the whole time').toHaveCount(1);
+    expect(await page.locator('[data-pr-card="next"]').innerText()).not.toContain(t(lang, 'computedOnDevice'));
+    await page.goto(`${home(lang)}daily/`);
+    await hydrated(page);
+    await expect(page.locator('[data-pr-table]')).toHaveCount(1);
+    await expect(page.locator('[data-pr-computed]')).toHaveCount(0);
+    expect(await page.locator('main').innerText()).not.toContain(t(lang, 'computedOnDevice'));
+    await ctx.close();
+  });
+}

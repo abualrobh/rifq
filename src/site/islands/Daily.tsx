@@ -2,6 +2,7 @@
 // the date line (weekday, then the place date in the D-330 choice), the prayer card with its table
 // of six times (a real table with a caption and header cells), the next prayer in bold with the word
 // "next", the line after Isha, the Ramadan note, the polar note, and the GeoNames credit for a city.
+// D-417 A: the card no longer shows the on-device line (the computedOnDevice string is kept, unused).
 // Worked out again on the minute and at the place's midnight (AC31); nothing is announced.
 import { prayerSettingsPath, t, type Lang } from '../../core/strings.ts';
 import { PRAYERS, timeText, ymdText } from '../../core/prayer.ts';
@@ -61,7 +62,6 @@ export default function Daily({ lang }: { lang: Lang }) {
         </table>
         {afterIsha && fajrTomorrow && <p className="pry-tomorrow" data-pr-next-tomorrow>{fillNodes(lang, 'nextTomorrow', { time: <bdi dir="ltr">{timeText(lang, fajrTomorrow, s.p.tz, s.f)}</bdi> })}</p>}
         {d.today.anyInvalid && <p className="msg pry-polar" data-pr-polar>{t(lang, 'polarNote')}</p>}
-        <p className="hint" data-pr-computed>{t(lang, 'computedOnDevice')}</p>
       </section>
       {s.p.k === 'c' && <p className="ap-credit" data-pr-credit>{t(lang, 'geonamesCredit')}</p>}
     </>

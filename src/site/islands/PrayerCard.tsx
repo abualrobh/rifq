@@ -36,6 +36,20 @@ export function countdownSr(lang: Lang, h: number, mm: number): string {
 const clockIcon = <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>;
 const chevron = <svg className="pry-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
+// The countdown as shown (not read: the card's label has countdownSr). The whole {h}:{mm} part of the
+// string goes in one LTR isolate, so in Arabic it still reads hours, colon, minutes from left to right
+// (two separate isolates let the colon take the RTL order: minutes first). The text around it and the
+// separator come from the string itself; no new string.
+export function CountdownText({ lang, h, mm }: { lang: Lang; h: number; mm: number }) {
+  const tpl = STRINGS[lang].countdown;
+  const i = tpl.indexOf('{h}');
+  const j = tpl.indexOf('{mm}');
+  const m = String(mm).padStart(2, '0');
+  if (i < 0 || j < i) return <>{fillNodes(lang, 'countdown', { h: <bdi dir="ltr">{h}</bdi>, mm: <bdi dir="ltr">{m}</bdi> })}</>;
+  const mid = tpl.slice(i + 3, j);
+  return <>{tpl.slice(0, i)}<bdi dir="ltr">{`${h}${mid}${m}`}</bdi>{tpl.slice(j + 4)}</>;
+}
+
 // The card itself (inside Home's Today section, first).
 export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }) {
   const now = useMinute();
@@ -66,7 +80,7 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
       <span className="pry-line">{fillNodes(lang, 'nextPrayerLine', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi> })}</span>
       {zone && <span className="pry-zone" data-pr-zone>{zone}</span>}
       <span className="pry-time-row"><span className="pry-time" data-pr-next={n.name}>{fillNodes(lang, 'nextPrayerTime', { prayer: prayerName(lang, n.name), time: <bdi dir="ltr" data-pr-time>{time}</bdi> })}{n.tomorrow && <> <span data-pr-tomorrow>{t(lang, 'tomorrowTag')}</span></>}</span>
-        <span className="pry-cd" aria-hidden="true" data-pr-countdown>{fillNodes(lang, 'countdown', { h: <bdi dir="ltr">{c.h}</bdi>, mm: <bdi dir="ltr">{String(c.mm).padStart(2, '0')}</bdi> })}</span></span>
+        <span className="pry-cd" aria-hidden="true" data-pr-countdown><CountdownText lang={lang} h={c.h} mm={c.mm} /></span></span>
     </span>
     {chevron}
   </>;

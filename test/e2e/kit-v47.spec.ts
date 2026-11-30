@@ -429,7 +429,7 @@ for (const lang of LANGS) {
     }
     await expect(page.locator('table[data-pr-table] caption')).toHaveCount(1);
     await expect(page.locator('table[data-pr-table] thead th[scope="col"]')).toHaveCount(2);
-    await expect(page.locator('[data-pr-computed]')).toHaveText(t(lang, 'computedOnDevice'));
+    await expect(page.locator('[data-pr-computed]'), 'D-417 A: no on-device line on the card').toHaveCount(0);
     await expect(page.locator('[data-pr-credit]'), 'no city: no GeoNames credit on Daily').toHaveCount(0);
     await page.goto(home(lang));
     await hydrated(page);
