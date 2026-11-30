@@ -5,7 +5,7 @@
 // live region (AC33). Nothing is sent anywhere.
 import { type ReactNode } from 'react';
 import { dailyPath, prayerSettingsPath, STRINGS, t, type Key, type Lang } from '../../core/strings.ts';
-import { addDaysYmd, countdown, nextPrayer, otherZone, placeDate, timeText, type DayTimes, type Next, type PrayerSettings } from '../../core/prayer.ts';
+import { addDaysYmd, countdown, nextPrayer, otherZone, placeDate, PRAYERS, timeText, type DayTimes, type Next, type PrayerName, type PrayerSettings } from '../../core/prayer.ts';
 import { dayTimes } from '../../core/prayer-calc.ts';
 import { nameLangOf, placeName, prayerName, useMinute, type PrayerState } from './PrayerView.tsx';
 export { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer, type PrayerState } from './PrayerView.tsx';
@@ -33,7 +33,18 @@ export function countdownSr(lang: Lang, h: number, mm: number): string {
   const lead = STRINGS[lang].countdownSr.split('{hours}')[0];
   return lead + (h ? hours(lang, h) : minutes(lang, mm));
 }
-const clockIcon = <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>;
+// Kit v49 (D-415 B, D-420 C): RIFQ's own line icons for the six times (UX/UI mockup v49; Asr is
+// option C of asr-options.html). Decoration only: hidden from screen readers, in the text colour of
+// the widget (green), never gold.
+const pwIcon = (d: ReactNode) => <svg className="pw-ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
+const PW_ICONS: Record<PrayerName, ReactNode> = {
+  fajr: pwIcon(<><path d="M2.5 17h19" /><path d="M8 17a4 3 0 0 1 8 0" /><path d="M4.5 17a7.5 6 0 0 1 15 0" strokeDasharray="1.6 2.4" /><path d="M7 20.5h10" /></>),
+  sunrise: pwIcon(<><path d="M2.5 17h19" /><path d="M7.5 17a4.5 4.5 0 0 1 9 0" /><path d="M12 8.5v1.5M5.6 11.1l1.1 1.1M18.4 11.1l-1.1 1.1" /><path d="M12 2.5v3.5M10 4.3l2-1.8 2 1.8" /><path d="M7 20.5h10" /></>),
+  dhuhr: pwIcon(<><circle cx="12" cy="9" r="3.5" /><path d="M12 2v1.6M12 14.4V16M5 9h1.6M17.4 9H19M7.05 4.05l1.1 1.1M15.85 12.85l1.1 1.1M7.05 13.95l1.1-1.1M15.85 5.15l1.1-1.1" /><path d="M3.5 20.5h17" /></>),
+  asr: pwIcon(<><circle cx="16.5" cy="11.5" r="3" /><path d="M16.5 5.6v1.4M11.1 7.7l1 1M21.9 7.7l-1 1M10 12.5h1.4" /><path d="M2.5 17h19" /><path d="M7 20.5h10" /></>),
+  maghrib: pwIcon(<><path d="M2.5 17h19" /><path d="M7.5 17a4.5 4.5 0 0 1 9 0" /><path d="M12 3v4.5M10 5.7l2 1.8 2-1.8" /><path d="M7 20.5h10" /></>),
+  isha: pwIcon(<><path d="M10.38 5.02A8 8 0 1 0 18.58 15.56A6.8 6.8 0 0 1 10.38 5.02Z" /><path d="M19 2.6l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" /></>),
+};
 const chevron = <svg className="pry-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 // The countdown as shown (not read: the card's label has countdownSr). The whole {h}:{mm} part of the
@@ -55,7 +66,7 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
   const now = useMinute();
   const invite = (extra: Key | null, kind: string) => (
     <p className="jn-hcard pry-hcard"><a href={prayerSettingsPath(lang)} data-pr-card={kind}>
-      <span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span><span>{t(lang, 'prayerInviteLine')}</span>
+      <span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span>
       {extra && <span className="pry-extra" data-pr-extra={extra}>{t(lang, extra)}</span>}
     </a></p>
   );
@@ -69,20 +80,60 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
   if (!d || !d.next) { // AC35
     return <p className="jn-hcard pry-hcard"><a href={dailyPath(lang)} data-pr-card="none"><span className="pry-line">{fillNodes(lang, 'nextPrayerLine', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi> })}</span><span>{t(lang, 'prayerNotAvailable')}</span></a></p>;
   }
+  // Kit v49 (D-415 B, D-418 A, D-419 A): the widget. The heading is the card's one link to the Daily
+  // page and its box covers the card (a tap anywhere opens Daily); the six times are a list for
+  // screen readers (name and time; the next one adds nextMarker and the spoken countdown). The
+  // visible countdown is hidden from them (AC32); nothing is a live region (AC33). A grid of six
+  // tiles (3 x 2, one row from 52rem), or a list on narrow screens and at large text (rifq-pw-list).
   const n = d.next;
-  const time = timeText(lang, n.at, s.p.tz, s.f);
   const c = countdown(n.at, now);
   const zone = d.other ? t(lang, 'tzOtherZone', { place }) : '';
-  const label = [t(lang, 'nextPrayerLine', { place }), zone, t(lang, 'nextPrayerTime', { prayer: prayerName(lang, n.name), time }) + (n.tomorrow ? ` ${t(lang, 'tomorrowTag')}` : ''), countdownSr(lang, c.h, c.mm)].filter(Boolean).join(lang === 'ar' ? LIST_SEP_AR : ', ');
-  const body: ReactNode = <>
-    <span className="pry-icon" aria-hidden="true">{clockIcon}</span>
-    <span className="pry-main">
-      <span className="pry-line">{fillNodes(lang, 'nextPrayerLine', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi> })}</span>
-      {zone && <span className="pry-zone" data-pr-zone>{zone}</span>}
-      <span className="pry-time-row"><span className="pry-time" data-pr-next={n.name}>{fillNodes(lang, 'nextPrayerTime', { prayer: prayerName(lang, n.name), time: <bdi dir="ltr" data-pr-time>{time}</bdi> })}{n.tomorrow && <> <span data-pr-tomorrow>{t(lang, 'tomorrowTag')}</span></>}</span>
-        <span className="pry-cd" aria-hidden="true" data-pr-countdown><CountdownText lang={lang} h={c.h} mm={c.mm} /></span></span>
-    </span>
-    {chevron}
-  </>;
-  return <p className="jn-hcard pry-hcard"><a href={dailyPath(lang)} aria-label={label} data-pr-card="next">{body}</a></p>;
+  const sep = lang === 'ar' ? LIST_SEP_AR : ', ';
+  return (
+    <section className="pw-card" aria-labelledby="pw-h" data-pr-widget>
+      <a className="pw-head" id="pw-h" href={dailyPath(lang)} data-pr-card="next">
+        <span className="pw-hl">{fillNodes(lang, 'nextPrayerLine', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi> })}</span>
+        {chevron}
+      </a>
+      {zone && <p className="pw-zone" data-pr-zone>{zone}</p>}
+      <ol className="pw-grid" aria-label={t(lang, 'prayerTimesTitle')} data-pr-grid>
+        {PRAYERS.map((k) => {
+          const isNext = k === n.name;
+          const at = isNext && n.tomorrow ? n.at : d.today.times[k];
+          return (
+            <li key={k} className={isNext ? 'pw-t pw-next' : 'pw-t'} data-pr-tile={k} data-pr-next={isNext ? k : undefined}>
+              {PW_ICONS[k]}
+              <span className="pw-n">{prayerName(lang, k)}</span>
+              {at ? <span className="pw-tm"><bdi dir="ltr" data-pr-time={isNext ? '' : undefined}>{timeText(lang, at, s.p.tz, s.f)}</bdi></span>
+                : <span className="pw-tm pw-na" data-pr-na>{t(lang, 'timeUnavailable')}</span>}
+              {isNext && n.tomorrow && <span className="pw-tom" data-pr-tomorrow>{t(lang, 'tomorrowTag')}</span>}
+              {isNext && <span className="sr-only" data-pr-next-sr>{sep + t(lang, 'nextMarker') + sep + countdownSr(lang, c.h, c.mm)}</span>}
+              {isNext && <span className="pw-cd" aria-hidden="true" data-pr-countdown><CountdownText lang={lang} h={c.h} mm={c.mm} /></span>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+// Kit v49 (RQ-013 AC36, D-415 B): the widget's room on Home before the island loads (html.rifq-pr-s):
+// the same boxes and lines (heading, six tiles with their names, one tile with the countdown line),
+// sample blanks for the place and the times, so nothing below moves when the island draws it.
+export function WidgetReserve({ lang }: { lang: Lang }) {
+  return (
+    <section className="pw-card pry-rs pry-rs-s">
+      <span className="pw-head"><span className="pw-hl">{t(lang, 'nextPrayerLine', { place: '\u00a0' })}</span>{chevron}</span>
+      <ol className="pw-grid">
+        {PRAYERS.map((k, i) => (
+          <li key={k} className={i === 0 ? 'pw-t pw-next' : 'pw-t'}>
+            {PW_ICONS[k]}
+            <span className="pw-n">{prayerName(lang, k)}</span>
+            <span className="pw-tm">{'\u00a0'}</span>
+            {i === 0 && <span className="pw-cd">{'\u00a0'}</span>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }

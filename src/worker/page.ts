@@ -4,7 +4,7 @@
 import type { ApiOut, SearchOk } from '../core/api.ts';
 import { escapeHtml, segment } from '../core/highlight.ts';
 import { PAGE } from '../core/search-core.ts';
-import { ayahPath, bannerKey, homePath, surahPath, t, type Lang } from '../core/strings.ts';
+import { ayahPath, bannerKey, homePath, privacyPath, surahPath, t, type Lang } from '../core/strings.ts';
 import { bidiHtml } from '../core/bidi.ts';
 
 export type PageCfg = { dev: boolean; record: { name: string; edition: string; status: string } };
@@ -68,6 +68,6 @@ export function renderPage(lang: Lang, q: string, out: ApiOut, cfg: PageCfg, wai
 <p class="hint">${bidiHtml(t(lang, 'searchPlaceholderForm'), lang === 'ar', h)}</p>
 ${parts.join('\n')}
 </main>
-<footer><p>${h(t(lang, 'quranTextSource'))}: <span dir="ltr">${h(cfg.record.name)}; ${h(cfg.record.edition)}; ${h(cfg.record.status)}</span></p></footer>
+<footer><p><a href="${privacyPath(lang)}">${h(t(lang, 'privacyLink'))}</a></p></footer>
 </body></html>`;
 }

@@ -166,7 +166,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
 // ---------- Kit v48.1 (D-414 A) ----------
 const PAGES = ['', '2/', 'page/50/', 'surahs/', 'search/', 'saved/', 'settings/', 'privacy/', 'daily/', 'settings/prayer/', 'journey/', 'tafseer/2/'];
 for (const lang of ['ar', 'en'] as Lang[]) {
-  test(`V48-05 (D-414 A, D-099): every page has exactly one privacy link (the footer's), and the footer box is labelled as the Quran text source; ${lang}`, async ({ browser }) => {
+  test(`V48-05 (D-414 A, D-099; kit v49 D-426): every page has exactly one privacy link (the footer's), and the footer has no source box; ${lang}`, async ({ browser }) => {
     const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 }, locale: lang });
     await ctx.addInitScript(TIPS);
     const page = await ctx.newPage();
@@ -177,7 +177,8 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       const href = `${home(lang)}privacy/`;
       expect(await page.locator(`a[href="${href}"]`).count(), `${p}: privacy links`).toBe(1);
       await expect(page.locator('footer [data-privacy-link]'), p).toHaveAttribute('href', href);
-      await expect(page.locator('footer [data-source-details] summary'), p).toHaveText(t(lang, 'quranTextSource'));
+      // Kit v49 (D-426): the footer has no source box any more (V49-06 checks the Sources section).
+      await expect(page.locator('footer [data-source-details]'), p).toHaveCount(0);
     }
     await ctx.close();
   });
@@ -196,7 +197,7 @@ for (const lang of ['ar', 'en'] as const) {
     const page = await ctx.newPage();
     await page.goto(home(lang));
     await hydrated(page);
-    const cd = page.locator('[data-pr-card="next"] [data-pr-countdown]');
+    const cd = page.locator('[data-pr-widget] [data-pr-countdown]'); // kit v49: the widget
     await expect(cd).toHaveCount(1);
     // The digits and the colon, once in DOM order and once sorted by where each is drawn.
     const order = await cd.evaluate((el) => {
@@ -215,7 +216,7 @@ for (const lang of ['ar', 'en'] as const) {
     expect(order.logical).toMatch(/^\d+:\d\d$/);
     expect(order.visual, 'hours, colon, minutes from left to right').toBe(order.logical);
     await expect(cd.locator('bdi[dir="ltr"]'), 'one LTR isolate around the whole time').toHaveCount(1);
-    expect(await page.locator('[data-pr-card="next"]').innerText()).not.toContain(t(lang, 'computedOnDevice'));
+    expect(await page.locator('[data-pr-widget]').innerText()).not.toContain(t(lang, 'computedOnDevice'));
     await page.goto(`${home(lang)}daily/`);
     await hydrated(page);
     await expect(page.locator('[data-pr-table]')).toHaveCount(1);

@@ -50,7 +50,11 @@ function tallText() {
   // Kit v45 (D-291 A): where the mini-player is one row (MiniPlayer.tsx compactNow(): narrower than
   // ONE_ROW_REM, or large text on a phone-width page); the early script uses the same numbers.
   root.classList.toggle('rifq-one-row', root.clientWidth < ONE_ROW_REM * rem || (tall && matchMedia('(max-width: 51.99rem)').matches));
+  // Kit v49 (D-418 A): Home's prayer widget is a list, not the grid, on screens narrower than
+  // PW_LIST_REM or at large text; the early script uses the same number.
+  root.classList.toggle('rifq-pw-list', root.clientWidth < PW_LIST_REM * rem || tall);
 }
+export const PW_LIST_REM = 20;
 export const ONE_ROW_REM = 22;
 
 const w = (typeof window === 'undefined' ? {} : window) as unknown as { __rifqTabs?: boolean };

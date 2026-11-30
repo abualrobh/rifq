@@ -435,8 +435,9 @@ for (const lang of LANGS) {
     await hydrated(page);
     const card = page.locator('[data-pr-card="next"]');
     await expect(card).toHaveAttribute('href', `${home(lang)}daily/`);
-    await expect(card.locator('[data-pr-countdown]')).toHaveAttribute('aria-hidden', 'true');
-    expect(await card.getAttribute('aria-label')).toContain(t(lang, 'nextPrayerLine', { place: near }));
+    // Kit v49 (D-415 B): the card is the widget; its link is the heading, the countdown in the next tile.
+    await expect(page.locator('[data-pr-widget] [data-pr-countdown]')).toHaveAttribute('aria-hidden', 'true');
+    expect(await card.innerText()).toContain(t(lang, 'nextPrayerLine', { place: near }));
     expect(reqs.filter((r) => /35\.7|78\.6|New_York|UmmAlQura/.test(r)), 'AC57: no request carries the place').toEqual([]);
     await ctx.close();
   });
