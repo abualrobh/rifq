@@ -162,6 +162,40 @@ test('V47-N04 (RQ-012 AC14, AC16, D-392 A): Mushaf page view: the note mark take
   expect(b.r, 'AC16: no ayah line moved').toEqual(a.r);
 });
 
+// Kit v47.1 (QA v47 FIND-EF, D-392 A, AC14): on the Mushaf page the note mark sits under the ayah's
+// number ornament and its box never meets the ornament's box, at both widths, 200% text, text size
+// 2.5 and desktop width, in both interfaces.
+const MP_CASES = [['ar', 390, 0, false], ['en', 390, 0, false], ['ar', 320, 0, false], ['en', 320, 0, false], ['ar', 390, 0, true], ['en', 390, 0, true], ['ar', 390, 2.5, false], ['en', 390, 2.5, false], ['ar', 1280, 0, false], ['en', 1280, 0, false]] as const;
+for (const [lang, w, size, big] of MP_CASES) {
+  test(`V47-N04b (FIND-EF, D-392 A, AC14): page view: every note mark is below its ornament, never on it; ${lang} ${w}px${size ? ` size ${size}` : ''}${big ? ' 200%' : ''}`, async ({ browser }) => {
+    const items = size ? [seed('rifq.settings', JSON.stringify({ size }))] : [];
+    const ctx = await ctxWith(browser, { lang, items });
+    if (big) await ctx.addInitScript(() => { const s = () => { const r = document.documentElement; if (r && r.style.fontSize !== '200%') r.style.fontSize = '200%'; }; s(); new MutationObserver(s).observe(document, { childList: true }); });
+    const page = await ctx.newPage();
+    await page.setViewportSize({ width: w, height: 844 });
+    for (const pg of [42, 50, 300]) {
+      await page.goto(`${home(lang)}page/${pg}/`);
+      await hydrated(page);
+      // A note on every ayah of this page (references read from the page's rows, never its text).
+      await page.evaluate((now) => { const n = [...document.querySelectorAll<HTMLElement>('.mp-flow li.ayah-row')].map((r) => [Number(r.dataset.s), Number(r.dataset.a), 'n', now]); localStorage.setItem('rifq.notes', JSON.stringify({ v: 1, n, x: null })); }, NOW_MIN());
+      await page.reload();
+      await hydrated(page);
+      await expect(page.locator('[data-nt-mark]').first()).toBeAttached();
+      const r = await page.evaluate(() => [...document.querySelectorAll('.mp-flow li.ayah-row')].flatMap((row) => {
+        const m = row.querySelector('[data-nt-mark]'), o = row.querySelector('.ayah-no');
+        if (!m || !o) return [];
+        const a = m.getBoundingClientRect(), b = o.getBoundingClientRect();
+        const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        return [{ overlap: ix > 0.5 && iy > 0.5, below: a.top >= b.bottom - 0.5, under: a.left >= b.left - 0.5 && a.right <= b.right + 0.5, w: a.width }];
+      }));
+      expect(r.length, `marks on page ${pg}`).toBeGreaterThan(0);
+      expect(r.filter((x) => x.overlap), `page ${pg}: no mark on its ornament`).toEqual([]);
+      expect(r.every((x) => x.below && x.under && x.w > 0), `page ${pg}: each mark under its ornament`).toBe(true);
+    }
+    await ctx.close();
+  });
+}
+
 for (const lang of LANGS) {
   test(`V47-N05 (RQ-012 AC17 to AC22, AC46, D-393 A): Saved My notes: empty state, list order, show more, bad reference, hidden entries; ${lang}`, async ({ browser }) => {
     let ctx = await ctxWith(browser, { lang });
@@ -457,6 +491,22 @@ for (const lang of LANGS) {
     await ctx.close();
   });
 }
+
+test('V47-P06 (FIND-EH, AC5): with the empty city list a search shows cityNone on screen, once', async ({ browser }) => {
+  for (const lang of LANGS) {
+    const ctx = await ctxWith(browser, { lang });
+    const page = await ctx.newPage();
+    await page.goto(`${home(lang)}settings/prayer/`);
+    await hydrated(page);
+    await page.locator('[data-pr-q]').fill('ab');
+    const none = page.locator('[data-pr-count]');
+    await expect(none).toHaveText(t(lang, 'cityNone'));
+    await expect(none).toBeVisible();
+    expect((await none.boundingBox())!.height).toBeGreaterThan(1);
+    await expect(page.getByText(t(lang, 'cityNone'))).toHaveCount(1);
+    await ctx.close();
+  }
+});
 
 test('V47-P05 (RQ-013 AC23, AC24, AC40): a place in another zone shows the zone line and times in the place zone; an invalid time shows the text, never Invalid Date', async ({ browser }) => {
   const ctx = await ctxWith(browser, { lang: 'en', tz: 'Asia/Riyadh', items: [seed('rifq.prayer', JSON.stringify(prayerValue()))] });

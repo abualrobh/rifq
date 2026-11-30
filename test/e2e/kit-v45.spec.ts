@@ -284,6 +284,9 @@ for (const lang of LANGS) {
       await expect(page.locator('[data-mushaf]')).toHaveAttribute('data-mushaf', '2');
       const link = page.locator('[data-playing-on]');
       await expect(link).toHaveText(t(lang, 'playingOnPage', { p: 3 }));
+      // Kit v47.1 (QA v47 FIND-EM): the page turn runs through the router's view transition; the hit
+      // test waits until it has finished (during it, the point hits the transition's overlay).
+      await page.waitForFunction(() => !document.documentElement.hasAttribute('data-astro-transition') && !(document as unknown as { activeViewTransition?: unknown }).activeViewTransition);
       const r = await link.evaluate((a) => { const b = a.getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { h: b.height, w: b.width, on: !!e && (e === a || a.contains(e)), inView: b.top >= 0 && b.bottom <= innerHeight }; });
       expect(r, `${w} ${big ? 200 : 100}%`).toMatchObject({ on: true, inView: true });
       expect(r.h).toBeGreaterThanOrEqual(44);

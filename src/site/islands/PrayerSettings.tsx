@@ -139,7 +139,9 @@ export default function PrayerSettings({ lang }: { lang: Lang }) {
           {results.map((c) => <li key={c[0]}><button type="button" className="pry-res" data-pr-result={c[0]} onClick={() => choose(c)}>
             <span>{cityName(lang, c)}{dupes(c) && c[4] ? `, ${c[4]}` : ''}{lang === 'ar' ? LIST_SEP_AR : ', '}{country(lang, c[3])}</span></button></li>)}
         </ul>}
-        <p className="sr-only" role="status" aria-live="polite" data-pr-count>{count}</p>
+        {/* Kit v47.1 (QA v47 FIND-EH, AC5): the result count is for screen readers; "no city" is also
+            shown on screen (the same element, so it is announced once). */}
+        <p className={count && count === t(lang, 'cityNone') ? 'msg' : 'sr-only'} role="status" aria-live="polite" data-pr-count>{count}</p>
         {q === '' && s && <p ref={chosen} tabIndex={-1} className="pry-res pry-chosen" aria-current="true" data-pr-chosen={s.p.k}>{checkIcon}<span>{placeName(lang, s.p)}{s.p.k === 'c' ? `${lang === 'ar' ? LIST_SEP_AR : ', '}${country(lang, s.p.cc)}` : ''}</span></p>}
         {locOk && <p><button type="button" className="btn pry-loc" data-pr-use-location onClick={useLocation}>{locIcon}<span>{t(lang, s?.p.k === 'l' ? 'updateLocation' : 'useLocation')}</span></button></p>}
         {locMsg && <p className="msg" role="status" data-pr-loc-msg={locMsg}>{t(lang, locMsg)}</p>}
