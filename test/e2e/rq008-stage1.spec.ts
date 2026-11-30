@@ -375,7 +375,10 @@ for (const lang of LANGS) {
     // Kit v47 (RQ-013 AC39, P-12): and Prayer times after Dates.
     if (await page.locator('[data-set-prayer]').count()) dates.push(t(lang, 'prayerSettingsPart'));
     expect(heads).toEqual([t(lang, 'appearance'), ...dates, t(lang, 'textSize'), ...view, t(lang, 'interfaceLanguage'), t(lang, 'audioReciter'), t(lang, 'deviceData')]);
-    await expect(page.locator('[data-set-privacy-link]')).toHaveAttribute('href', P(lang, 'privacy/'));
+    // Kit v48.1 (D-414 A): one privacy link per page, the footer's (Settings' own link was a second one).
+    await expect(page.locator('[data-set-privacy-link]')).toHaveCount(0);
+    await expect(page.locator(`a[href="${P(lang, 'privacy/')}"]`)).toHaveCount(1);
+    await expect(page.locator('footer [data-privacy-link]')).toHaveAttribute('href', P(lang, 'privacy/'));
     await expect(page.locator('[data-set-saved-link]')).toHaveAttribute('href', P(lang, 'saved/'));
     // AC71: one switch with a visible label and its state exposed.
     const sw = page.locator('[data-night-switch]');

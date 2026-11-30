@@ -17,6 +17,9 @@ const ar0 = {
   otherLangLabel: 'Switch the interface to English',
   ayatLabel: 'آيات السورة',
   source: 'المصدر',
+  // Kit v48.1 (D-414 A, Hamzeh 2026-11-30): the site footer's label, so it is not read as the source of
+  // the prayer times (the plain `source` stays for the Tafseer source details).
+  quranTextSource: 'مصدر نص القرآن',
   sourceName: 'الاسم',
   sourceEdition: 'الإصدار',
   sourceStatus: 'الحالة',
@@ -635,6 +638,7 @@ const en0: typeof ar0 = {
   otherLangLabel: 'Switch the interface to Arabic',
   ayatLabel: 'Ayat of the surah',
   source: 'Source',
+  quranTextSource: 'Quran text source',
   sourceName: 'Name',
   sourceEdition: 'Edition',
   sourceStatus: 'Status',

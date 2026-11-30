@@ -1,8 +1,11 @@
-// RQ-013 (D-364 B, D-365 C): the city list. DEVELOPMENT NOTE (kit v47): this list is EMPTY on purpose.
-// The GeoNames files it is to be built from (AC74) were not downloaded: downloading data files waits
-// for Hamzeh's approval (the kit v47 hand-back lists the exact files, sources, licence and sizes).
-// No coordinates are written by hand. Until then the city search finds nothing (cityNone) and the
-// prayer times work with "use my location" only. Rows: [GeoNames ID, name, Arabic name or '',
-// country code, region, latitude, longitude, IANA time zone, population] (core/prayer.ts City).
+// RQ-013 (D-364 B, D-365 C, D-405 A, D-410 A): the city list. Kit v48: compiled in by scripts/build.ts
+// (Vite define __RIFQ_CITIES__) from a private file made from GeoNames (CC BY 4.0, credit "GeoNames");
+// the data is not in this repository. Arab League cities: every city over 15,000 people; elsewhere
+// capitals and cities over 100,000. Arabic names from GeoNames (ar, preferred first, not historic);
+// cities with none show their GeoNames name. Without --cities (tests with synthetic data) it is empty.
+// Rows: [GeoNames ID, name, Arabic name or '', country code, region, latitude, longitude, IANA time
+// zone, rank by population (bigger first)] (core/prayer.ts City). Only this chunk holds the list, and
+// it loads on the prayer settings page only (search or "use my location", AC46).
 import type { City } from '../../core/prayer.ts';
-export const CITIES: readonly City[] = [];
+declare const __RIFQ_CITIES__: City[] | null | undefined;
+export const CITIES: readonly City[] = (typeof __RIFQ_CITIES__ === 'undefined' ? null : __RIFQ_CITIES__) ?? [];

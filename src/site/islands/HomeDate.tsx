@@ -7,7 +7,7 @@ import type { Lang } from '../../core/strings.ts';
 import { localDate } from '../../core/journey.ts';
 import { weekdayText, ymdOf } from '../../core/prayer.ts';
 import { DateShown } from './JourneyParts.tsx';
-import { useMinute } from './PrayerCard.tsx';
+import { useMinute } from './PrayerView.tsx';
 
 export default function HomeDate({ lang }: { lang: Lang }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);

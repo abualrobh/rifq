@@ -5,7 +5,8 @@
 // box never moves and nothing below it jumps.
 import { useEffect, useState, type ReactNode } from 'react';
 import { dailyPath, journeyPath, t, type Lang } from '../../core/strings.ts';
-import PrayerCard, { usePrayer } from './PrayerCard.tsx';
+import PrayerCard from './PrayerCard.tsx';
+import { usePrayer } from './PrayerView.tsx';
 import HomeDate from './HomeDate.tsx';
 import { dateParts } from '../../core/journey-dates.ts';
 import { pagesWeek, portionDone, portionFor, progress } from '../../core/journey.ts';

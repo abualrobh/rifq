@@ -68,6 +68,6 @@ export function renderPage(lang: Lang, q: string, out: ApiOut, cfg: PageCfg, wai
 <p class="hint">${bidiHtml(t(lang, 'searchPlaceholderForm'), lang === 'ar', h)}</p>
 ${parts.join('\n')}
 </main>
-<footer><p>${h(t(lang, 'source'))}: <span dir="ltr">${h(cfg.record.name)}; ${h(cfg.record.edition)}; ${h(cfg.record.status)}</span></p></footer>
+<footer><p>${h(t(lang, 'quranTextSource'))}: <span dir="ltr">${h(cfg.record.name)}; ${h(cfg.record.edition)}; ${h(cfg.record.status)}</span></p></footer>
 </body></html>`;
 }

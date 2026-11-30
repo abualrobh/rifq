@@ -3,58 +3,19 @@
 // a clock that ticks on the minute (AC26, AC31, AC33), labels for the place and the method, and the
 // day's times at the place (D-366 A). Nothing here is announced by itself: the countdown is not a
 // live region (AC33). Nothing is sent anywhere.
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { dailyPath, prayerSettingsPath, STRINGS, t, type Key, type Lang } from '../../core/strings.ts';
-import {
-  addDaysYmd, countdown, dayTimes, METHOD_KEY, nextPrayer, otherZone, placeDate, PRAYER_KEYS, timeText,
-  type DayTimes, type Next, type Place, type PrayerSettings,
-} from '../../core/prayer.ts';
+import { addDaysYmd, countdown, nextPrayer, otherZone, placeDate, timeText, type DayTimes, type Next, type PrayerSettings } from '../../core/prayer.ts';
+import { dayTimes } from '../../core/prayer-calc.ts';
+import { nameLangOf, placeName, prayerName, useMinute, type PrayerState } from './PrayerView.tsx';
+export { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer, type PrayerState } from './PrayerView.tsx';
 import { pluralOf } from '../../core/journey.ts';
-import { currentPrayer, hijriAdj, PRAYER_EVENT } from '../client/prayer.ts';
+import { hijriAdj } from '../client/prayer.ts';
 import { fillNodes } from './JourneyParts.tsx';
 // The Arabic comma and a space, joining parts of a name or label (punctuation only, not a string;
 // written as a code point because only strings.ts may hold Arabic-script characters).
 const LIST_SEP_AR = String.fromCodePoint(0x60c) + ' ';
 
-export type PrayerState = ReturnType<typeof currentPrayer>;
-// The settings in use, read again on a change in this tab (PRAYER_EVENT), another tab (storage,
-// AC17) or when the tab is shown again.
-export function usePrayer(): PrayerState | null {
-  const [st, setSt] = useState<PrayerState | null>(null);
-  useEffect(() => {
-    const read = () => setSt(currentPrayer());
-    read();
-    addEventListener('storage', read);
-    document.addEventListener(PRAYER_EVENT, read);
-    const vis = () => { if (document.visibilityState === 'visible') read(); };
-    document.addEventListener('visibilitychange', vis);
-    return () => { removeEventListener('storage', read); document.removeEventListener(PRAYER_EVENT, read); document.removeEventListener('visibilitychange', vis); };
-  }, []);
-  return st;
-}
-// A clock that ticks on the minute, and again when the tab is shown or the clock or zone changed
-// (AC26: within 1 minute).
-export function useMinute(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    let to = 0;
-    const tick = () => { setNow(new Date()); to = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50); };
-    to = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
-    const vis = () => { if (document.visibilityState === 'visible') setNow(new Date()); };
-    document.addEventListener('visibilitychange', vis);
-    addEventListener('pageshow', vis);
-    return () => { clearTimeout(to); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); };
-  }, []);
-  return now;
-}
-export const nameLangOf = (lang: Lang) => (lang === 'ar' ? 'ar' : 'en');
-export function placeName(lang: Lang, p: Place): string {
-  if (p.k === 'c') return lang === 'ar' && p.na ? p.na : p.n;
-  if (!p.near) return t(lang, 'myLocation');
-  return t(lang, 'myLocationNear', { city: lang === 'ar' && p.near.na ? p.near.na : p.near.n });
-}
-export const methodName = (lang: Lang, s: PrayerSettings) => t(lang, METHOD_KEY[s.m] as Key);
-export const prayerName = (lang: Lang, k: keyof typeof PRAYER_KEYS) => t(lang, PRAYER_KEYS[k] as Key);
 export type Day = { today: DayTimes; tomorrow: DayTimes; next: Next; other: boolean };
 export function dayAt(s: PrayerSettings, now: Date): Day {
   const adj = hijriAdj();
@@ -74,6 +35,20 @@ export function countdownSr(lang: Lang, h: number, mm: number): string {
 }
 const clockIcon = <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>;
 const chevron = <svg className="pry-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+// The countdown as shown (not read: the card's label has countdownSr). The whole {h}:{mm} part of the
+// string goes in one LTR isolate, so in Arabic it still reads hours, colon, minutes from left to right
+// (two separate isolates let the colon take the RTL order: minutes first). The text around it and the
+// separator come from the string itself; no new string.
+export function CountdownText({ lang, h, mm }: { lang: Lang; h: number; mm: number }) {
+  const tpl = STRINGS[lang].countdown;
+  const i = tpl.indexOf('{h}');
+  const j = tpl.indexOf('{mm}');
+  const m = String(mm).padStart(2, '0');
+  if (i < 0 || j < i) return <>{fillNodes(lang, 'countdown', { h: <bdi dir="ltr">{h}</bdi>, mm: <bdi dir="ltr">{m}</bdi> })}</>;
+  const mid = tpl.slice(i + 3, j);
+  return <>{tpl.slice(0, i)}<bdi dir="ltr">{`${h}${mid}${m}`}</bdi>{tpl.slice(j + 4)}</>;
+}
 
 // The card itself (inside Home's Today section, first).
 export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }) {
@@ -105,7 +80,7 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
       <span className="pry-line">{fillNodes(lang, 'nextPrayerLine', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi> })}</span>
       {zone && <span className="pry-zone" data-pr-zone>{zone}</span>}
       <span className="pry-time-row"><span className="pry-time" data-pr-next={n.name}>{fillNodes(lang, 'nextPrayerTime', { prayer: prayerName(lang, n.name), time: <bdi dir="ltr" data-pr-time>{time}</bdi> })}{n.tomorrow && <> <span data-pr-tomorrow>{t(lang, 'tomorrowTag')}</span></>}</span>
-        <span className="pry-cd" aria-hidden="true" data-pr-countdown>{fillNodes(lang, 'countdown', { h: <bdi dir="ltr">{c.h}</bdi>, mm: <bdi dir="ltr">{String(c.mm).padStart(2, '0')}</bdi> })}</span></span>
+        <span className="pry-cd" aria-hidden="true" data-pr-countdown><CountdownText lang={lang} h={c.h} mm={c.mm} /></span></span>
     </span>
     {chevron}
   </>;

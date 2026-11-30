@@ -122,7 +122,9 @@ const switchTail = t(lang, 'surahSwitchName', { s: '\u0001', name: '\u0001' }).s
     {reader && <script>import '../client/surah-switch.ts';</script>}
     <footer class="site-footer">
       <details data-source-details>
-        <summary>{t(lang, 'source')}</summary>
+        {/* Kit v48.1 (D-414 A): quranTextSource ("Quran text source"), so it is not read as the source of the
+            prayer card above it on Home. The details are unchanged. */}
+        <summary>{t(lang, 'quranTextSource')}</summary>
         <dl dir="ltr">
           <dt>{t(lang, 'sourceName')}</dt><dd data-source-name>{record.name}</dd>
           <dt>{t(lang, 'sourceEdition')}</dt><dd data-source-edition>{record.edition}</dd>

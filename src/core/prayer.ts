@@ -1,9 +1,10 @@
 // RQ-013 v1.0 (D-379, kit v47): prayer times on the device with adhan-js 4.4.6 (D-301 A). Pure
+// (Kit v48, QA FIND-EK: the adhan calculation itself is in prayer-calc.ts, so pages that only show the
+// place or the settings do not load adhan.)
 // functions shared by Home, the Daily page, the prayer settings page, the journey's Fajr source
 // (D-331) and the unit tests. Nothing here is stored or sent; the caller reads and writes
 // `rifq.prayer` (client/prayer.ts). No religious text: prayer names come from strings.ts.
 import { foldQuery } from './variants.ts';
-import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PolarCircleResolution, PrayerTimes } from 'adhan';
 
 export const PRAYER_KEY = 'rifq.prayer';
 export const PRAYER_VERSION = 1;
@@ -104,35 +105,6 @@ export const PRAYER_KEYS: Record<PrayerName, string> = { fajr: 'prayerFajr', sun
 // Each instant, or null when it is an Invalid time (not a valid date, or out of order).
 export type DayTimes = { date: Ymd; times: Record<PrayerName, Date | null>; ramadanIsha: boolean; anyInvalid: boolean };
 export type Calc = (lat: number, lon: number, date: Ymd, m: Method, hanafi: boolean, ishaPlus: number) => Record<PrayerName, Date>;
-// The adhan call with the Parameters of the Definitions: method, madhab, recommended high-latitude
-// rule, polar resolution Unresolved (D-371 A), adhan's default rounding, no per-prayer minutes
-// (D-370 A); ishaPlus is the Ramadan +30 (AC19) or 0.
-export const adhanCalc: Calc = (lat, lon, date, m, hanafi, ishaPlus) => {
-  const c = new Coordinates(lat, lon);
-  const p = CalculationMethod[m]();
-  p.madhab = hanafi ? Madhab.Hanafi : Madhab.Shafi;
-  p.highLatitudeRule = HighLatitudeRule.recommended(c);
-  p.polarCircleResolution = PolarCircleResolution.Unresolved;
-  if (ishaPlus) p.adjustments.isha = ishaPlus;
-  // adhan reads the year, month and day of this Date in the device's zone: built from local parts.
-  const pt = new PrayerTimes(c, new Date(date.y, date.m - 1, date.d), p);
-  return { fajr: pt.fajr, sunrise: pt.sunrise, dhuhr: pt.dhuhr, asr: pt.asr, maghrib: pt.maghrib, isha: pt.isha };
-};
-export function dayTimes(s: PrayerSettings, date: Ymd, adj: -1 | 0 | 1, opts: { calc?: Calc; hasHijri?: boolean } = {}): DayTimes {
-  const calc = opts.calc ?? adhanCalc;
-  const ram = s.m === 'UmmAlQura' && s.r && isRamadan(date, adj, opts.hasHijri ?? umalquraAvailable());
-  const raw = calc(s.p.lat, s.p.lon, date, s.m, s.h, ram ? 30 : 0);
-  const times = {} as Record<PrayerName, Date | null>;
-  let last = -Infinity, anyInvalid = false;
-  for (const k of PRAYERS) {
-    const d = raw[k];
-    const ok = d instanceof Date && Number.isFinite(d.getTime()) && d.getTime() > last;
-    times[k] = ok ? d : null;
-    if (ok) last = d.getTime(); else anyInvalid = true;
-  }
-  return { date, times, ramadanIsha: ram, anyInvalid };
-}
-
 // Next prayer (Definitions, P-4: never Sunrise).
 export const FIVE = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 export type Next = { name: PrayerName; at: Date; tomorrow: boolean } | null;
@@ -155,23 +127,6 @@ export function weekdayText(lang: 'ar' | 'en', x: Ymd): string {
 }
 // AC24: the device's current UTC offset differs from the place's.
 export const otherZone = (tz: string, now: Date) => zoneOffset(tz, now) !== deviceOffset(now);
-
-// ---------- the Fajr source for the journey day (D-331, AC51 to AC53) ----------
-// For the device's local date `localDay`: the Fajr instant of that calendar date at the reader's
-// place, or null when not set up, unreadable, Fajr is invalid that day, or the place's UTC offset at
-// localDay noon differs from the device's (P-15). Ramadan +30 never touches Fajr.
-export function fajrFor(s: PrayerSettings | null, localDay: string, calc: Calc = adhanCalc): Date | null {
-  if (!s) return null;
-  const x = ymdOf(localDay);
-  if (!x.y || !x.m || !x.d) return null;
-  const noon = new Date(x.y, x.m - 1, x.d, 12);
-  try { if (zoneOffset(s.p.tz, noon) !== deviceOffset(noon)) return null; } catch { return null; }
-  const raw = calc(s.p.lat, s.p.lon, x, s.m, s.h, 0);
-  const f = raw.fajr, sr = raw.sunrise;
-  if (!(f instanceof Date) || !Number.isFinite(f.getTime())) return null;
-  if (sr instanceof Date && Number.isFinite(sr.getTime()) && sr.getTime() <= f.getTime()) return null;
-  return f;
-}
 
 // ---------- the city list (D-364 B, D-365 C) ----------
 // One row of the list file: GeoNames ID, English/ASCII name, Arabic name (or ''), country code,

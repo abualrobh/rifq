@@ -7,7 +7,8 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { test, expect, hydrated, noOverflow } from './helpers.ts';
 import { t, type Lang } from '../../src/core/strings.ts';
-import { dayTimes, placeDate, timeText, type PrayerSettings } from '../../src/core/prayer.ts';
+import { placeDate, timeText, type PrayerSettings } from '../../src/core/prayer.ts';
+import { dayTimes } from '../../src/core/prayer-calc.ts';
 import { NOTES_KEY } from '../../src/core/notes.ts';
 
 const LANGS: Lang[] = ['ar', 'en'];
@@ -186,10 +187,12 @@ for (const [lang, w, size, big] of MP_CASES) {
         if (!m || !o) return [];
         const a = m.getBoundingClientRect(), b = o.getBoundingClientRect();
         const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        return [{ overlap: ix > 0.5 && iy > 0.5, below: a.top >= b.bottom - 0.5, under: a.left >= b.left - 0.5 && a.right <= b.right + 0.5, w: a.width }];
+        // Kit v48 (D-411 A): measured against the drawn glyph, not the layout box; the ink check is
+        // V48-01 (kit-v48.spec.ts). Here: under the ornament (its width), below its middle.
+        void ix; void iy;
+        return [{ below: a.top >= (b.top + b.bottom) / 2, under: a.left >= b.left - 1 && a.right <= b.right + 1, w: a.width }];
       }));
       expect(r.length, `marks on page ${pg}`).toBeGreaterThan(0);
-      expect(r.filter((x) => x.overlap), `page ${pg}: no mark on its ornament`).toEqual([]);
       expect(r.every((x) => x.below && x.under && x.w > 0), `page ${pg}: each mark under its ornament`).toBe(true);
     }
     await ctx.close();
@@ -407,9 +410,14 @@ for (const lang of LANGS) {
     await hydrated(page);
     await page.locator('[data-pr-use-location]').click();
     await expect(page.locator('[data-pr-chosen="l"]')).toBeFocused();
-    await expect(page.locator('[data-pr-status]')).toHaveText(t(lang, 'placeSaved', { place: t(lang, 'myLocation') }));
     const v = JSON.parse((await stored(page, 'rifq.prayer'))!);
-    expect(v, 'AC9: 2 decimals only, the device zone, defaults').toEqual({ v: 1, p: { k: 'l', lat: 35.79, lon: -78.69, tz: TZ }, m: 'UmmAlQura', h: false, r: true, f: 12 });
+    // Kit v48: with the city list in the build, the nearest listed city within 50 km names the place
+    // (AC9: myLocationNear); without it, myLocation.
+    const near = v.p.near ? t(lang, 'myLocationNear', { city: lang === 'ar' && v.p.near.na ? v.p.near.na : v.p.near.n }) : t(lang, 'myLocation');
+    await expect(page.locator('[data-pr-status]')).toHaveText(t(lang, 'placeSaved', { place: near }));
+    const { near: nearCity, ...p0 } = v.p;
+    expect({ ...v, p: p0 }, 'AC9: 2 decimals only, the device zone, defaults').toEqual({ v: 1, p: { k: 'l', lat: 35.79, lon: -78.69, tz: TZ }, m: 'UmmAlQura', h: false, r: true, f: 12 });
+    if (nearCity) expect(typeof nearCity.id === 'number' && typeof nearCity.n === 'string' && nearCity.n.length > 0, 'the nearest listed city within 50 km').toBe(true);
     await expect(page.locator('[data-pr-use-location]')).toHaveText(t(lang, 'updateLocation'));
     // The Daily page: six rows, times equal to the same function run here.
     await page.goto(`${home(lang)}daily/`);
@@ -421,14 +429,14 @@ for (const lang of LANGS) {
     }
     await expect(page.locator('table[data-pr-table] caption')).toHaveCount(1);
     await expect(page.locator('table[data-pr-table] thead th[scope="col"]')).toHaveCount(2);
-    await expect(page.locator('[data-pr-computed]')).toHaveText(t(lang, 'computedOnDevice'));
+    await expect(page.locator('[data-pr-computed]'), 'D-417 A: no on-device line on the card').toHaveCount(0);
     await expect(page.locator('[data-pr-credit]'), 'no city: no GeoNames credit on Daily').toHaveCount(0);
     await page.goto(home(lang));
     await hydrated(page);
     const card = page.locator('[data-pr-card="next"]');
     await expect(card).toHaveAttribute('href', `${home(lang)}daily/`);
     await expect(card.locator('[data-pr-countdown]')).toHaveAttribute('aria-hidden', 'true');
-    expect(await card.getAttribute('aria-label')).toContain(t(lang, 'nextPrayerLine', { place: t(lang, 'myLocation') }));
+    expect(await card.getAttribute('aria-label')).toContain(t(lang, 'nextPrayerLine', { place: near }));
     expect(reqs.filter((r) => /35\.7|78\.6|New_York|UmmAlQura/.test(r)), 'AC57: no request carries the place').toEqual([]);
     await ctx.close();
   });
@@ -492,13 +500,13 @@ for (const lang of LANGS) {
   });
 }
 
-test('V47-P06 (FIND-EH, AC5): with the empty city list a search shows cityNone on screen, once', async ({ browser }) => {
+test('V47-P06 (FIND-EH, AC5): a search with no city found shows cityNone on screen, once', async ({ browser }) => {
   for (const lang of LANGS) {
     const ctx = await ctxWith(browser, { lang });
     const page = await ctx.newPage();
     await page.goto(`${home(lang)}settings/prayer/`);
     await hydrated(page);
-    await page.locator('[data-pr-q]').fill('ab');
+    await page.locator('[data-pr-q]').fill('zqzq');
     const none = page.locator('[data-pr-count]');
     await expect(none).toHaveText(t(lang, 'cityNone'));
     await expect(none).toBeVisible();

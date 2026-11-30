@@ -946,10 +946,12 @@ div.ap-more, .src-box { container-type: inline-size; }
 .nts-mark { display: inline-flex; color: var(--link); }
 .nts-mark svg { display: block; width: 16px; height: 16px; }
 /* D-392 A, page view: under the ayah sign, in the line gap; no inline width, so no line reflows. */
-/* Kit v47.1 (QA v47 FIND-EF): .ayah-tools is the zero-width inline box right after the number ornament,
-   with the ornament's height, so the mark goes just below that box (top: 100%) and is centred under
-   the ornament (about 1.55em wide); it never overlaps the ornament. */
-.mp-flow .nts-mark-mp { position: absolute; left: .56em; right: auto; top: calc(100% + .04em); width: .42em; height: .42em; pointer-events: none; }
+/* Kit v48 (D-411 A, replaces the v47.1 rule): the page-view mark is placed by script (AyahPanels
+   placeMushafMarks) against the flow, under the ornament glyph's measured ink; until it is placed it
+   is not shown. No inline width, so no line moves. */
+.mp-flow { position: relative; }
+.mp-flow .nts-mark-mp { position: absolute; display: block; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.mp-flow .nts-mark-mp[style] { overflow: visible; }
 .mp-flow .nts-mark-mp svg { width: 100%; height: 100%; }
 .nts-sheet { top: max(1rem, calc(100dvh - 80dvh)); }
 :root.rifq-tall-text .nts-sheet { top: max(.25rem, env(safe-area-inset-top)); }

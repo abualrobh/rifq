@@ -2,7 +2,7 @@
 // adjustment (the one RQ-011 value in rifq.settings, D-374 A), the journey's Fajr source (D-331,
 // AC51 to AC53) and the city list (loaded only on the prayer settings page, AC46). Nothing about the
 // place is sent anywhere (AC57).
-import { fajrFor, parsePrayer, PRAYER_KEY, serializePrayer, type City, type PrayerSettings, type ReadResult } from '../../core/prayer.ts';
+import { parsePrayer, PRAYER_KEY, serializePrayer, type City, type PrayerSettings, type ReadResult } from '../../core/prayer.ts';
 import { readDateSettings, type HijriAdj } from '../../core/journey-dates.ts';
 
 type St = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -22,7 +22,7 @@ export function readPrayer(st: St | null = prayerStorage()): Loaded {
 // AC63: when it cannot be stored, it applies to this page only (the caller keeps it in memory).
 let pageOnly: PrayerSettings | null = null;
 export const PRAYER_EVENT = 'rifq:prayer';
-export const announcePrayer = () => { fajrCache.clear(); document.dispatchEvent(new CustomEvent(PRAYER_EVENT)); };
+export const announcePrayer = () => { document.dispatchEvent(new CustomEvent(PRAYER_EVENT)); };
 export function writePrayer(s: PrayerSettings): boolean {
   const st = prayerStorage();
   let ok = false;
@@ -46,22 +46,6 @@ export function removePrayer(): boolean {
 }
 export function hijriAdj(): HijriAdj {
   try { return readDateSettings(JSON.parse(localStorage.getItem('rifq.settings') ?? '{}')).adj; } catch { return 0; }
-}
-
-// ---------- the Fajr source (AC51 to AC53) ----------
-// Per localDay in memory only; cleared when the prayer settings change in this or another tab.
-const fajrCache = new Map<string, Date | null>();
-let hooked = false;
-export function prayerFajr(localDay: string): Date | null {
-  if (!hooked && typeof window !== 'undefined') {
-    hooked = true;
-    window.addEventListener('storage', (e) => { if (e.key === PRAYER_KEY || e.key === null) fajrCache.clear(); });
-  }
-  if (fajrCache.has(localDay)) return fajrCache.get(localDay)!;
-  let f: Date | null = null;
-  try { const r = readPrayer(); f = !r.blocked && r.kind === 'ok' ? fajrFor(r.s, localDay) : null; } catch { f = null; }
-  fajrCache.set(localDay, f);
-  return f;
 }
 
 // ---------- the city list (AC3, AC7, AC46, AC79) ----------

@@ -40,7 +40,25 @@ export default function NoteSheet({ lang, s, a, name, ayahText, onDone }: Props)
   useEffect(() => {
     openModal(dlg.current, '[data-nt-text]');
     const d = dlg.current;
-    return () => closeModal(d);
+    // Kit v48 (D-412 A, AC5): with the on-screen keyboard open, iPhone Safari keeps the layout viewport
+    // and shrinks the visual viewport; a sheet fixed to the layout bottom then has its Save button under
+    // the keyboard's toolbar. The sheet is fitted to the visual viewport instead (bottom and height), so
+    // its pinned footer with Save always sits just above the keyboard and its toolbar.
+    const vv = window.visualViewport;
+    const fit = () => {
+      if (!d || !vv) return;
+      const layoutH = document.documentElement.clientHeight;
+      const below = Math.max(0, Math.round(layoutH - (vv.offsetTop + vv.height)));
+      if (below < 1) { d.style.removeProperty('bottom'); d.style.removeProperty('max-height'); d.style.removeProperty('top'); d.removeAttribute('data-nt-kb'); return; }
+      d.style.bottom = `${below}px`;
+      d.style.top = `${Math.round(vv.offsetTop) + 4}px`;
+      d.style.maxHeight = `${Math.round(vv.height) - 4}px`;
+      d.setAttribute('data-nt-kb', '');
+    };
+    vv?.addEventListener('resize', fit);
+    vv?.addEventListener('scroll', fit);
+    fit();
+    return () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); closeModal(d); };
   }, []);
   // AC5: the text box grows with the text up to the sheet's height, then scrolls inside itself.
   useEffect(() => { const b = box.current; if (!b) return; b.style.height = 'auto'; b.style.height = `${Math.min(b.scrollHeight + 2, Math.round(innerHeight * 0.45))}px`; }, [text]);

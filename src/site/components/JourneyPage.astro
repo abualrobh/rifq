@@ -1,11 +1,12 @@
 ---
 // RQ-011 v1.1 (D-343 A, kit v45): the journey page (P-1: /journey/ and /en/journey/), only in builds
 // with the journey (development builds with page mode; AC6, AC73). Back (RQ-008 P-18) and the heading
-// (the only h1, AC59); the island holds the rest; the device-only and Safari notes and the privacy
+// (the only h1, AC59); the island holds the rest; the device-only and Safari notes are static, and the
+// privacy link is the footer's (kit v48.1, D-414 A: one per page). Was: the device-only and Safari notes and the privacy
 // link are static (AC1, AC59). noindex and HSTS come with every page (AC89).
 import Layout from '../layouts/Layout.astro';
 import Journey from '../islands/Journey.tsx';
-import { t, homePath, journeyPath, privacyPath, type Lang } from '../../core/strings.ts';
+import { t, homePath, journeyPath, type Lang } from '../../core/strings.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -19,6 +20,5 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
     <Journey lang={lang} client:idle />
     <p class="hint" data-jn-device>{t(lang, 'journeyDeviceOnly')}</p>
     <p class="hint" data-jn-safari>{t(lang, 'safariNote')}</p>
-    <p><a class="set-link" href={privacyPath(lang)} data-jn-privacy>{t(lang, 'privacyLink')}</a></p>
   </div>
 </Layout>

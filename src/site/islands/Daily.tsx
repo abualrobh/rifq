@@ -2,11 +2,13 @@
 // the date line (weekday, then the place date in the D-330 choice), the prayer card with its table
 // of six times (a real table with a caption and header cells), the next prayer in bold with the word
 // "next", the line after Isha, the Ramadan note, the polar note, and the GeoNames credit for a city.
+// D-417 A: the card no longer shows the on-device line (the computedOnDevice string is kept, unused).
 // Worked out again on the minute and at the place's midnight (AC31); nothing is announced.
 import { prayerSettingsPath, t, type Lang } from '../../core/strings.ts';
 import { PRAYERS, timeText, ymdText } from '../../core/prayer.ts';
 import { DateShown, fillNodes } from './JourneyParts.tsx';
-import { dayAt, methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer } from './PrayerCard.tsx';
+import { dayAt } from './PrayerCard.tsx';
+import { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer } from './PrayerView.tsx';
 import { weekdayText } from '../../core/prayer.ts';
 
 const globe = <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;
@@ -60,7 +62,6 @@ export default function Daily({ lang }: { lang: Lang }) {
         </table>
         {afterIsha && fajrTomorrow && <p className="pry-tomorrow" data-pr-next-tomorrow>{fillNodes(lang, 'nextTomorrow', { time: <bdi dir="ltr">{timeText(lang, fajrTomorrow, s.p.tz, s.f)}</bdi> })}</p>}
         {d.today.anyInvalid && <p className="msg pry-polar" data-pr-polar>{t(lang, 'polarNote')}</p>}
-        <p className="hint" data-pr-computed>{t(lang, 'computedOnDevice')}</p>
       </section>
       {s.p.k === 'c' && <p className="ap-credit" data-pr-credit>{t(lang, 'geonamesCredit')}</p>}
     </>

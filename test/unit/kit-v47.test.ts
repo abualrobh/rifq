@@ -13,9 +13,10 @@ import {
   deleteFrom, exportFile, exportName, importCounts, importInto, listOrder, minuteUtc, NOTE_MAX, NOTES_MAX, parseNotes, readFile, saveInto, serializeNotes, type Notes,
 } from '../../src/core/notes.ts';
 import {
-  countdown, dayTimes, fajrFor, foldCity, METHODS, nearestCity, nextPrayer, parsePrayer, placeDate, round2, searchCities, timeText, zoneOffset,
+  countdown, foldCity, METHODS, nearestCity, nextPrayer, parsePrayer, placeDate, round2, searchCities, timeText, zoneOffset,
   type Calc, type City, type PrayerSettings,
 } from '../../src/core/prayer.ts';
+import { dayTimes, fajrFor } from '../../src/core/prayer-calc.ts';
 import { journeyToday } from '../../src/core/journey.ts';
 import { STRINGS } from '../../src/core/strings.ts';
 import { FEATURE_CSS_MARKERS, journeyCodeIn } from '../../scripts/build.ts';

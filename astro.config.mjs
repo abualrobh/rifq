@@ -15,7 +15,7 @@ import tailwindcss from '@tailwindcss/vite';
 // Kit v47: the same for the RQ-012 notes and RQ-013 prayer times modules, which are built with the
 // journey (development builds only; a release waits for the D-099 privacy wording, RQ-012 AC52,
 // RQ-013 AC59). adhan is imported only by core/prayer.ts, so it is left out with it.
-const JOURNEY_ONLY = /[\\/]src[\\/](site[\\/]islands[\\/](Journey|JourneyParts|HomeJourney|SettingsJourney|NoteSheet|SavedNotes|NotesData|PrayerCard|Daily|PrayerSettings|PrayerPart|HomeDate)\.tsx|site[\\/]client[\\/](journey|notes|prayer|cities)\.ts|core[\\/](journey(-dates)?|notes|prayer)\.ts)$/;
+const JOURNEY_ONLY = /[\\/]src[\\/](site[\\/]islands[\\/](Journey|JourneyParts|HomeJourney|SettingsJourney|NoteSheet|SavedNotes|NotesData|PrayerCard|Daily|PrayerSettings|PrayerPart|PrayerView|HomeDate)\.tsx|site[\\/]client[\\/](journey|notes|prayer|prayer-fajr|cities)\.ts|core[\\/](journey(-dates)?|notes|prayer|prayer-calc)\.ts)$/;
 const FEATURE_SOURCE = /journey|note|prayer|cit(y|ies)|daily|homedate/i;
 const STUB = '\0rifq-journey-off:';
 const journeyOff = {
@@ -77,7 +77,7 @@ export default defineConfig({
   // text), set by scripts/build.ts in development builds, for the browser's page lookups. null in a
   // release build: page mode is left out (AC50). Kit v45: __RIFQ_META__ is the surah list data
   // (D-342 A) and the page-number and journey flags (RQ-011), set by scripts/build.ts.
-  vite: { plugins: [featureCssOff, tailwindcss(), journeyOff], define: { __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false' } },
+  vite: { plugins: [featureCssOff, tailwindcss(), journeyOff], define: { __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false', __RIFQ_CITIES__: process.env.RIFQ_CITIES ?? 'null' } },
   devToolbar: { enabled: false },
   prefetch: false,
 });

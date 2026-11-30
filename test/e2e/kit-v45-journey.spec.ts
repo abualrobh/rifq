@@ -50,7 +50,9 @@ for (const lang of LANGS) {
     await expect(page.locator('[data-jn-intro]')).toHaveText(t(lang, 'journeyIntro'));
     await expect(page.locator('[data-jn-device]')).toHaveText(t(lang, 'journeyDeviceOnly'));
     await expect(page.locator('[data-jn-safari]')).toHaveText(t(lang, 'safariNote'));
-    await expect(page.locator('[data-jn-privacy]')).toHaveCount(1);
+    // Kit v48.1 (D-414 A): the page's privacy link is the footer's, one per page.
+    await expect(page.locator('footer [data-privacy-link]')).toHaveCount(1);
+    await expect(page.locator('[data-jn-privacy]')).toHaveCount(0);
     const b = page.locator('[data-jn-start]');
     expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await b.click();
