@@ -15,7 +15,7 @@
 //   RQ-006 AC3; the reader page itself still requests nothing before play or opening the list.
 // - Data on this device: clear last reading position (RQ-003 v1.3 behaviour, D-184 A), clear recently
 //   read (D-183 A, AC74), and a link to the Saved screen for bookmarks.
-// - A link to the privacy page.
+// - A link to the privacy page (kit v48.1, D-414 A: the footer's link only, one per page).
 // AC76: when a setting cannot be stored it still applies to this page, and settingsNotRemembered says
 // it will not be remembered.
 // - Tips (kit v40, RQ-008 stage 4, AC85): Show tips again clears "tips seen", so tip 1 shows the next
@@ -26,7 +26,7 @@ import { currentView, pagesOn, writeView, type View } from '../client/view.ts';
 import { useEffect, useRef, useState } from 'react';
 import { clearLast, getStorage, load, refExists, type Saves, type StorageLike } from '../../core/store.ts';
 import { clearRecent, loadRecent } from '../../core/recent.ts';
-import { privacyPath, savedPath, settingsPath, t, type Lang } from '../../core/strings.ts';
+import { savedPath, settingsPath, t, type Lang } from '../../core/strings.ts';
 import { apply, read, SIZES, type SettingsValue } from './Settings.tsx';
 import { useRecitation } from '../client/use-recitation.ts';
 import { creditNode } from '../client/credit.ts';
@@ -247,7 +247,6 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
         <p><a className="set-link" href={savedPath(lang)} data-set-saved-link>{t(lang, 'bookmarks')}</a></p>
         <p role="status" aria-live="polite" className="msg" data-set-data-status>{dataMsg}</p>
       </section>
-      <p><a className="set-link" href={privacyPath(lang)} data-set-privacy-link>{t(lang, 'privacyLink')}</a></p>
     </div>
   );
 }

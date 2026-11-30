@@ -1,11 +1,12 @@
 ---
 // RQ-013 v1.0 (kit v47, artboard 14, AC27): Back (RQ-008 P-18) and the h1 dailyTitle; the
-// island holds the date line, the prayer card and the GeoNames credit; the privacy link is static.
+// island holds the date line, the prayer card and the GeoNames credit; the privacy link is the footer's
+// (kit v48.1, D-414 A: one privacy link per page).
 // The Quranic duas card and the "later" box of artboard 14 are not built (P-8). noindex and HSTS come
 // with every page (AC73).
 import Layout from '../layouts/Layout.astro';
 import Daily from '../islands/Daily.tsx';
-import { t, homePath, dailyPath, privacyPath, type Lang } from '../../core/strings.ts';
+import { t, homePath, dailyPath, type Lang } from '../../core/strings.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -17,6 +18,5 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
       <h1 class="home-title jn-title" tabindex="-1" data-daily-h>{t(lang, 'dailyTitle')}</h1>
     </div>
     <Daily lang={lang} client:idle />
-    <p><a class="set-link" href={privacyPath(lang)} data-pr-privacy>{t(lang, 'privacyLink')}</a></p>
   </div>
 </Layout>

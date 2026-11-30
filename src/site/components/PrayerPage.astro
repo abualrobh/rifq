@@ -1,10 +1,10 @@
 ---
 // RQ-013 v1.0 (kit v47, artboard 15): the prayer settings page. Back to Settings and the h1; the island
 // holds the city, calculation and Hijri cards and Clear; the GeoNames credit (AC74) and the privacy
-// link are static. The mockup's footer lines are not built (P-8).
+// link is the footer's (kit v48.1, D-414 A). The mockup's footer lines are not built (P-8).
 import Layout from '../layouts/Layout.astro';
 import PrayerSettings from '../islands/PrayerSettings.tsx';
-import { t, settingsPath, prayerSettingsPath, privacyPath, type Lang } from '../../core/strings.ts';
+import { t, settingsPath, prayerSettingsPath, type Lang } from '../../core/strings.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -17,6 +17,5 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
     </div>
     <PrayerSettings lang={lang} client:idle />
     <p class="ap-credit" data-pr-credit-static>{t(lang, 'geonamesCredit')}</p>
-    <p><a class="set-link" href={privacyPath(lang)} data-pr-privacy>{t(lang, 'privacyLink')}</a></p>
   </div>
 </Layout>

@@ -32,7 +32,7 @@ function Reserve({ lang }: { lang: Lang }) {
       {pr('i', inv)}
       {pr('u', <>{inv}<span className="pry-extra">{t(lang, 'prayerUnreadable')}</span></>)}
       {pr('b', <>{inv}<span className="pry-extra">{t(lang, 'prayerBlocked')}</span></>)}
-      {pr('s', <><span className="pry-icon" /><span className="pry-main"><span className="pry-line">{t(lang, 'nextPrayerLine', { place: '\u00a0' })}</span><span className="pry-time-row"><span className="pry-time">{'\u00a0'}</span><span className="pry-cd">{'\u00a0'}</span></span></span></>)}
+      {pr('s', <><span className="pry-icon" /><span className="pry-main"><span className="pry-line">{t(lang, 'nextPrayerLine', { place: '\u00a0' })}</span><span className="pry-time-row"><span className="pry-time">{'\u00a0'}</span><span className="pry-cd">{'\u00a0'}</span></span><span className="pry-mline">{t(lang, 'prayerMethodLine', { method: t(lang, 'mUmmAlQura') })}</span></span></>)}
       <p className="jn-hcard jn-rs jn-rs-x"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{'\u00a0'}</span></a></p>
       <p className="jn-hcard jn-rs jn-rs-i"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{t(lang, 'inviteLine')}</span></a></p>
       <p className="jn-hcard jn-rs jn-rs-u"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{t(lang, 'journeyUnreadable')}</span></a></p>

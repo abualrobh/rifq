@@ -7,7 +7,7 @@ import { type ReactNode } from 'react';
 import { dailyPath, prayerSettingsPath, STRINGS, t, type Key, type Lang } from '../../core/strings.ts';
 import { addDaysYmd, countdown, nextPrayer, otherZone, placeDate, timeText, type DayTimes, type Next, type PrayerSettings } from '../../core/prayer.ts';
 import { dayTimes } from '../../core/prayer-calc.ts';
-import { nameLangOf, placeName, prayerName, useMinute, type PrayerState } from './PrayerView.tsx';
+import { methodName, nameLangOf, placeName, prayerName, useMinute, type PrayerState } from './PrayerView.tsx';
 export { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer, type PrayerState } from './PrayerView.tsx';
 import { pluralOf } from '../../core/journey.ts';
 import { hijriAdj } from '../client/prayer.ts';
@@ -52,14 +52,18 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
   let d: Day | null = null;
   try { d = dayAt(s, now); } catch { d = null; }
   const place = placeName(lang, s.p);
+  // Kit v48.1 (D-414 A): one line naming the method in use and that it is worked out on the device, so
+  // the card is not read with the page footer's Quran text source.
+  const methodLine = t(lang, 'prayerMethodLine', { method: methodName(lang, s) });
+  const mline = <span className="pry-mline" data-pr-method-line>{methodLine}</span>;
   if (!d || !d.next) { // AC35
-    return <p className="jn-hcard pry-hcard"><a href={dailyPath(lang)} data-pr-card="none"><span className="pry-line">{fillNodes(lang, 'nextPrayerLine', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi> })}</span><span>{t(lang, 'prayerNotAvailable')}</span></a></p>;
+    return <p className="jn-hcard pry-hcard"><a href={dailyPath(lang)} data-pr-card="none"><span className="pry-line">{fillNodes(lang, 'nextPrayerLine', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi> })}</span><span>{t(lang, 'prayerNotAvailable')}</span>{mline}</a></p>;
   }
   const n = d.next;
   const time = timeText(lang, n.at, s.p.tz, s.f);
   const c = countdown(n.at, now);
   const zone = d.other ? t(lang, 'tzOtherZone', { place }) : '';
-  const label = [t(lang, 'nextPrayerLine', { place }), zone, t(lang, 'nextPrayerTime', { prayer: prayerName(lang, n.name), time }) + (n.tomorrow ? ` ${t(lang, 'tomorrowTag')}` : ''), countdownSr(lang, c.h, c.mm)].filter(Boolean).join(lang === 'ar' ? LIST_SEP_AR : ', ');
+  const label = [t(lang, 'nextPrayerLine', { place }), zone, t(lang, 'nextPrayerTime', { prayer: prayerName(lang, n.name), time }) + (n.tomorrow ? ` ${t(lang, 'tomorrowTag')}` : ''), countdownSr(lang, c.h, c.mm), methodLine].filter(Boolean).join(lang === 'ar' ? LIST_SEP_AR : ', ');
   const body: ReactNode = <>
     <span className="pry-icon" aria-hidden="true">{clockIcon}</span>
     <span className="pry-main">
@@ -67,6 +71,7 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
       {zone && <span className="pry-zone" data-pr-zone>{zone}</span>}
       <span className="pry-time-row"><span className="pry-time" data-pr-next={n.name}>{fillNodes(lang, 'nextPrayerTime', { prayer: prayerName(lang, n.name), time: <bdi dir="ltr" data-pr-time>{time}</bdi> })}{n.tomorrow && <> <span data-pr-tomorrow>{t(lang, 'tomorrowTag')}</span></>}</span>
         <span className="pry-cd" aria-hidden="true" data-pr-countdown>{fillNodes(lang, 'countdown', { h: <bdi dir="ltr">{c.h}</bdi>, mm: <bdi dir="ltr">{String(c.mm).padStart(2, '0')}</bdi> })}</span></span>
+      {mline}
     </span>
     {chevron}
   </>;
