@@ -166,22 +166,4 @@ for (const lang of ['ar', 'en'] as Lang[]) {
     await ctx.close();
   });
 
-  test(`V48-06 (D-414 A): the Home prayer card names the calculation method and that it is computed on the device; ${lang}`, async ({ browser }) => {
-    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York', locale: lang });
-    await ctx.addInitScript(TIPS);
-    await ctx.addInitScript((m) => { try { if (!sessionStorage.getItem('s')) { localStorage.setItem('rifq.prayer', JSON.stringify({ v: 1, p: { k: 'l', lat: 35.79, lon: -78.69, tz: 'America/New_York' }, m, h: false, r: true, f: 12 })); sessionStorage.setItem('s', '1'); } } catch { /* blocked */ } }, 'UmmAlQura');
-    const page = await ctx.newPage();
-    await page.goto(home(lang));
-    await hydrated(page);
-    const card = page.locator('[data-pr-card="next"]');
-    const line = t(lang, 'prayerMethodLine', { method: t(lang, 'mUmmAlQura') });
-    await expect(card.locator('[data-pr-method-line]')).toHaveText(line);
-    expect(await card.getAttribute('aria-label')).toContain(line);
-    // With another method the line names that method.
-    await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('rifq.prayer')!); v.m = 'MuslimWorldLeague'; localStorage.setItem('rifq.prayer', JSON.stringify(v)); });
-    await page.reload();
-    await hydrated(page);
-    await expect(card.locator('[data-pr-method-line]')).toHaveText(t(lang, 'prayerMethodLine', { method: t(lang, 'mMWL') }));
-    await ctx.close();
-  });
 }

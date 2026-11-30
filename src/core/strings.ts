@@ -621,9 +621,6 @@ const arPrayer = {
   prayerBlocked: 'لا يمكن حفظ مدينتك على هذا الجهاز لأن التخزين محظور.',
   prayerUnreadable: 'تعذّرت قراءة إعدادات مواقيت الصلاة على هذا الجهاز، ولم يتغير شيء. يمكنك مسحها والضبط من جديد.',
   geonamesCredit: 'أسماء المدن من GeoNames (CC BY 4.0)',
-  // Kit v48.1 (D-414 A): the Home prayer card's method line (approved text, with the method that is in
-  // use in place of «أم القرى»).
-  prayerMethodLine: 'طريقة الحساب: {method} · تُحسب على جهازك',
   retry: 'إعادة المحاولة',
 };
 
@@ -1185,7 +1182,6 @@ const enPrayer: typeof arPrayer = {
   prayerBlocked: 'Your city cannot be saved on this device because storage is blocked.',
   prayerUnreadable: 'Your prayer times settings on this device could not be read, and nothing was changed. You can clear them and set up again.',
   geonamesCredit: 'City names from GeoNames (CC BY 4.0)',
-  prayerMethodLine: 'Calculation: {method} · computed on your device',
   retry: 'Try again',
 };
 

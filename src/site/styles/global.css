@@ -1007,7 +1007,6 @@ div.ap-more, .src-box { container-type: inline-size; }
 .pry-chev { flex: none; }
 [dir="rtl"] .pry-chev { transform: scaleX(-1); }
 .pry-extra { font-weight: 600; }
-.pry-mline { color: var(--muted); font-size: .8125em; }
 .pry-daily { margin: .5rem 0 0; }
 .pry-daily a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 /* At large text (the early script's rifq-tall-text class, set before the first paint) the header has
