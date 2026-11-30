@@ -118,6 +118,7 @@ function build(btn: HTMLButtonElement): HTMLDialogElement {
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) shut();
   });
   // AC136: Tab and Shift+Tab stay inside.
+  dlg.addEventListener('focusin', () => { jumpOnce = false; });
   dlg.addEventListener('keydown', (e) => {
     // Esc closes, also from the filter box (where a search field would first only empty itself).
     if (e.key === 'Escape') { e.preventDefault(); shut(); return; }
@@ -128,7 +129,11 @@ function build(btn: HTMLButtonElement): HTMLDialogElement {
     // Kit v46 (P-27, QA v45 FIND-DQ): from the current surah's row (where focus opens), one Shift+Tab
     // reaches the filter (or the clear button or ayah offer after it, as in DOM order), not the row
     // before it. Every other row keeps the plain order.
-    if (e.shiftKey && i > 0 && (document.activeElement as El).matches('a[aria-current]')) {
+    // Kit v47 (D-399 (1), QA v46 FIND-DY): only on the first key press after the list opens; any key
+    // or focus move after that ends it, so walking back up with Shift+Tab is plain row order.
+    const once = jumpOnce;
+    jumpOnce = false;
+    if (once && e.shiftKey && i > 0 && (document.activeElement as El).matches('a[aria-current]')) {
       const before = f.slice(0, i).filter((x) => !list.contains(x));
       if (before.length) { e.preventDefault(); before[before.length - 1].focus(); return; }
     }
@@ -185,6 +190,8 @@ function shut(silent = false, href: string | null = null, fromPop = false) {
   if (!silent && !navigating) { window.scrollTo({ left: x, top: y, behavior: 'instant' as ScrollBehavior }); btn.focus({ preventScroll: true }); }
 }
 
+// D-399 (1): set when the list opens on the current row; the first key press or focus move clears it.
+let jumpOnce = false;
 function show(btn: HTMLButtonElement) {
   if (open || !META) return;
   const dlg = build(btn);
@@ -203,6 +210,7 @@ function show(btn: HTMLButtonElement) {
     // AC135: the current row fully visible at the top of the list area (more rows below it).
     scroller.scrollTop = Math.max(0, li.offsetTop - scroller.offsetTop - 4);
     cur.focus({ preventScroll: true });
+    jumpOnce = true; // D-399 (1): after the opening focus, which the focusin listener would clear
   } else dlg.querySelector<El>('#ss-h')?.focus({ preventScroll: true });
   if (scrollX !== x || scrollY !== y) window.scrollTo({ left: x, top: y, behavior: 'instant' as ScrollBehavior });
 }

@@ -63,7 +63,7 @@ export function devRule(csp: string): string {
   return `/dev/*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp}\n`;
 }
 
-export function writeHeaders(siteDir: string, opts: { audioOrigin?: string } = {}) {
+export function writeHeaders(siteDir: string, opts: { audioOrigin?: string; geolocationSelf?: boolean } = {}) {
   const scripts = new Set<string>(), styles = new Set<string>();
   const problems: string[] = [];
   for (const f of htmlFiles(siteDir)) {
@@ -76,7 +76,7 @@ export function writeHeaders(siteDir: string, opts: { audioOrigin?: string } = {
   const csp = buildPolicy(scripts, styles);
   // The page policy: with audio on, media-src for the approved host on every page (AC39 v1.3).
   const page = opts.audioOrigin ? pagePolicy(csp, opts.audioOrigin) : csp;
-  const headers = assetHeaderMap(page);
+  const headers = assetHeaderMap(page, !!opts.geolocationSelf);
   let body = '/*\n' + Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join('');
   if (opts.audioOrigin) body += devRule(csp);
   writeFileSync(join(siteDir, '_headers'), body);
@@ -86,7 +86,11 @@ export function writeHeaders(siteDir: string, opts: { audioOrigin?: string } = {
 
 // The headers every static asset gets. Written to _headers, and also passed to the Worker, which
 // sets them itself when it serves assets first (the platform does not apply _headers then).
-export function assetHeaderMap(csp: string): Record<string, string> {
+// Kit v47 (RQ-013 AC12, D-376 A): with prayer times in the build, geolocation=(self) lets the prayer
+// settings page ask for the location after the reader's tap ("use my location"); every other entry
+// is unchanged. Security Agent review pending (not reviewed).
+export const PERMISSIONS = (geoSelf: boolean) => `camera=(), microphone=(), geolocation=${geoSelf ? '(self)' : '()'}, payment=(), usb=()`;
+export function assetHeaderMap(csp: string, geoSelf = false): Record<string, string> {
   return {
     'Content-Security-Policy': csp,
     'Strict-Transport-Security': 'max-age=31536000',
@@ -94,7 +98,7 @@ export function assetHeaderMap(csp: string): Record<string, string> {
     'Referrer-Policy': 'no-referrer',
     'X-Frame-Options': 'DENY',
     'Cross-Origin-Opener-Policy': 'same-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Permissions-Policy': PERMISSIONS(geoSelf),
     'X-Robots-Tag': 'noindex, nofollow',
   };
 }

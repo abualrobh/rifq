@@ -3,7 +3,8 @@
 // behaviour as the ayah actions and Tafseer panels without loading their code.
 import type { KeyboardEvent as RKeyboardEvent } from 'react';
 
-export const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+// Kit v47: the note sheet's text box and the prayer page's select are focusable too.
+export const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 // Opening a modal dialog must not move the reader (AC35): the scroll position is put back if the
 // browser moved it, and focus goes to the heading inside the dialog (AC33).

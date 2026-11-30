@@ -1,0 +1,22 @@
+---
+// RQ-013 v1.0 (kit v47, artboard 14, AC27): Back (RQ-008 P-18) and the h1 dailyTitle; the
+// island holds the date line, the prayer card and the GeoNames credit; the privacy link is static.
+// The Quranic duas card and the "later" box of artboard 14 are not built (P-8). noindex and HSTS come
+// with every page (AC73).
+import Layout from '../layouts/Layout.astro';
+import Daily from '../islands/Daily.tsx';
+import { t, homePath, dailyPath, privacyPath, type Lang } from '../../core/strings.ts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+---
+<Layout lang={lang} title={`${t(lang, 'dailyTitle')} - ${t(lang, 'siteName')}`} alt={dailyPath(other)} tab="home">
+  <div class="pry-page" data-daily-page>
+    <div class="jn-head">
+      <a class="btn icon-btn rh-back" href={homePath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-reader-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+      <h1 class="home-title jn-title" tabindex="-1" data-daily-h>{t(lang, 'dailyTitle')}</h1>
+    </div>
+    <Daily lang={lang} client:idle />
+    <p><a class="set-link" href={privacyPath(lang)} data-pr-privacy>{t(lang, 'privacyLink')}</a></p>
+  </div>
+</Layout>

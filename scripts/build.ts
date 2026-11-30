@@ -50,7 +50,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Kit v46 (D-353): journey markers that must not be in a build without the journey (scanned in every
 // .js and .html file of the site; file names checked for the journey modules).
-export const JOURNEY_MARKERS = ['rifq.journey', 'journeySwitch', 'journeyTitle', 'khatmaCongrats', 'setPlaceSave', 'data-jn-', 'rifq-jn-'];
+// Kit v47: the same for the RQ-012 notes and RQ-013 prayer times (built with the journey only), and
+// (D-397, QA v46 FIND-EA) the .css files are scanned too, for the journey, notes and prayer classes.
+export const JOURNEY_MARKERS = ['rifq.journey', 'journeySwitch', 'journeyTitle', 'khatmaCongrats', 'setPlaceSave', 'data-jn-', 'rifq-jn-',
+  'rifq.notes', 'noteAdd', 'notesHeading', 'data-nt-', 'rifq-nt-', 'rifq.prayer', 'prayerFajr', 'nextPrayerLine', 'data-pr-', 'rifq-pr-', 'UmmAlQura'];
+export const FEATURE_CSS_MARKERS = ['.jn-', 'rifq-jn-', '.nts-', 'rifq-nt-', '.pry-', 'rifq-pr-'];
 export function journeyCodeIn(siteDir: string): { files: string[]; hits: string[] } {
   const files: string[] = [], hits: string[] = [];
   const walk = (d: string) => {
@@ -58,10 +62,11 @@ export function journeyCodeIn(siteDir: string): { files: string[]; hits: string[
       const f = join(d, e.name);
       if (e.isDirectory()) { walk(f); continue; }
       const rel = relative(siteDir, f).split(sep).join('/');
-      if (/(^|\/)(Journey|JourneyParts|HomeJourney|SettingsJourney|journey|journey-dates)\.[^/]*js$/.test(rel)) files.push(rel);
-      if (!/\.(js|mjs|html)$/.test(e.name)) continue;
+      if (/(^|\/)(Journey|JourneyParts|HomeJourney|SettingsJourney|journey|journey-dates|NoteSheet|SavedNotes|NotesData|PrayerCard|Daily|PrayerSettings|PrayerPart|HomeDate|notes|prayer|cities|adhan|Adhan)\.[^/]*(js|css)$/.test(rel)) files.push(rel);
+      const css = /\.css$/.test(e.name);
+      if (!css && !/\.(js|mjs|html)$/.test(e.name)) continue;
       const text = readFileSync(f, 'utf8');
-      for (const m of JOURNEY_MARKERS) if (text.includes(m)) hits.push(`${rel}: ${m}`);
+      for (const m of css ? FEATURE_CSS_MARKERS : JOURNEY_MARKERS) if (text.includes(m)) hits.push(`${rel}: ${m}`);
     }
   };
   walk(siteDir);
@@ -216,7 +221,8 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   try { await astroBuild({ root: ROOT, logLevel: 'warn' }); } finally { process.chdir(cwd); }
 
   // 4. Security headers with hashes for every inline script and style.
-  const hdr = writeHeaders(join(outDir, 'site'), au.on ? { audioOrigin: AUDIO_ORIGIN } : {});
+  // Kit v47 (RQ-013 AC12, D-376 A): geolocation=(self) only in builds with prayer times (the journey's).
+  const hdr = writeHeaders(join(outDir, 'site'), { ...(au.on ? { audioOrigin: AUDIO_ORIGIN } : {}), geolocationSelf: journeyOn });
   log({ step: 'headers', inlineScripts: hdr.scripts, inlineStyles: hdr.styles });
 
   // 5. Byte comparison of every ayah in both routes, and the client JavaScript scan.

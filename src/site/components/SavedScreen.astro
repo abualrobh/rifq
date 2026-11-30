@@ -3,6 +3,8 @@
 // continue reading, clear last position with its confirm step (D-184 A), the full bookmark list with
 // Remove, Clear all with its confirm step, the same messages, focus moves and announcements, and
 // the device-only note (bookmarksNote).
+// Kit v47 (RQ-012): the Saved island draws the My notes section after it (SavedNotes), in builds
+// with the journey only.
 import Layout from '../layouts/Layout.astro';
 import Saved from '../islands/Saved.tsx';
 import { counts, names } from '../lib/data';
@@ -14,4 +16,5 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
 <Layout lang={lang} title={`${t(lang, 'tabSaved')} - ${t(lang, 'siteName')}`} alt={savedPath(other)} tab="saved">
   <h1 class="home-title">{t(lang, 'tabSaved')}</h1>
   <Saved lang={lang} counts={counts} names={names} client:idle />
+
 </Layout>

@@ -36,6 +36,7 @@ import { clearTipsSeen, tipList } from '../../core/tips.ts';
 import { TipsDialog } from './Tips.tsx';
 import { DatesPart, JourneyData } from './SettingsJourney.tsx';
 import { JOURNEY_BUILT } from '../client/flags.ts';
+import { NotesSettings, PrayerClearData, PrayerPart } from './PrayerPart.tsx';
 
 type Props = { lang: Lang; counts: number[]; names: [string, string][]; audio: boolean; tafseer?: boolean; dev: boolean; journey?: boolean };
 
@@ -150,6 +151,8 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
       </section>
       {/* RQ-011 AC100, P-19 (kit v45): Dates, after Appearance (journey builds only). */}
       {JOURNEY_BUILT && journey && <DatesPart lang={lang} />}
+      {/* Kit v47 (RQ-013 AC39, P-12): Prayer times, after Dates (journey builds only). */}
+      {JOURNEY_BUILT && journey && <PrayerPart lang={lang} />}
       <section className="set-sec" aria-labelledby="set-size-h">
         <h2 id="set-size-h">{t(lang, 'textSize')}</h2>
         <div className="set-size" role="group" aria-labelledby="set-size-h">
@@ -217,6 +220,9 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
         <p className="hint">{t(lang, 'bookmarksNote')}</p>
         {/* RQ-011 AC3, AC62 (kit v45): the journey switch and Clear journey data. */}
         {JOURNEY_BUILT && journey && <JourneyData lang={lang} />}
+        {/* Kit v47 (RQ-012 AC42; RQ-013 AC55, AC78): notes, then Clear prayer times data. */}
+        {JOURNEY_BUILT && journey && <NotesSettings lang={lang} counts={counts} />}
+        {JOURNEY_BUILT && journey && <PrayerClearData lang={lang} />}
         {ready && !ok && <p className="msg alert" data-storage-blocked>{t(lang, 'storageBlocked')}</p>}
         {ready && ok && last && (!confirmLast
           ? <p><button type="button" className="btn" data-set-clear-last ref={lastBtn}

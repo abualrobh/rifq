@@ -23,7 +23,9 @@ test('V46-U2: the journey check finds journey modules by name and journey marker
   mkdirSync(join(d, 'settings'));
   writeFileSync(join(d, '_astro', 'strings.abc.js'), 'export const a={x:"y"};');
   writeFileSync(join(d, 'settings', 'index.html'), '<p>ok</p>');
-  writeFileSync(join(d, '_astro', 'Layout.css'), '.jn-home{} [data-jn-card]{}'); // CSS is not scanned
+  // Kit v47 (D-397, QA v46 FIND-EA): .css files are scanned now, so the clean site has clean CSS here
+  // (kit v46 wrote journey classes into this file to show CSS was not scanned; see kit-v47.test.ts).
+  writeFileSync(join(d, '_astro', 'Layout.css'), '.home{} [data-x]{}');
   assert.deepEqual(journeyCodeIn(d), { files: [], hits: [] });
   writeFileSync(join(d, '_astro', 'JourneyParts.Ab12-x_Y.js'), 'export{}');
   writeFileSync(join(d, '_astro', 'meta.abc.js'), 'const K="rifq.journey";');

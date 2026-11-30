@@ -1,0 +1,22 @@
+---
+// RQ-013 v1.0 (kit v47, artboard 15): the prayer settings page. Back to Settings and the h1; the island
+// holds the city, calculation and Hijri cards and Clear; the GeoNames credit (AC74) and the privacy
+// link are static. The mockup's footer lines are not built (P-8).
+import Layout from '../layouts/Layout.astro';
+import PrayerSettings from '../islands/PrayerSettings.tsx';
+import { t, settingsPath, prayerSettingsPath, privacyPath, type Lang } from '../../core/strings.ts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+---
+<Layout lang={lang} title={`${t(lang, 'prayerTitle')} - ${t(lang, 'siteName')}`} alt={prayerSettingsPath(other)} tab="settings">
+  <div class="pry-page" data-prayer-page>
+    <div class="jn-head">
+      <a class="btn icon-btn rh-back" href={settingsPath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-reader-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+      <h1 class="home-title jn-title" tabindex="-1" data-prayer-h>{t(lang, 'prayerTitle')}</h1>
+    </div>
+    <PrayerSettings lang={lang} client:idle />
+    <p class="ap-credit" data-pr-credit-static>{t(lang, 'geonamesCredit')}</p>
+    <p><a class="set-link" href={privacyPath(lang)} data-pr-privacy>{t(lang, 'privacyLink')}</a></p>
+  </div>
+</Layout>

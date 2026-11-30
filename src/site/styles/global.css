@@ -867,6 +867,7 @@ div.ap-more, .src-box { container-type: inline-size; }
 .ss-current { display: inline-block; margin-inline-start: .35rem; padding: 0 .4rem; border-radius: .4rem; background: var(--primary); color: var(--on-primary); font-size: .75rem; font-weight: 700; }
 @media (forced-colors: active) { .ss-sheet { border: 2px solid CanvasText; } .ss-list a[aria-current] { border-color: Highlight; } .ss-current { border: 1px solid CanvasText; } }
 
+/* @feature:start journey (kit v47, D-397: left out of builds without the journey, astro.config.mjs) */
 /* ---------- RQ-011 v1.1 (D-343 A, kit v45): My journey ---------- */
 /* D-102 tokens only, no warning colour (AC36); the continue button is RIFQ's normal primary button
    and the bar's fill and track border reach 3:1 (D-328 A, AC75). */
@@ -920,16 +921,15 @@ div.ap-more, .src-box { container-type: inline-size; }
 /* P-14, AC58: room for the card before the island loads, by the early script's class. */
 .jn-reserve-home { visibility: hidden; }
 .jn-reserve-home .jn-hcard a { min-height: 4.25rem; }
-:root.rifq-jn-p .jn-reserve-home .jn-hcard a { min-height: 7.4rem; }
-:root.rifq-jn-n .jn-reserve-home .jn-hcard a { min-height: 6.2rem; }
-:root.rifq-jn-f .jn-reserve-home .jn-hcard a { min-height: 5.6rem; }
-/* Kit v46: the reserve's own words for the cards with fixed text (HomeJourney.tsx); one line of room
-   for the others, as before. */
+/* Kit v46: the reserve's own words for the cards with fixed text (HomeJourney.tsx). Kit v47 (D-396):
+   the started, plan and finished cards' room is now their own lines too (the min-heights per state
+   are gone; see the notes-prayer block below). */
 .jn-reserve-home .jn-rs { display: none; }
 .jn-reserve-home .jn-rs-x, :root.rifq-jn-i .jn-reserve-home .jn-rs-i, :root.rifq-jn-u .jn-reserve-home .jn-rs-u, :root.rifq-jn-o .jn-reserve-home .jn-rs-o { display: block; }
 :root:is(.rifq-jn-i, .rifq-jn-u, .rifq-jn-o) .jn-reserve-home .jn-rs-x { display: none; }
 @media (max-width: 51.99rem) { :root.rifq-one-row .jn-juz-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (forced-colors: active) { .jn-bar { border: 1px solid CanvasText; } .jn-fill { background: Highlight; } .jn-cell > span { border: 1px solid CanvasText; } .jn-cell.on > span { background: Highlight; color: HighlightText; } .jn-hcard a { border: 1px solid LinkText; } .jn-dlg { border: 2px solid CanvasText; } }
+/* @feature:end */
 /* Kit v45 (D-288 A): at large text on a phone, the reader header's icon buttons (Back, view switch, Go
    to, text size) are 44 px (not 2.75rem, which is 88 px at 200%), as the tab bar's are, and the
    development banner's text is smaller, so the first screen of a Mushaf page reaches its text. */
@@ -938,3 +938,120 @@ div.ap-more, .src-box { container-type: inline-size; }
   :root.rifq-tall-text .reader-head .display-toggle { min-height: 44px; }
   :root.rifq-tall-text .banner { padding-block: .25rem; font-size: .7rem; line-height: 1.3; }
 }
+
+/* @feature:start notes-prayer (kit v47: RQ-012 notes and RQ-013 prayer times; left out of builds without the journey) */
+/* ---------- RQ-012 v1.0 (D-378): Tadabbur notes. D-102 tokens only, no gold (D-191 A). ---------- */
+/* D-392 A, scroll view: the bookmark and note marks in one row under the 44 px actions button. */
+.ayah-marks { display: flex; gap: 4px; justify-content: center; }
+.nts-mark { display: inline-flex; color: var(--link); }
+.nts-mark svg { display: block; width: 16px; height: 16px; }
+/* D-392 A, page view: under the ayah sign, in the line gap; no inline width, so no line reflows. */
+/* Kit v47.1 (QA v47 FIND-EF): .ayah-tools is the zero-width inline box right after the number ornament,
+   with the ornament's height, so the mark goes just below that box (top: 100%) and is centred under
+   the ornament (about 1.55em wide); it never overlaps the ornament. */
+.mp-flow .nts-mark-mp { position: absolute; left: .56em; right: auto; top: calc(100% + .04em); width: .42em; height: .42em; pointer-events: none; }
+.mp-flow .nts-mark-mp svg { width: 100%; height: 100%; }
+.nts-sheet { top: max(1rem, calc(100dvh - 80dvh)); }
+:root.rifq-tall-text .nts-sheet { top: max(.25rem, env(safe-area-inset-top)); }
+.nts-in { gap: .5rem; overflow: hidden; }
+.nts-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .5rem; }
+.nts-ayah { margin: 0; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface2); max-height: 12em; overflow-y: auto; }
+:root.rifq-tall-text .nts-ayah { max-height: 6em; }
+.nts-ayah blockquote { margin: 0; }
+.nts-label { font-weight: 700; }
+.nts-text { box-sizing: border-box; width: 100%; min-height: 10.5rem; max-height: 45dvh; padding: .6rem .75rem; border: 1px solid var(--control-border); border-radius: .875rem; background: var(--surface); color: var(--fg); font: inherit; line-height: 1.6; resize: none; overflow-y: auto; }
+:root.rifq-tall-text .nts-text { min-height: 5lh; }
+.nts-text[aria-invalid="true"] { border: 2px solid var(--alert); }
+.nts-count { margin: 0; }
+.nts-too-long { font-weight: 700; }
+.nts-body .msg:empty { display: none; }
+.nts-foot { flex: none; display: flex; flex-direction: column; gap: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); background: var(--surface); }
+.nts-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.nts-save { min-height: 3rem; flex: 1 1 10rem; }
+.nts-save.nts-off { background: var(--surface); color: var(--muted); border: 1px dashed var(--control-border); font-weight: 500; }
+.nts-del { display: inline-flex; align-items: center; gap: .35rem; }
+.nts-more { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.nts-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.nts-sec { margin-block: 1.5rem 0; }
+.nts-sec h2:focus { outline: none; }
+.nts-sec h2:focus-visible { outline: 3px solid var(--focus); }
+.nts-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+.nts-btns .btn { display: inline-flex; align-items: center; gap: .35rem; }
+.nts-data .msg:empty { display: none; }
+.nts-list { list-style: none; margin: .75rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.nts-list > li { display: flex; flex-direction: column; gap: .25rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); overflow-wrap: anywhere; }
+.nts-ref { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
+.nts-text-row { margin: 0; white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.nts-row-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.nts-edited { color: var(--muted); font-size: .875rem; }
+.nts-counts { list-style: none; padding: 0; margin: 0 0 .5rem; display: flex; flex-direction: column; gap: .25rem; }
+.nts-zero { color: var(--muted); }
+@media (forced-colors: active) { .nts-mark, .mp-flow .nts-mark-mp { color: CanvasText; } .nts-text { border: 1px solid CanvasText; } }
+
+/* ---------- RQ-013 v1.0 (D-379): prayer times. Calm colours only; the next prayer by weight and a word. ---------- */
+.pry-hcard a { flex-direction: row; align-items: center; gap: .75rem; }
+.pry-hcard a > .jn-hk { flex: none; }
+.pry-hcard a[data-pr-card="invite"], .pry-hcard a[data-pr-card="blocked"], .pry-hcard a[data-pr-card="bad"], .pry-hcard a[data-pr-card="none"], .pry-rs-i a, .pry-rs-u a, .pry-rs-b a { flex-direction: column; align-items: stretch; gap: .35rem; }
+.pry-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--target); color: var(--primary); }
+:root.dark .pry-icon { color: var(--link); }
+:root.rifq-tall-text .pry-icon { display: none; }
+.pry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.pry-line { color: var(--muted); font-size: .8125em; }
+.pry-zone { font-size: .8125em; }
+.pry-time-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem 1rem; }
+.pry-time { font-weight: 700; font-size: 1.125em; }
+.pry-cd { font-weight: 700; color: var(--primary); }
+:root.dark .pry-cd { color: var(--link); }
+.pry-chev { flex: none; }
+[dir="rtl"] .pry-chev { transform: scaleX(-1); }
+.pry-extra { font-weight: 600; }
+.pry-daily { margin: .5rem 0 0; }
+.pry-daily a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+/* At large text (the early script's rifq-tall-text class, set before the first paint) the header has
+   no room for the date, so it is not shown there (kit v47 note on RQ-013 AC37). */
+:root.rifq-tall-text .pry-hdate { display: none; }
+.pry-hdate { flex: 0 1 auto; min-width: 0; margin-inline-start: auto; font-size: .75rem; line-height: 1.3; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: end; }
+/* AC36: the prayer card's room before the island loads, by the early script's class. */
+.jn-reserve-home .pry-rs { display: none; }
+.jn-reserve-home .pry-rs-i, :root.rifq-pr-s .jn-reserve-home .pry-rs-s, :root.rifq-pr-u .jn-reserve-home .pry-rs-u, :root.rifq-pr-b .jn-reserve-home .pry-rs-b { display: block; }
+:root:is(.rifq-pr-s, .rifq-pr-u, .rifq-pr-b) .jn-reserve-home .pry-rs-i { display: none; }
+.jn-reserve-home .pry-rs-s a { display: flex; }
+/* Kit v47 (D-396): the journey card's room for each state with the card's own lines. */
+.jn-reserve-home .jn-rs-f, .jn-reserve-home .jn-rs-p, .jn-reserve-home .jn-rs-n { display: none; }
+:root.rifq-jn-f .jn-reserve-home .jn-rs-f, :root.rifq-jn-p .jn-reserve-home .jn-rs-p, :root.rifq-jn-n .jn-reserve-home .jn-rs-n { display: block; }
+:root:is(.rifq-jn-f, .rifq-jn-p, .rifq-jn-n) .jn-reserve-home .jn-rs-x { display: none; }
+.pry-page .jn-head { margin-bottom: .25rem; }
+.pry-date { margin: 0 0 .75rem; color: var(--muted); }
+.pry-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; }
+.pry-card-head h2 { margin: 0; }
+.pry-pm { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.pry-zone-line { display: flex; align-items: center; gap: .4rem; margin: .25rem 0; }
+.pry-table { width: 100%; border-collapse: collapse; margin-block: .5rem; }
+.pry-table th, .pry-table td { padding: .55rem .25rem; border-bottom: 1px solid var(--line); text-align: start; font-weight: 400; vertical-align: baseline; }
+.pry-table td { text-align: end; white-space: nowrap; }
+.pry-table tr:last-child th, .pry-table tr:last-child td { border-bottom: 0; }
+.pry-next th, .pry-next td { font-weight: 700; }
+.pry-tag { display: inline-block; padding: 0 .4rem; border-radius: .4rem; background: var(--selected); color: var(--fg); font-size: .8em; font-weight: 700; }
+.pry-na { white-space: normal; font-weight: 400; }
+.pry-ram { display: block; color: var(--muted); font-size: .8em; font-weight: 400; white-space: normal; }
+.pry-polar { border: 1px solid var(--line); border-radius: .75rem; padding: .5rem .75rem; }
+.pry-tomorrow { font-weight: 600; }
+.pry-label { display: block; font-weight: 700; margin-bottom: .35rem; }
+.pry-field { margin-bottom: .5rem; }
+.pry-results { list-style: none; margin: 0 0 .5rem; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.pry-res { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 3rem; box-sizing: border-box; padding: .4rem .75rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); color: var(--fg); font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.pry-chosen { margin: 0 0 .5rem; background: var(--selected); font-weight: 700; cursor: default; }
+.pry-chosen:focus { outline: none; }
+.pry-chosen:focus-visible { outline: 3px solid var(--focus); }
+.pry-loc { display: inline-flex; align-items: center; gap: .4rem; }
+.pry-select { box-sizing: border-box; width: 100%; min-height: 3rem; padding: .4rem .75rem; border: 1px solid var(--control-border); border-radius: .875rem; background: var(--surface); color: var(--fg); font: inherit; }
+.pry-fs { margin: .75rem 0 0; padding: 0; border: 0; }
+.pry-fs legend { font-weight: 700; margin-bottom: .25rem; padding: 0; }
+.set-radios.pry-gap8 { gap: .5rem; }
+.pry-ram-sw { margin-top: .75rem; }
+.pry-settings .msg:empty { display: none; }
+.pry-reserve { min-height: 20rem; }
+/* A link drawn as a button: inline-flex so it keeps the 44 px of .btn. */
+.pry-setup { display: inline-flex; align-items: center; text-decoration: none; }
+@media (forced-colors: active) { .pry-res, .pry-select { border: 1px solid ButtonText; } .pry-chosen { border: 2px solid Highlight; } .pry-tag { border: 1px solid CanvasText; } .pry-hcard a { border: 1px solid LinkText; } }
+/* @feature:end */

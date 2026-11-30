@@ -4,7 +4,10 @@
 // island loads the early script's class (html.rifq-jn-*, P-14) keeps the card's room, so the go-to
 // box never moves and nothing below it jumps.
 import { useEffect, useState, type ReactNode } from 'react';
-import { journeyPath, t, type Lang } from '../../core/strings.ts';
+import { dailyPath, journeyPath, t, type Lang } from '../../core/strings.ts';
+import PrayerCard, { usePrayer } from './PrayerCard.tsx';
+import HomeDate from './HomeDate.tsx';
+import { dateParts } from '../../core/journey-dates.ts';
 import { pagesWeek, portionDone, portionFor, progress } from '../../core/journey.ts';
 import { journeyTables } from '../client/meta.ts';
 import { JOURNEY_EVENT, readJourney, today, writeJourney, type Loaded } from '../client/journey.ts';
@@ -12,8 +15,38 @@ import { onDeviceChange } from '../client/device-events.ts';
 import { Bar, DevNote } from './Journey.tsx';
 import { CongratsDialog, DateShown, N, congratsDue, fillNodes, markShown, plural } from './JourneyParts.tsx';
 
+// Kit v47 (D-396, QA v46 FIND-DZ): the room kept before the island loads holds the cards' real line
+// structure, with the same strings and sample numbers, for every journey state (html.rifq-jn-*), and
+// (RQ-013 AC36) the prayer card's room for each prayer state (html.rifq-pr-*: i not set up, s set up,
+// u unreadable, b blocked), so nothing below moves when the island draws the real cards.
+function sampleDate(lang: Lang) { let p: string[]; try { p = dateParts(lang, '2026-11-30', 'b', 0, 2026); } catch { p = ['\u00a0']; } return <span className="jn-date">{p.map((x, i) => <bdi key={i}>{i ? ' · ' : ''}{x}</bdi>)}</span>; }
+function Reserve({ lang }: { lang: Lang }) {
+  const bar = <span className="jn-bar" aria-hidden="true" />;
+  const top = (plan: boolean) => <span className="jn-htop"><span className="jn-hk">{t(lang, 'journeyTitle')}{plan ? <> · {t(lang, 'planName', { days: plural(lang, 'daysN', 30) })}</> : null}</span><span className="jn-hpage">{fillNodes(lang, 'pageOfTotal', { c: <N n={604} /> })}<DevNote lang={lang} /></span></span>;
+  const pr = (k: string, body: ReactNode) => <p className={`jn-hcard pry-hcard pry-rs pry-rs-${k}`}><a>{body}</a></p>;
+  const inv = <><span className="jn-hk">{t(lang, 'prayerInviteTitle')}</span><span>{t(lang, 'prayerInviteLine')}</span></>;
+  return (
+    <section className="home-sec jn-home jn-reserve-home" aria-hidden="true">
+      <h2>{t(lang, 'todayHeading')}</h2>
+      {pr('i', inv)}
+      {pr('u', <>{inv}<span className="pry-extra">{t(lang, 'prayerUnreadable')}</span></>)}
+      {pr('b', <>{inv}<span className="pry-extra">{t(lang, 'prayerBlocked')}</span></>)}
+      {pr('s', <><span className="pry-icon" /><span className="pry-main"><span className="pry-line">{t(lang, 'nextPrayerLine', { place: '\u00a0' })}</span><span className="pry-time-row"><span className="pry-time">{'\u00a0'}</span><span className="pry-cd">{'\u00a0'}</span></span></span></>)}
+      <p className="jn-hcard jn-rs jn-rs-x"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{'\u00a0'}</span></a></p>
+      <p className="jn-hcard jn-rs jn-rs-i"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{t(lang, 'inviteLine')}</span></a></p>
+      <p className="jn-hcard jn-rs jn-rs-u"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{t(lang, 'journeyUnreadable')}</span></a></p>
+      <p className="jn-hcard jn-rs jn-rs-o"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span>{t(lang, 'journeyPaused')}</span></a></p>
+      <p className="jn-hcard jn-rs jn-rs-f"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span className="jn-hb">{t(lang, 'khatmaComplete')}</span><span>{fillNodes(lang, 'completedOn', { date: sampleDate(lang) })}</span></a></p>
+      <p className="jn-hcard jn-rs jn-rs-p"><a>{top(true)}<span className="jn-hb">{fillNodes(lang, 'portionRange', { a: <N n={600} />, b: <N n={604} /> })}</span>{bar}</a></p>
+      <p className="jn-hcard jn-rs jn-rs-n"><a>{top(false)}{bar}<span>{fillNodes(lang, 'pagesWeekLine', { w: <N n={604} /> })}</span></a></p>
+      <p className="pry-daily"><a>{t(lang, 'dailyLink')}</a></p>
+    </section>
+  );
+}
+
 export default function HomeJourney({ lang }: { lang: Lang }) {
   const tb = journeyTables();
+  const pst = usePrayer();
   const [state, setState] = useState<Loaded | null>(null);
   const [full, setFull] = useState(false);
   const [cg, setCg] = useState(false);
@@ -37,13 +70,12 @@ export default function HomeJourney({ lang }: { lang: Lang }) {
 
   if (!tb) return null;
   const href = journeyPath(lang);
-  // Kit v46 (D-356 A: with no Go to box above it, a jump here shows at the top of Home): before the
-  // island has read the device, the room for the card holds the same words as the card for the cases
-  // whose text is fixed (invite, unreadable, paused: html.rifq-jn-i, -u, -o from the early script),
-  // hidden, so the room is the card's height at any width and text size; the others keep a line of
-  // room each and the min-heights in global.css.
-  if (!state) return <section className="home-sec jn-home jn-reserve-home" aria-hidden="true"><h2>{t(lang, 'todayHeading')}</h2><p className="jn-hcard"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span className="jn-rs jn-rs-x">{'\u00a0'}</span><span className="jn-rs jn-rs-i">{t(lang, 'inviteLine')}</span><span className="jn-rs jn-rs-u">{t(lang, 'journeyUnreadable')}</span><span className="jn-rs jn-rs-o">{t(lang, 'journeyPaused')}</span></a></p></section>;
-  if (state.blocked) return null; // AC56: the storageBlocked message above covers it
+  if (!state || !pst) return <Reserve lang={lang} />;
+  const prayer = <PrayerCard lang={lang} st={pst} />;
+  const daily = <p className="pry-daily"><a href={dailyPath(lang)} data-pr-daily-link>{t(lang, 'dailyLink')}</a></p>;
+  // AC56: with storage blocked the storageBlocked message above covers the journey; the Today section
+  // keeps the prayer invite with prayerBlocked (RQ-013 AC38, AC2).
+  if (state.blocked) return <section className="home-sec jn-home" aria-labelledby="home-today-h" data-home-today><h2 id="home-today-h">{t(lang, 'todayHeading')}</h2>{prayer}{daily}<HomeDate lang={lang} /></section>;
 
   let body: ReactNode;
   let kind: string;
@@ -58,7 +90,9 @@ export default function HomeJourney({ lang }: { lang: Lang }) {
       const top = x.p
         ? <span className="jn-htop"><span className="jn-hk">{t(lang, 'journeyTitle')} · {t(lang, 'planName', { days: plural(lang, 'daysN', x.p.n) })}</span><span className="jn-hpage">{fillNodes(lang, 'pageOfTotal', { c: <N n={pr.c || 604} /> })}<DevNote lang={lang} /></span></span>
         : <span className="jn-htop"><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span className="jn-hpage">{fillNodes(lang, 'pageOfTotal', { c: <N n={pr.c || 604} /> })}<DevNote lang={lang} /></span></span>;
-      const portion = x.p && x.t && x.t.d === day ? x.t : null;
+      // Kit v47 (D-396): today's portion is shown from the first draw (worked out here when the stored
+      // one is from another day; the effect above stores it), so the line does not appear a moment later.
+      const portion = x.p ? (x.t && x.t.d === day ? x.t : portionFor(x, tb, day).portion) : null;
       const line = x.p
         ? (portion ? <span className="jn-hb">{portionDone(tb, x.a, portion) ? t(lang, 'portionDone') : portion.f === portion.l ? fillNodes(lang, 'portionOne', { a: <N n={portion.f} /> }) : fillNodes(lang, 'portionRange', { a: <N n={portion.f} />, b: <N n={portion.l} /> })}</span> : null)
         : <span>{fillNodes(lang, 'pagesWeekLine', { w: <N n={pagesWeek(x.w, day)} /> })}</span>;
@@ -69,7 +103,10 @@ export default function HomeJourney({ lang }: { lang: Lang }) {
   return (
     <section className="home-sec jn-home" aria-labelledby="home-today-h" data-home-today>
       <h2 id="home-today-h">{t(lang, 'todayHeading')}</h2>
+      {prayer}
       <p className="jn-hcard"><a href={href} data-jn-card={kind}>{body}</a></p>
+      {daily}
+      <HomeDate lang={lang} />
       {full && <p className="msg" data-jn-full>{t(lang, 'journeyFull')}</p>}
       {cg && <CongratsDialog lang={lang} onClose={() => setCg(false)} />}
     </section>
