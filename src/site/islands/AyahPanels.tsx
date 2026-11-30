@@ -61,6 +61,28 @@ declare const __RIFQ_JOURNEY__: boolean | undefined;
 export const MARK_EM = 0.34, MARK_GAP_EM = 0.06;
 let placeCanvas: HTMLCanvasElement | null = null;
 const loadNoteSheet = typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__ ? () => import('./NoteSheet.tsx') : null;
+// Kit v48 (D-411 A): module level, and dropped from a build without the journey (the define literal).
+const placeMushafMarks: () => void = typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__ ? () => {
+  const flow = document.querySelector<HTMLElement>('ol.ayat.mp-flow');
+  if (!flow) return;
+  const fr = flow.getBoundingClientRect();
+  const cx = (placeCanvas ??= document.createElement('canvas')).getContext('2d');
+  for (const mk of flow.querySelectorAll<HTMLElement>('[data-nt-mark].nts-mark-mp')) {
+    const orn = mk.closest('li')?.querySelector<HTMLElement>('.ayah-no');
+    const rs = orn?.getClientRects();
+    if (!orn || !rs?.length || !cx) continue;
+    const r = rs[rs.length - 1], cs = getComputedStyle(orn), fs = parseFloat(cs.fontSize) || 16;
+    cx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = cx.measureText(orn.textContent ?? '');
+    const fd = Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : 0.3 * fs;
+    const ad = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : 0.3 * fs;
+    const inkBottom = r.bottom - fd + ad; // baseline + the glyph's descent
+    const size = Math.max(8, Math.round(MARK_EM * fs));
+    mk.style.width = mk.style.height = `${size}px`;
+    mk.style.top = `${Math.round(inkBottom + MARK_GAP_EM * fs - fr.top)}px`;
+    mk.style.left = `${Math.round((r.left + r.right) / 2 - size / 2 - fr.left)}px`;
+  }
+} : () => undefined;
 const noteState = () => { if (!JOURNEY_BUILT) return null; const r = readNotes(); return r.blocked ? { blocked: true, bad: false, keys: new Set<string>() } : r.kind === 'bad' ? { blocked: false, bad: true, keys: new Set<string>() } : { blocked: false, bad: false, keys: new Set(r.v.notes.map((n) => `${n.s}:${n.a}`)) }; };
 const noteIcon = (on: boolean) => <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />{on ? <path d="M9 11h7M9 14.5h7M9 18h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> : <path d="M12.5 10.5v7M9 14h7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}</svg>;
 
@@ -228,28 +250,6 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
   // glyph's real extent is measured with the browser's own text metrics (canvas measureText of the
   // ornament element's characters in its font; nothing is drawn) and the mark is placed against the
   // block flow (.mp-flow, position: relative), never inside the Quran text element. Lines do not move.
-  function placeMushafMarks() {
-    const flow = document.querySelector<HTMLElement>('ol.ayat.mp-flow');
-    if (!flow) return;
-    const fr = flow.getBoundingClientRect();
-    const cx = (placeCanvas ??= document.createElement('canvas')).getContext('2d');
-    for (const mk of flow.querySelectorAll<HTMLElement>('[data-nt-mark].nts-mark-mp')) {
-      const orn = mk.closest('li')?.querySelector<HTMLElement>('.ayah-no');
-      const rs = orn?.getClientRects();
-      if (!orn || !rs?.length || !cx) continue;
-      const r = rs[rs.length - 1], cs = getComputedStyle(orn), fs = parseFloat(cs.fontSize) || 16;
-      cx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const m = cx.measureText(orn.textContent ?? '');
-      const fd = Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : 0.3 * fs;
-      const ad = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : 0.3 * fs;
-      const inkBottom = r.bottom - fd + ad; // baseline + the glyph's descent
-      const size = Math.max(8, Math.round(MARK_EM * fs));
-      mk.style.width = mk.style.height = `${size}px`;
-      mk.style.top = `${Math.round(inkBottom + MARK_GAP_EM * fs - fr.top)}px`;
-      mk.style.left = `${Math.round((r.left + r.right) / 2 - size / 2 - fr.left)}px`;
-    }
-  }
-
   // ----- the note sheet (RQ-012 AC2 to AC13) -----
   function openNote(a: number) {
     closeAct(false);
