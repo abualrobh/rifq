@@ -32,3 +32,9 @@ export function darkPixels(img: Img, limit = 140): number {
   for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) { const [r, g, b] = img.px(x, y); if (0.2126 * r + 0.7152 * g + 0.0722 * b < limit) n++; }
   return n;
 }
+// Pixels clearly lighter than the dark page: Quran-text ink in the night reading mode (QA FIND-EX).
+export function lightPixels(img: Img, limit = 140): number {
+  let n = 0;
+  for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) { const [r, g, b] = img.px(x, y); if (0.2126 * r + 0.7152 * g + 0.0722 * b > limit) n++; }
+  return n;
+}

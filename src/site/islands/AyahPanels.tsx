@@ -62,11 +62,12 @@ export const MARK_EM = 0.34, MARK_GAP_EM = 0.06;
 let placeCanvas: HTMLCanvasElement | null = null;
 const loadNoteSheet = typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__ ? () => import('./NoteSheet.tsx') : null;
 // Kit v48 (D-411 A): module level, and dropped from a build without the journey (the define literal).
+// QA v48 FIND-ET: a Mushaf page where a surah starts has one list per surah; every list is placed
+// (each is position: relative, so each mark is placed against its own list).
 const placeMushafMarks: () => void = typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__ ? () => {
-  const flow = document.querySelector<HTMLElement>('ol.ayat.mp-flow');
-  if (!flow) return;
-  const fr = flow.getBoundingClientRect();
   const cx = (placeCanvas ??= document.createElement('canvas')).getContext('2d');
+  for (const flow of document.querySelectorAll<HTMLElement>('ol.ayat.mp-flow')) {
+  const fr = flow.getBoundingClientRect();
   for (const mk of flow.querySelectorAll<HTMLElement>('[data-nt-mark].nts-mark-mp')) {
     const orn = mk.closest('li')?.querySelector<HTMLElement>('.ayah-no');
     const rs = orn?.getClientRects();
@@ -81,6 +82,7 @@ const placeMushafMarks: () => void = typeof __RIFQ_JOURNEY__ !== 'undefined' && 
     mk.style.width = mk.style.height = `${size}px`;
     mk.style.top = `${Math.round(inkBottom + MARK_GAP_EM * fs - fr.top)}px`;
     mk.style.left = `${Math.round((r.left + r.right) / 2 - size / 2 - fr.left)}px`;
+  }
   }
 } : () => undefined;
 const noteState = () => { if (!JOURNEY_BUILT) return null; const r = readNotes(); return r.blocked ? { blocked: true, bad: false, keys: new Set<string>() } : r.kind === 'bad' ? { blocked: false, bad: true, keys: new Set<string>() } : { blocked: false, bad: false, keys: new Set(r.v.notes.map((n) => `${n.s}:${n.a}`)) }; };
@@ -430,7 +432,8 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
     let ro: ResizeObserver | null = null;
     const replace = () => placeMushafMarks();
     if (JOURNEY_BUILT && mushaf) {
-      const flow = document.querySelector('ol.ayat.mp-flow');
+      // FIND-ET: each surah part watches its own list.
+      const flow = list?.classList.contains('mp-flow') ? list : null;
       if (flow && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(replace); ro.observe(flow); }
       void document.fonts?.ready.then(replace);
       addEventListener('resize', replace);

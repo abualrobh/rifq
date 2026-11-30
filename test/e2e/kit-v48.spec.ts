@@ -6,7 +6,7 @@
 // and no Arabic characters in this file.
 import type { Browser, Page } from '@playwright/test';
 import { test, expect, hydrated } from './helpers.ts';
-import { readPng, darkPixels } from './png.ts';
+import { readPng, darkPixels, lightPixels } from './png.ts';
 import { t, type Lang } from '../../src/core/strings.ts';
 
 const home = (l: Lang) => (l === 'ar' ? '/' : '/en/');
@@ -14,10 +14,10 @@ const TIPS = () => { try { localStorage.setItem('rifq.tips', '1p'); } catch { /*
 const NOW = () => new Date().toISOString().slice(0, 16) + 'Z';
 const BIG = () => { const s = () => { const r = document.documentElement; if (r && r.style.fontSize !== '200%') r.style.fontSize = '200%'; }; s(); new MutationObserver(s).observe(document, { childList: true }); };
 
-async function notedPage(browser: Browser, lang: Lang, w: number, h: number, pg: number, opts: { size?: number; big?: boolean; scale?: number } = {}): Promise<Page> {
+async function notedPage(browser: Browser, lang: Lang, w: number, h: number, pg: number, opts: { size?: number; big?: boolean; scale?: number; dark?: boolean } = {}): Promise<Page> {
   const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: w, height: h }, deviceScaleFactor: opts.scale ?? 2, locale: lang });
   await ctx.addInitScript(TIPS);
-  if (opts.size) await ctx.addInitScript((size) => { try { localStorage.setItem('rifq.settings', JSON.stringify({ size })); } catch { /* blocked */ } }, opts.size);
+  if (opts.size || opts.dark) await ctx.addInitScript((v) => { try { localStorage.setItem('rifq.settings', JSON.stringify(v)); } catch { /* blocked */ } }, { ...(opts.size ? { size: opts.size } : {}), ...(opts.dark ? { dark: true } : {}) });
   if (opts.big) await ctx.addInitScript(BIG);
   const page = await ctx.newPage();
   await page.goto(`${home(lang)}page/${pg}/`);
@@ -34,13 +34,22 @@ async function notedPage(browser: Browser, lang: Lang, w: number, h: number, pg:
 
 const CASES = [
   ['ar', 390, 844, {}], ['en', 390, 844, {}], ['ar', 320, 640, {}], ['ar', 390, 844, { size: 2.5 }],
-  ['ar', 390, 844, { big: true }], ['en', 1280, 900, {}],
+  ['ar', 390, 844, { big: true }], ['en', 1280, 900, {}], ['ar', 390, 844, { dark: true }],
 ] as const;
+// QA v48 FIND-ET: 523, 600 and 604 hold more than one surah (one list per surah); 106 and 293 too.
+const MARK_PAGES = [42, 50, 52, 106, 293, 300, 523, 560, 600, 604];
+const MULTI = [106, 293, 523, 600, 604];
 for (const [lang, w, h, o] of CASES) {
-  test(`V48-01 (D-411 A, FIND-ES, RQ-012 AC14, AC16): page view: no ink under any note mark (ornament glyph or letters), each mark under its ornament; ${lang} ${w}px${'size' in o ? ` size ${o.size}` : ''}${'big' in o ? ' 200%' : ''}`, async ({ browser }) => {
-    test.setTimeout(240_000);
-    for (const pg of [42, 50, 52, 300, 560]) {
+  test(`V48-01 (D-411 A, FIND-ES, RQ-012 AC14, AC16): page view: no ink under any note mark (ornament glyph or letters), each mark under its ornament; ${lang} ${w}px${'size' in o ? ` size ${o.size}` : ''}${'big' in o ? ' 200%' : ''}${'dark' in o ? ' dark' : ''}`, async ({ browser }) => {
+    test.setTimeout(600_000);
+    for (const pg of MARK_PAGES) {
       const page = await notedPage(browser, lang, w, h, pg, o);
+      // FIND-ET: a note on every ayah row of every surah list, and every mark drawn (width > 0).
+      const lists = await page.locator('ol.ayat.mp-flow').count();
+      if (MULTI.includes(pg)) expect(lists, `page ${pg}: more than one surah list`).toBeGreaterThan(1);
+      const drawn = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('ol.ayat.mp-flow')].map((l) => ({ rows: l.querySelectorAll('li.ayah-row').length, marks: [...l.querySelectorAll<HTMLElement>('[data-nt-mark]')].map((m) => m.getBoundingClientRect().width) })));
+      expect(drawn.map((d) => d.marks.length), `page ${pg}: one mark per row in every list`).toEqual(drawn.map((d) => d.rows));
+      expect(drawn.flatMap((d) => d.marks).filter((x) => !(x > 0)), `page ${pg}: every mark drawn`).toEqual([]);
       // Placement: centred within its ornament's width, below the ornament's middle, visible.
       const geo = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-nt-mark]')].map((m) => {
         const o = m.closest('li')!.querySelector('.ayah-no')!.getBoundingClientRect(), q = m.getBoundingClientRect();
@@ -56,7 +65,8 @@ for (const [lang, w, h, o] of CASES) {
         const m = page.locator('[data-nt-mark]').nth(i);
         await m.evaluate((e) => { e.scrollIntoView({ block: 'center' }); (e as HTMLElement).style.visibility = 'hidden'; });
         const bb = (await m.boundingBox())!;
-        const d = darkPixels(readPng(await page.screenshot({ clip: { x: bb.x, y: bb.y, width: bb.width, height: bb.height } })));
+        const img = readPng(await page.screenshot({ clip: { x: bb.x, y: bb.y, width: bb.width, height: bb.height } }));
+        const d = 'dark' in o ? lightPixels(img) : darkPixels(img);
         if (d > 0) inked.push(`mark ${i}: ${d}`);
       }
       expect(inked, `page ${pg}: ink under a mark`).toEqual([]);
@@ -65,12 +75,12 @@ for (const [lang, w, h, o] of CASES) {
   });
 }
 
-test('V48-02 (D-411 A, AC16): placing the marks moves no line of the page', async ({ browser }) => {
+for (const pg of [52, 523, 600, 604]) test(`V48-02 (D-411 A, AC16, FIND-ET): placing the marks moves no line of the page, and every mark is drawn; page ${pg}`, async ({ browser }) => {
   const rects = async (notes: boolean) => {
     const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 } });
     await ctx.addInitScript(TIPS);
     const page = await ctx.newPage();
-    await page.goto('/page/52/');
+    await page.goto(`/page/${pg}/`);
     await hydrated(page);
     if (notes) {
       await page.evaluate((now) => { const n = [...document.querySelectorAll<HTMLElement>('.mp-flow li.ayah-row')].map((r) => [Number(r.dataset.s), Number(r.dataset.a), 'n', now]); localStorage.setItem('rifq.notes', JSON.stringify({ v: 1, n, x: null })); }, NOW());
@@ -79,6 +89,12 @@ test('V48-02 (D-411 A, AC16): placing the marks moves no line of the page', asyn
       await expect(page.locator('[data-nt-mark]').first()).toBeAttached();
     }
     await page.waitForTimeout(300);
+    if (notes) {
+      const w = await page.evaluate(() => ({ rows: document.querySelectorAll('.mp-flow li.ayah-row').length, lists: document.querySelectorAll('ol.ayat.mp-flow').length, marks: [...document.querySelectorAll<HTMLElement>('[data-nt-mark]')].map((m) => m.getBoundingClientRect().width) }));
+      if (pg !== 52) expect(w.lists, 'more than one surah list').toBeGreaterThan(1);
+      expect(w.marks.length).toBe(w.rows);
+      expect(w.marks.filter((x) => !(x > 0)), 'every mark drawn').toEqual([]);
+    }
     const r = await page.evaluate(() => [...document.querySelectorAll('.mp-flow p.ayah, .mp-flow .ayah-no')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(','); }));
     await ctx.close();
     return r;
