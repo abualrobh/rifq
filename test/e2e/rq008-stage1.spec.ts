@@ -372,6 +372,8 @@ for (const lang of LANGS) {
     const view = (await page.locator('[data-set-view]').count()) ? [t(lang, 'readingView')] : [];
     // Kit v45 (RQ-011 AC100, P-19): builds with the journey have Dates after Appearance.
     const dates = (await page.locator('[data-set-dates]').count()) ? [t(lang, 'dateCalendar')] : [];
+    // Kit v47 (RQ-013 AC39, P-12): and Prayer times after Dates.
+    if (await page.locator('[data-set-prayer]').count()) dates.push(t(lang, 'prayerSettingsPart'));
     expect(heads).toEqual([t(lang, 'appearance'), ...dates, t(lang, 'textSize'), ...view, t(lang, 'interfaceLanguage'), t(lang, 'audioReciter'), t(lang, 'deviceData')]);
     await expect(page.locator('[data-set-privacy-link]')).toHaveAttribute('href', P(lang, 'privacy/'));
     await expect(page.locator('[data-set-saved-link]')).toHaveAttribute('href', P(lang, 'saved/'));

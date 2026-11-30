@@ -103,8 +103,10 @@ for (const lang of LANGS) {
     await expect(d.locator('[data-act-ref]')).toHaveAttribute('dir', 'ltr');
     await expect(d.locator('[data-act-ref]')).toHaveText('2:255');
     const names = await d.locator('[data-act-list] button').evaluateAll((bs) => bs.map((b) => [...b.attributes].map((a) => a.name).find((x) => x.startsWith('data-act-'))));
-    expect(names).toEqual(['data-act-play-from', 'data-act-tafseer', 'data-act-play-ayah', 'data-act-bookmark', 'data-act-copy']);
-    await expect(d.locator('[data-act-list] button')).toHaveText([t(lang, 'playFromHere'), t(lang, 'tafseerTitle'), t(lang, 'audioPlayAyah', { a: 255 }), t(lang, 'addBookmark'), t(lang, 'copyRef', { s: 2, a: 255 })]);
+    // Kit v47 (RQ-012 AC1, P-1): builds with notes have Add a note after Bookmark.
+    const note = names.includes('data-act-note-btn');
+    expect(names).toEqual(['data-act-play-from', 'data-act-tafseer', 'data-act-play-ayah', 'data-act-bookmark', ...(note ? ['data-act-note-btn'] : []), 'data-act-copy']);
+    await expect(d.locator('[data-act-list] button')).toHaveText([t(lang, 'playFromHere'), t(lang, 'tafseerTitle'), t(lang, 'audioPlayAyah', { a: 255 }), t(lang, 'addBookmark'), ...(note ? [t(lang, 'noteAdd')] : []), t(lang, 'copyRef', { s: 2, a: 255 })]);
     await expect(d.locator('[data-act-note]')).toHaveText(t(lang, 'bookmarkDeviceOnly'));
     // Bookmark: added on the device, announced, the panel stays open; the reader marks the ayah.
     const bm = d.locator('[data-act-bookmark]');

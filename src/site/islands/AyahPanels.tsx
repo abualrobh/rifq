@@ -49,6 +49,17 @@ import { fill, refNode } from '../client/fill.ts';
 import { closeModal, openModal, trap } from '../client/modal.ts';
 import TafseerView, { type TafseerHost } from './TafseerView.tsx';
 import BidiText from './BidiText.tsx';
+// Kit v47 (RQ-012): notes, in builds with the journey only (JOURNEY_BUILT; stand-ins elsewhere).
+import { JOURNEY_BUILT } from '../client/flags.ts';
+import { NOTES_EVENT, readNotes } from '../client/notes.ts';
+import type { NoteDone } from './NoteSheet.tsx';
+type NoteSheetT = typeof import('./NoteSheet.tsx').default;
+// P-13: the sheet's code loads on the first open; the literal false of a build without the journey
+// drops this import (no chunk).
+declare const __RIFQ_JOURNEY__: boolean | undefined;
+const loadNoteSheet = typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__ ? () => import('./NoteSheet.tsx') : null;
+const noteState = () => { if (!JOURNEY_BUILT) return null; const r = readNotes(); return r.blocked ? { blocked: true, bad: false, keys: new Set<string>() } : r.kind === 'bad' ? { blocked: false, bad: true, keys: new Set<string>() } : { blocked: false, bad: false, keys: new Set(r.v.notes.map((n) => `${n.s}:${n.a}`)) }; };
+const noteIcon = (on: boolean) => <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />{on ? <path d="M9 11h7M9 14.5h7M9 18h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> : <path d="M12.5 10.5v7M9 14h7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}</svg>;
 
 type Props = {
   lang: Lang; s: number; count: number; names: Names; prevCount: number; last: number;
@@ -82,6 +93,11 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
   const [tfKey, setTfKey] = useState(0);
   const [tfText, setTfText] = useState('');
   const [tfMsg, setTfMsg] = useState('');
+  // Kit v47 (RQ-012 AC1, AC2, P-13): the note sheet's ayah, and its code once loaded.
+  const [noteA, setNoteA] = useState(0);
+  const [NoteComp, setNoteComp] = useState<NoteSheetT | null>(null);
+  const [noteMsg, setNoteMsg] = useState('');
+  const notes = useRef<ReturnType<typeof noteState>>(null);
   const actDlg = useRef<HTMLDialogElement>(null);
   const tfDlg = useRef<HTMLDialogElement>(null);
   const actA = useRef(0);
@@ -129,9 +145,22 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
   // readers. Added to the page here (outside the Quran text element), so the static HTML has none.
   function syncMarks() {
     const { saves } = load(st.current);
+    // Kit v47 (RQ-012 AC14, AC15, D-362 A, D-392 A): one read of rifq.notes per sync.
+    notes.current = noteState();
+    const nk = notes.current?.keys;
     for (const row of document.querySelectorAll<HTMLElement>(`ol.ayat[data-surah="${s}"] li.ayah-row`)) {
       const a = Number(row.dataset.a);
       const on = isBookmarked(saves, [s, a]);
+      // D-392 A, scroll view: the bookmark mark and the note mark share one row under the actions
+      // button (bookmark first, note at the end side), so the tools column stays 44 px wide.
+      const tools = row.querySelector<HTMLElement>('.ayah-tools');
+      let marks: HTMLElement | null = tools;
+      const noteOn = !!nk?.has(`${s}:${a}`);
+      if (JOURNEY_BUILT && !mushaf && tools) {
+        marks = tools.querySelector<HTMLElement>('.ayah-marks');
+        if (!marks && (on || noteOn)) { marks = document.createElement('span'); marks.className = 'ayah-marks'; tools.append(marks); }
+        if (!marks) marks = tools;
+      }
       row.classList.toggle('is-bm', on);
       let mk = row.querySelector<HTMLElement>('[data-bm-mark]');
       // Kit v43 (RQ-009 AC30, P-19): on a Mushaf page the mark is the icon only, and its words go to
@@ -151,10 +180,56 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
         txt.className = 'sr-only';
         txt.textContent = t(lang, 'bookmarkedMark');
         if (mushaf) mk.append(svg); else mk.append(svg, txt);
-        row.querySelector('.ayah-tools')?.append(mk);
+        if (marks && marks !== tools && marks.firstChild) marks.insertBefore(mk, marks.firstChild); else marks?.append(mk);
       } else if (!on && mk) mk.remove();
+      if (JOURNEY_BUILT) {
+        syncNoteMark(row, a, noteOn);
+        const m = tools?.querySelector('.ayah-marks');
+        if (m && !m.firstChild) m.remove();
+      }
     }
     setBmTick((x) => x + 1);
+  }
+
+  // RQ-012 AC14 (D-392 A): the note mark (an outline note icon, aria-hidden) and "Has a note" in the
+  // actions button's name. Page view: placed under the ayah sign in the line gap, no inline width.
+  function syncNoteMark(row: HTMLElement, a: number, on: boolean) {
+    const b = row.querySelector<HTMLElement>('button.ayah-act');
+    const base = t(lang, 'ayahActions', { a });
+    b?.setAttribute('aria-label', on ? `${base}${lang === 'ar' ? '\u060c ' : ', '}${t(lang, 'noteMarkSr')}` : base);
+    let mk = row.querySelector<HTMLElement>('[data-nt-mark]');
+    if (on && !mk) {
+      mk = document.createElement('span');
+      mk.className = mushaf ? 'nts-mark nts-mark-mp' : 'nts-mark';
+      mk.setAttribute('data-nt-mark', '');
+      mk.setAttribute('aria-hidden', 'true');
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('width', '16'); svg.setAttribute('height', '16'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('focusable', 'false');
+      for (const d of ['M6 3h9l4 4v14H6z', 'M9 11h7M9 14.5h7M9 18h5']) {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '2'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('stroke-linecap', 'round');
+        svg.append(p);
+      }
+      mk.append(svg);
+      const tools = row.querySelector<HTMLElement>('.ayah-tools');
+      (mushaf ? tools : tools?.querySelector('.ayah-marks') ?? tools)?.append(mk);
+    } else if (!on && mk) mk.remove();
+  }
+
+  // ----- the note sheet (RQ-012 AC2 to AC13) -----
+  function openNote(a: number) {
+    closeAct(false);
+    setNoteMsg('');
+    if (NoteComp) { setNoteA(a); return; }
+    if (!loadNoteSheet) return;
+    void loadNoteSheet().then((m) => { setNoteComp(() => m.default); setNoteA(a); }, () => focusAct(a));
+  }
+  function noteDone(a: number, r: NoteDone) {
+    setNoteA(0);
+    syncMarks();
+    if (r !== 'closed') { const k = r === 'saved' ? 'noteSaved' : 'noteDeleted'; requestAnimationFrame(() => setNoteMsg(t(lang, k))); }
+    // After the sheet's dialog has closed (closing a dialog puts focus back where it was before).
+    requestAnimationFrame(() => focusAct(a));
   }
 
   // ----- the actions panel -----
@@ -316,6 +391,7 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
     document.addEventListener('keydown', onAnyKey, { capture: true });
     const onStorage = () => syncMarks();
     window.addEventListener('storage', onStorage);
+    if (JOURNEY_BUILT) document.addEventListener(NOTES_EVENT, onStorage);
     const onPop = () => {
       const m = tfRe.exec(location.hash);
       // A link to another ayah's panel on this page (a hash change) shows that ayah.
@@ -334,6 +410,7 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
       document.removeEventListener('keydown', onAnyKey, { capture: true });
       clearTimeout(pend);
       window.removeEventListener('storage', onStorage);
+      if (JOURNEY_BUILT) document.removeEventListener(NOTES_EVENT, onStorage);
       window.removeEventListener('popstate', onPop);
       window.removeEventListener('hashchange', onPop);
       delete document.documentElement.dataset.panel;
@@ -344,8 +421,8 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
   // AC35, P-7: the D-062 rule waits while a panel is open.
   useEffect(() => {
     const root = document.documentElement;
-    if (act || tfA) root.dataset.panel = '1'; else delete root.dataset.panel;
-  }, [act, tfA]);
+    if (act || tfA || noteA) root.dataset.panel = '1'; else delete root.dataset.panel;
+  }, [act, tfA, noteA]);
 
   const playingAyah = (a: number) => snap.s === s && snap.mode !== 'idle' && snap.current === a && snap.playing;
   const msgNode = (m: Msg, a: number): ReactNode => (m ? (m.ref ? fill(lang, m.key, { ref: refNode(s, a) }) : t(lang, m.key)) : null);
@@ -381,6 +458,9 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
           <button type="button" className="act-btn" data-act-bookmark aria-pressed={on} onClick={() => toggleBookmark(a)}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4z" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
             <span>{t(lang, on ? 'removeBookmarkShort' : 'addBookmark')}</span></button>
+          {JOURNEY_BUILT && notes.current && !notes.current.bad && (() => { const has = notes.current!.keys.has(`${s}:${a}`); return (
+            <button type="button" className="act-btn" data-act-note-btn={has ? 'edit' : 'add'} onClick={() => openNote(a)}>
+              {noteIcon(has)}<span>{t(lang, has ? 'noteEdit' : 'noteAdd')}</span></button>); })()}
           <button type="button" className="act-btn" data-act-copy onClick={() => copy(a)}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
             <span>{fill(lang, 'copyRef', { ref: refNode(s, a) })}</span></button>
@@ -436,6 +516,8 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
       {tafseer && <dialog ref={tfDlg} className="sheet sheet-tall" aria-modal="true" aria-labelledby={tfA ? 'tfp-title' : undefined} data-tf-panel
         onCancel={(e) => { e.preventDefault(); closeTf(); }} onClose={() => { if (tfOpen.current) closeTf(); }}
         onClick={(e) => { if (e.target === e.currentTarget) closeTf(); }} onKeyDown={trap}>{tfBody}</dialog>}
+      {JOURNEY_BUILT && NoteComp && noteA > 0 && <NoteComp key={noteA} lang={lang} s={s} a={noteA} name={name} ayahText={textOf(noteA)} onDone={(r) => noteDone(noteA, r)} />}
+      {JOURNEY_BUILT && <p className="sr-only" role="status" aria-live="polite" data-nt-status>{noteMsg}</p>}
     </>
   );
 }

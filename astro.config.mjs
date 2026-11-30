@@ -12,13 +12,17 @@ import tailwindcss from '@tailwindcss/vite';
 // side effects did not drop them with this Vite and Rolldown.) The server-side render keeps the real
 // modules (it renders no journey part there). Development builds (RIFQ_JOURNEY=on) are unchanged.
 // scripts/build.ts checks a build without the journey for journey code in its JavaScript and pages.
-const JOURNEY_ONLY = /[\\/]src[\\/](site[\\/]islands[\\/](Journey|JourneyParts|HomeJourney|SettingsJourney)\.tsx|site[\\/]client[\\/]journey\.ts|core[\\/]journey(-dates)?\.ts)$/;
+// Kit v47: the same for the RQ-012 notes and RQ-013 prayer times modules, which are built with the
+// journey (development builds only; a release waits for the D-099 privacy wording, RQ-012 AC52,
+// RQ-013 AC59). adhan is imported only by core/prayer.ts, so it is left out with it.
+const JOURNEY_ONLY = /[\\/]src[\\/](site[\\/]islands[\\/](Journey|JourneyParts|HomeJourney|SettingsJourney|NoteSheet|SavedNotes|NotesData|PrayerCard|Daily|PrayerSettings|PrayerPart|HomeDate)\.tsx|site[\\/]client[\\/](journey|notes|prayer|cities)\.ts|core[\\/](journey(-dates)?|notes|prayer)\.ts)$/;
+const FEATURE_SOURCE = /journey|note|prayer|cit(y|ies)|daily|homedate/i;
 const STUB = '\0rifq-journey-off:';
 const journeyOff = {
   name: 'rifq-journey-off',
   enforce: 'pre',
   async resolveId(source, importer, options) {
-    if (process.env.RIFQ_JOURNEY === 'on' || this.environment?.name !== 'client' || !/journey/i.test(source)) return null;
+    if (process.env.RIFQ_JOURNEY === 'on' || this.environment?.name !== 'client' || !FEATURE_SOURCE.test(source)) return null;
     const r = await this.resolve(source, importer, { ...options, skipSelf: true });
     if (!r || !JOURNEY_ONLY.test(r.id.split('?')[0])) return r;
     return STUB + r.id.split('?')[0];
@@ -31,6 +35,19 @@ const journeyOff = {
   },
 };
 
+// Kit v47 (D-397, QA v46 FIND-EA): in a build without the journey, the journey, notes and prayer
+// times rules of global.css (between the /* @feature:start */ and /* @feature:end */ markers) are
+// left out of the stylesheet; scripts/build.ts now also scans .css files for their class names.
+const FEATURE_CSS = /\/\* @feature:start[^*]*\*\/[\s\S]*?\/\* @feature:end \*\//g;
+const featureCssOff = {
+  name: 'rifq-feature-css-off',
+  enforce: 'pre',
+  transform(code, id) {
+    if (process.env.RIFQ_JOURNEY === 'on' || !/[\\/]styles[\\/]global\.css$/.test(id.split('?')[0])) return null;
+    return { code: code.replace(FEATURE_CSS, ''), map: null };
+  },
+};
+
 // Kit v46 (D-353): the journey pages (/journey/, /en/journey/) only in builds with the journey.
 const journeyRoutes = {
   name: 'rifq-journey-routes',
@@ -39,6 +56,11 @@ const journeyRoutes = {
       if (process.env.RIFQ_JOURNEY !== 'on') return;
       injectRoute({ pattern: '/journey', entrypoint: './src/site/routes/journey-ar.astro' });
       injectRoute({ pattern: '/en/journey', entrypoint: './src/site/routes/journey-en.astro' });
+      // Kit v47 (RQ-013 P-1): the Daily page and the prayer settings page, with the journey only.
+      injectRoute({ pattern: '/daily', entrypoint: './src/site/routes/daily-ar.astro' });
+      injectRoute({ pattern: '/en/daily', entrypoint: './src/site/routes/daily-en.astro' });
+      injectRoute({ pattern: '/settings/prayer', entrypoint: './src/site/routes/prayer-ar.astro' });
+      injectRoute({ pattern: '/en/settings/prayer', entrypoint: './src/site/routes/prayer-en.astro' });
     },
   },
 };
@@ -55,7 +77,7 @@ export default defineConfig({
   // text), set by scripts/build.ts in development builds, for the browser's page lookups. null in a
   // release build: page mode is left out (AC50). Kit v45: __RIFQ_META__ is the surah list data
   // (D-342 A) and the page-number and journey flags (RQ-011), set by scripts/build.ts.
-  vite: { plugins: [tailwindcss(), journeyOff], define: { __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false' } },
+  vite: { plugins: [featureCssOff, tailwindcss(), journeyOff], define: { __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false' } },
   devToolbar: { enabled: false },
   prefetch: false,
 });

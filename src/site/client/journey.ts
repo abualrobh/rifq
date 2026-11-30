@@ -6,9 +6,12 @@ import {
   type FajrSource, type Journey, type Read,
 } from '../../core/journey.ts';
 import { journeyBuilt, journeyTables } from './meta.ts';
+import { prayerFajr } from './prayer.ts';
 
-// AC111: F3 (prayer times) is not in this build, so there is no Fajr source: midnight days (AC107).
-export const fajrSource: FajrSource | null = null;
+// AC111, RQ-013 AC51 (kit v47, D-331): the Fajr source is RQ-013's: the Fajr of the reader's place
+// for the device's local date, or null (not set up, unreadable, blocked, Fajr invalid, or the place's
+// clock differs from the phone's, AC52, P-15), which keeps midnight days (AC107).
+export const fajrSource: FajrSource | null = prayerFajr;
 export const today = (now = new Date()) => journeyToday(now, fajrSource);
 
 type St = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

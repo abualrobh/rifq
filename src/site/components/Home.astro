@@ -15,7 +15,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 ---
-<Layout lang={lang} title={t(lang, 'siteName')} alt={homePath(other)} wide tab="home">
+<Layout lang={lang} title={t(lang, 'siteName')} alt={homePath(other)} wide tab="home" homeDate>
   <div class="home">
     <h1 class="home-title">{t(lang, 'siteName')}</h1>
     <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} client:idle />

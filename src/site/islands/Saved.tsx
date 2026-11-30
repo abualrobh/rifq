@@ -8,6 +8,10 @@ import { onDeviceChange } from '../client/device-events.ts';
 import { JOURNEY_BUILT } from '../client/flags.ts';
 // Only whether rifq.journey exists is read (AC64: the journey is not touched).
 const journeyKept = () => { if (!JOURNEY_BUILT) return false; try { return localStorage.getItem('rifq.journey') !== null; } catch { return false; } };
+// Kit v47 (RQ-012 AC41): with notes on the device, the done message also says they did not change.
+import { notesExist } from '../client/notes.ts';
+import SavedNotes from './SavedNotes.tsx';
+const notesKept = () => JOURNEY_BUILT && notesExist();
 
 type Props = { lang: Lang; counts: number[]; names: [string, string][] };
 
@@ -47,7 +51,7 @@ export default function Saved({ lang, counts, names }: Props) {
   }
   function clear() {
     // RQ-011 AC114 (D-335, kit v45): when journey data exists, the done message also says it is kept.
-    setMsg(clearBookmarks(st) ? t(lang, 'cleared') + (journeyKept() ? ' ' + t(lang, 'clearedJourneyKept') : '') : t(lang, 'saveFailed'));
+    setMsg(clearBookmarks(st) ? t(lang, 'cleared') + (journeyKept() ? ' ' + t(lang, 'clearedJourneyKept') : '') + (notesKept() ? ' ' + t(lang, 'clearedNotesKept') : '') : t(lang, 'saveFailed'));
     setConfirm(false);
     refresh(st);
   }
@@ -113,6 +117,8 @@ export default function Saved({ lang, counts, names }: Props) {
             <button type="button" className="btn" data-clear-cancel onClick={() => setConfirm(false)}>{t(lang, 'cancel')}</button>
           </p>)}
       <p role="status" aria-live="polite" className="msg" data-saved-status>{msg}</p>
+      {/* Kit v47 (RQ-012 AC17, P-4): My notes after the bookmarks (journey builds only). */}
+      {JOURNEY_BUILT && <SavedNotes lang={lang} counts={counts} names={names} />}
     </section>
   );
 }
