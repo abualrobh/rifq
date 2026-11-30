@@ -45,6 +45,7 @@ import { pagesOf, pageStarts } from '../src/core/mushaf.ts';
 import { juzStarts, surahsOf } from '../src/core/source-adapter.ts';
 import { enKeys, foldName } from '../src/core/surah-match.ts';
 import { checkTables, makeTables } from '../src/core/journey.ts';
+import { t } from '../src/core/strings.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -62,7 +63,7 @@ export function journeyCodeIn(siteDir: string): { files: string[]; hits: string[
       const f = join(d, e.name);
       if (e.isDirectory()) { walk(f); continue; }
       const rel = relative(siteDir, f).split(sep).join('/');
-      if (/(^|\/)(Journey|JourneyParts|HomeJourney|SettingsJourney|journey|journey-dates|NoteSheet|SavedNotes|NotesData|PrayerCard|Daily|PrayerSettings|PrayerPart|HomeDate|notes|prayer|cities|adhan|Adhan)\.[^/]*(js|css)$/.test(rel)) files.push(rel);
+      if (/(^|\/)(Journey|JourneyParts|HomeJourney|SettingsJourney|journey|journey-dates|NoteSheet|SavedNotes|NotesData|PrayerCard|Daily|PrayerSettings|PrayerPart|PrayerView|HomeDate|notes|prayer|prayer-calc|prayer-fajr|cities|adhan|Adhan)\.[^/]*(js|css)$/.test(rel)) files.push(rel);
       const css = /\.css$/.test(e.name);
       if (!css && !/\.(js|mjs|html)$/.test(e.name)) continue;
       const text = readFileSync(f, 'utf8');
@@ -106,10 +107,40 @@ export function localWranglerConfig(name: string, limit: number, gateOn: boolean
   };
 }
 
+// Kit v48 (RQ-013 AC74, D-364 B, D-365 C, D-405 A, D-410 A): the city list, a private file made from
+// GeoNames (CC BY 4.0) outside this repository, compiled into the prayer settings page's city chunk
+// (client/cities.ts) in builds with prayer times. Every row is checked; a bad row fails the build.
+// Rows: [GeoNames ID, name, Arabic name or '', country code, region, latitude, longitude, IANA zone,
+// population]; in the chunk the population becomes a rank (bigger first) and coordinates keep 4
+// decimals (about 11 m), to keep the chunk small.
+export type CityRow = [number, string, string, string, string, number, number, string, number];
+export function checkCities(rows: unknown): { ok: CityRow[]; problems: string[] } {
+  const problems: string[] = [], ok: CityRow[] = [];
+  if (!Array.isArray(rows)) return { ok, problems: ['not a list'] };
+  const zones = new Map<string, boolean>();
+  const zoneOk = (z: string) => { if (!zones.has(z)) { try { new Intl.DateTimeFormat('en', { timeZone: z }); zones.set(z, true); } catch { zones.set(z, false); } } return zones.get(z)!; };
+  rows.forEach((r, i) => {
+    const bad = (why: string) => problems.length < 20 && problems.push(`row ${i}: ${why}`);
+    if (!Array.isArray(r) || r.length !== 9) return bad('shape');
+    const [id, n, na, cc, adm, lat, lon, tz, pop] = r;
+    if (!Number.isInteger(id) || typeof n !== 'string' || !n || typeof na !== 'string' || typeof adm !== 'string') return bad('fields');
+    if (typeof cc !== 'string' || !/^[A-Z]{2}$/.test(cc)) return bad('country code');
+    if (typeof lat !== 'number' || !(lat >= -90 && lat <= 90) || typeof lon !== 'number' || !(lon >= -180 && lon <= 180)) return bad('coordinates');
+    if (typeof tz !== 'string' || !zoneOk(tz)) return bad('time zone');
+    if (!Number.isInteger(pop) || pop < 0) return bad('population');
+    ok.push([id, n, na, cc, adm, lat, lon, tz, pop]);
+  });
+  return { ok, problems };
+}
+export function compactCities(rows: CityRow[]): CityRow[] {
+  const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
+  return [...rows].sort((a, b) => b[8] - a[8]).map((c, i, all) => [c[0], c[1], c[2], c[3], c[4], r4(c[5]), r4(c[6]), c[7], all.length - i]);
+}
+
 export type TafseerOpts = { on: boolean; fingerprints?: string; record?: string };
 export type AudioOpts = { on: boolean; record?: string };
 
-export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }) {
+export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null) {
   const t0 = performance.now();
   recordPath = resolve(recordPath); outDir = resolve(outDir);
   const log = (o: object) => console.log(JSON.stringify(o));
@@ -208,6 +239,18 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
     log({ step: 'journey-tables', ayat: tb.n, pages: 604, surahs: meta.c.length - 1, juz: new Set(Array.from(tb.juzOf)).size, problems });
   }
   log({ step: 'client-meta', bytes: Buffer.byteLength(process.env.RIFQ_META), pagesDev, journey: journeyOn });
+  // Kit v48: the city list (with prayer times only).
+  let citiesBad = false;
+  process.env.RIFQ_CITIES = 'null';
+  if (journeyOn && cities) {
+    const raw = readFileSync(resolve(cities));
+    const c = checkCities(JSON.parse(raw.toString('utf8')));
+    citiesBad = c.problems.length > 0;
+    const list = compactCities(c.ok);
+    process.env.RIFQ_CITIES = JSON.stringify(list);
+    const per = (cc: string) => list.filter((x) => x[3] === cc).length;
+    log({ step: 'cities', file: sha256(raw), rows: list.length, arabicNames: list.filter((x) => x[2]).length, problems: c.problems, bytes: Buffer.byteLength(process.env.RIFQ_CITIES), gulf: { SA: per('SA'), AE: per('AE'), KW: per('KW'), QA: per('QA'), BH: per('BH'), OM: per('OM') } });
+  } else log({ step: 'cities', rows: 0, note: journeyOn ? 'no --cities file: empty list' : 'no prayer times in this build' });
   process.env.ASTRO_TELEMETRY_DISABLED = '1';
   const { build: astroBuild } = await import('astro');
   // Astro puts its temporary prerender bundle inside outDir only when outDir "starts with" the
@@ -278,13 +321,21 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // D-157: no letters-only ayah (either form) in any static file the site serves.
   const lettersScan = tf.on ? checkLettersNotServed(src.list, join(outDir, 'site')) : null;
   if (lettersScan) log({ step: 'letters-not-served', files: lettersScan.files, probes: lettersScan.probes, hits: lettersScan.hits.length });
+  // Kit v48 (RQ-013 AC74): the GeoNames credit on both prayer settings pages, in builds with prayer times.
+  let creditBad = false;
+  if (journeyOn) {
+    const credit = (l: 'ar' | 'en', f: string) => existsSync(f) && readFileSync(f, 'utf8').includes(t(l, 'geonamesCredit'));
+    const okAr = credit('ar', join(outDir, 'site', 'settings', 'prayer', 'index.html')), okEn = credit('en', join(outDir, 'site', 'en', 'settings', 'prayer', 'index.html'));
+    creditBad = !okAr || !okEn;
+    log({ step: 'geonames-credit', ar: okAr, en: okEn });
+  }
   const journeyLeak = !journeyOn && (existsSync(join(outDir, 'site', 'journey')) || existsSync(join(outDir, 'site', 'en', 'journey')));
   // Kit v46 (D-353, RQ-011 AC6 "not in the build", QA v45 FIND-DP): no journey code in the JavaScript
   // or pages of a build without the journey: no file named after a journey module, and none of the
   // journey's storage key, string keys or markup markers in any .js or .html file.
   const journeyCode = journeyOn ? null : journeyCodeIn(join(outDir, 'site'));
   if (!journeyOn) log({ step: 'journey-release', journeyFolders: journeyLeak, journeyFiles: journeyCode!.files, journeyHits: journeyCode!.hits });
-  const bad0 = journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  const bad0 = citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the
@@ -387,7 +438,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const av = ai >= 0 ? process.argv[ai + 1] : (mode === 'release' ? 'off' : 'on');
   if (av !== 'on' && av !== 'off') throw new Error('--audio must be on or off');
   const au: AudioOpts = { on: av === 'on', record: ari >= 0 ? process.argv[ari + 1] : undefined };
-  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au).catch((e) => {
+  const ci = process.argv.indexOf('--cities');
+  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null).catch((e) => {
     console.error(JSON.stringify({ error: (e as Error).message }));
     if (!process.exitCode) process.exitCode = 1;
   });

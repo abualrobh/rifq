@@ -14,7 +14,7 @@ import { writeDateFields } from './Settings.tsx';
 import { announce as announceJourney } from '../client/journey.ts';
 import { announcePrayer, loadCities, removePrayer, writePrayer } from '../client/prayer.ts';
 import { Modal } from './JourneyParts.tsx';
-import { placeName, usePrayer } from './PrayerCard.tsx';
+import { placeName, usePrayer } from './PrayerView.tsx';
 // The Arabic comma and a space, joining parts of a name or label (punctuation only, not a string;
 // written as a code point because only strings.ts may hold Arabic-script characters).
 const LIST_SEP_AR = String.fromCodePoint(0x60c) + ' ';

@@ -119,3 +119,31 @@ test('M-1: .gitignore blocks build output, archives and secrets', () => {
   const g = readFileSync('.gitignore', 'utf8').split('\n').map((l) => l.trim());
   for (const p of ['*.bin', '*.zip', '*.gz', 'build/', '.dev.vars*', '.env*', '*.pem', '*.key']) assert.ok(g.includes(p), p);
 });
+
+// Kit v48 (D-406 A): the reviewed exception covers exactly the 6 approved keys, only for the 3 surah
+// names they hold, only in strings.ts; any other surah-name match still fails. The synthetic source's
+// surah 1 stands in for the exempt surahs here (its name is made up).
+test('D-406 A: surah-name exception: only the 6 keys, only the exempt surahs, only strings.ts', async () => {
+  const { SURAH_NAME_EXEMPTION, exemptLines } = await import('../../scripts/check-no-quran.ts');
+  assert.deepEqual([...SURAH_NAME_EXEMPTION.keys], ['prayerFajr', 'prayerAsr', 'nextTomorrow', 'asrLabel', 'highLatLine', 'clearPrayerBody']);
+  assert.deepEqual([...SURAH_NAME_EXEMPTION.surahs], [89, 103, 92]);
+  assert.equal(SURAH_NAME_EXEMPTION.file, 'src/core/strings.ts');
+  const { syn, src } = synthetic('check');
+  const n1 = src.list.find((a) => a.sora === 1)!.sora_name_ar, n2 = src.list.find((a) => a.sora === 2)!.sora_name_ar;
+  const ex = { ...SURAH_NAME_EXEMPTION, surahs: [1] };
+  const names = (d: string) => layer2(d, syn.recordPath, ex).filter((f) => /surah/.test(f.reason));
+  let d = tmp('d406-ok');
+  writeFileSync(join(d, 'src/core/strings.ts'), `const a = {\n  prayerFajr: 'x ${n1} y',\n  asrLabel: '${n1}',\n};\n`);
+  assert.deepEqual(names(d), [], 'exempt key, exempt surah');
+  d = tmp('d406-other-key');
+  writeFileSync(join(d, 'src/core/strings.ts'), `const a = {\n  prayerFajr: 'x ${n1} y',\n  somethingElse: 'x ${n1} y',\n};\n`);
+  assert.ok(names(d).length > 0, 'another key with the same name still fails');
+  d = tmp('d406-other-surah');
+  writeFileSync(join(d, 'src/core/strings.ts'), `const a = {\n  prayerFajr: 'x ${n2} y',\n};\n`);
+  assert.ok(names(d).length > 0, 'another surah name on an exempt line still fails');
+  d = tmp('d406-other-file');
+  writeFileSync(join(d, 'src/core/strings.ts'), 'export const s = 1;\n');
+  writeFileSync(join(d, 'src/core/other.ts'), `const a = {\n  prayerFajr: 'x ${n1} y',\n};\n`);
+  assert.ok(layer2(d, syn.recordPath, ex).length > 0, 'the key in another file is not exempt');
+  assert.deepEqual([...exemptLines('src/core/strings.ts', `x\n  prayerAsr: 'a',\n  prayerAsrX: 'b',\n`)], [1]);
+});

@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react';
 import { dailyPath, notesPath, prayerSettingsPath, t, type Lang } from '../../core/strings.ts';
 import { fillNodes, N } from './JourneyParts.tsx';
-import { methodName, nameLangOf, placeName, usePrayer } from './PrayerCard.tsx';
+import { methodName, nameLangOf, placeName, usePrayer } from './PrayerView.tsx';
 import { ClearPrayer } from './PrayerSettings.tsx';
 import NotesData, { useNotes } from './NotesData.tsx';
 

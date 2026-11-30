@@ -1,0 +1,148 @@
+// Kit v48 in the browser: the page-view note mark touches no ink, neither the ayah-number ornament's
+// drawn glyph nor any letter (D-411 A, replacing QA v47.1 FIND-ES / D-409 A); the note sheet's Save
+// stays above the on-screen keyboard (D-412 A); the city list (D-405 A, D-410 A) when the build has it.
+// The ink test takes screenshots in memory only (never written): everything but the Quran text is
+// hidden, then the dark pixels inside each mark's box are counted with the mark hidden. No Quran text
+// and no Arabic characters in this file.
+import type { Browser, Page } from '@playwright/test';
+import { test, expect, hydrated } from './helpers.ts';
+import { readPng, darkPixels } from './png.ts';
+import { t, type Lang } from '../../src/core/strings.ts';
+
+const home = (l: Lang) => (l === 'ar' ? '/' : '/en/');
+const TIPS = () => { try { localStorage.setItem('rifq.tips', '1p'); } catch { /* blocked */ } };
+const NOW = () => new Date().toISOString().slice(0, 16) + 'Z';
+const BIG = () => { const s = () => { const r = document.documentElement; if (r && r.style.fontSize !== '200%') r.style.fontSize = '200%'; }; s(); new MutationObserver(s).observe(document, { childList: true }); };
+
+async function notedPage(browser: Browser, lang: Lang, w: number, h: number, pg: number, opts: { size?: number; big?: boolean; scale?: number } = {}): Promise<Page> {
+  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: w, height: h }, deviceScaleFactor: opts.scale ?? 2, locale: lang });
+  await ctx.addInitScript(TIPS);
+  if (opts.size) await ctx.addInitScript((size) => { try { localStorage.setItem('rifq.settings', JSON.stringify({ size })); } catch { /* blocked */ } }, opts.size);
+  if (opts.big) await ctx.addInitScript(BIG);
+  const page = await ctx.newPage();
+  await page.goto(`${home(lang)}page/${pg}/`);
+  await hydrated(page);
+  // A note on every ayah of this page (references from the rows' data attributes only).
+  await page.evaluate((now) => { const n = [...document.querySelectorAll<HTMLElement>('.mp-flow li.ayah-row')].map((r) => [Number(r.dataset.s), Number(r.dataset.a), 'n', now]); localStorage.setItem('rifq.notes', JSON.stringify({ v: 1, n, x: null })); }, NOW());
+  await page.reload();
+  await hydrated(page);
+  await expect(page.locator('[data-nt-mark]').first()).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  return page;
+}
+
+const CASES = [
+  ['ar', 390, 844, {}], ['en', 390, 844, {}], ['ar', 320, 640, {}], ['ar', 390, 844, { size: 2.5 }],
+  ['ar', 390, 844, { big: true }], ['en', 1280, 900, {}],
+] as const;
+for (const [lang, w, h, o] of CASES) {
+  test(`V48-01 (D-411 A, FIND-ES, RQ-012 AC14, AC16): page view: no ink under any note mark (ornament glyph or letters), each mark under its ornament; ${lang} ${w}px${'size' in o ? ` size ${o.size}` : ''}${'big' in o ? ' 200%' : ''}`, async ({ browser }) => {
+    test.setTimeout(240_000);
+    for (const pg of [42, 50, 52, 300, 560]) {
+      const page = await notedPage(browser, lang, w, h, pg, o);
+      // Placement: centred within its ornament's width, below the ornament's middle, visible.
+      const geo = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-nt-mark]')].map((m) => {
+        const o = m.closest('li')!.querySelector('.ayah-no')!.getBoundingClientRect(), q = m.getBoundingClientRect();
+        return { w: q.width, under: q.left >= o.left - 1 && q.right <= o.right + 1, below: q.top >= (o.top + o.bottom) / 2 };
+      }));
+      expect(geo.length).toBeGreaterThan(0);
+      expect(geo.filter((g) => !(g.w >= 8 && g.under && g.below)), `page ${pg}: placement`).toEqual([]);
+      // Ink: only the Quran text visible, the mark hidden; its box must hold no dark pixel.
+      await page.evaluate(() => { document.body.style.visibility = 'hidden'; for (const e of document.querySelectorAll<HTMLElement>('p.ayah[data-r]')) e.style.visibility = 'visible'; });
+      const n = await page.locator('[data-nt-mark]').count();
+      const inked: string[] = [];
+      for (let i = 0; i < n; i++) {
+        const m = page.locator('[data-nt-mark]').nth(i);
+        await m.evaluate((e) => { e.scrollIntoView({ block: 'center' }); (e as HTMLElement).style.visibility = 'hidden'; });
+        const bb = (await m.boundingBox())!;
+        const d = darkPixels(readPng(await page.screenshot({ clip: { x: bb.x, y: bb.y, width: bb.width, height: bb.height } })));
+        if (d > 0) inked.push(`mark ${i}: ${d}`);
+      }
+      expect(inked, `page ${pg}: ink under a mark`).toEqual([]);
+      await page.context().close();
+    }
+  });
+}
+
+test('V48-02 (D-411 A, AC16): placing the marks moves no line of the page', async ({ browser }) => {
+  const rects = async (notes: boolean) => {
+    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(TIPS);
+    const page = await ctx.newPage();
+    await page.goto('/page/52/');
+    await hydrated(page);
+    if (notes) {
+      await page.evaluate((now) => { const n = [...document.querySelectorAll<HTMLElement>('.mp-flow li.ayah-row')].map((r) => [Number(r.dataset.s), Number(r.dataset.a), 'n', now]); localStorage.setItem('rifq.notes', JSON.stringify({ v: 1, n, x: null })); }, NOW());
+      await page.reload();
+      await hydrated(page);
+      await expect(page.locator('[data-nt-mark]').first()).toBeAttached();
+    }
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => [...document.querySelectorAll('.mp-flow p.ayah, .mp-flow .ayah-no')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(','); }));
+    await ctx.close();
+    return r;
+  };
+  expect(await rects(true)).toEqual(await rects(false));
+});
+
+test('V48-03 (D-412 A, RQ-012 AC5): with the keyboard open (a smaller visual viewport), the note sheet ends above it and Save is fully above it', async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx.addInitScript(TIPS);
+  // A stand-in for iPhone Safari's visual viewport with the keyboard and its toolbar open (the layout
+  // viewport keeps its height, the visual viewport is 380 px shorter).
+  await ctx.addInitScript(() => {
+    const t = new EventTarget() as EventTarget & Record<string, unknown>;
+    let kb = 0;
+    Object.defineProperties(t, { height: { get: () => innerHeight - kb }, width: { get: () => innerWidth }, offsetTop: { get: () => 0 }, offsetLeft: { get: () => 0 }, scale: { get: () => 1 }, pageTop: { get: () => scrollY }, pageLeft: { get: () => 0 } });
+    Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => t });
+    (window as unknown as { __kb: (h: number) => void }).__kb = (h) => { kb = h; t.dispatchEvent(new Event('resize')); };
+  });
+  const page = await ctx.newPage();
+  await page.goto('/18/');
+  await hydrated(page);
+  await page.locator('button.ayah-act[data-act="3"]:not([data-pending])').click();
+  await page.locator('dialog[data-ayah-panel] [data-act-note-btn]').click();
+  const sheet = page.locator('dialog[data-note-sheet]');
+  await expect(sheet).toHaveJSProperty('open', true);
+  await page.evaluate(() => (window as unknown as { __kb: (h: number) => void }).__kb(380));
+  const kbTop = 844 - 380;
+  await expect.poll(async () => (await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height).toBeLessThanOrEqual(kbTop + 1);
+  const save = (await sheet.locator('[data-nt-save]').boundingBox())!;
+  expect(save.y + save.height, 'Save above the keyboard').toBeLessThanOrEqual(kbTop);
+  expect(save.y, 'Save on the screen').toBeGreaterThanOrEqual(0);
+  // The text box is still reachable and the sheet is back to normal when the keyboard closes.
+  await expect(sheet.locator('[data-nt-text]')).toBeInViewport();
+  await page.evaluate(() => (window as unknown as { __kb: (h: number) => void }).__kb(0));
+  await expect(sheet).not.toHaveAttribute('data-nt-kb', '');
+  await ctx.close();
+});
+
+// The city list, when the build was made with one (--cities); builds made without it skip this.
+for (const lang of ['ar', 'en'] as Lang[]) {
+  test(`V48-04 (RQ-013 AC3 to AC6, AC9, AC74, D-405 A): city search finds the capital by its name in either script; choosing it stores the city with its zone; the credit shows; ${lang}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Riyadh', locale: lang });
+    await ctx.addInitScript(TIPS);
+    const page = await ctx.newPage();
+    await page.goto(`${home(lang)}settings/prayer/`);
+    await hydrated(page);
+    await page.locator('[data-pr-q]').fill('Riyadh');
+    await page.waitForTimeout(800);
+    test.skip(await page.locator('[data-pr-count]').textContent() === t(lang, 'cityNone'), 'this build has no city list');
+    const res = page.locator('[data-pr-result="108410"]');
+    await expect(res).toBeVisible();
+    expect((await page.locator('[data-pr-result]').count())).toBeLessThanOrEqual(20);
+    expect((await res.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // The Arabic name typed with the hamza-free folded letters still finds it (written as code points).
+    await page.locator('[data-pr-q]').fill(String.fromCodePoint(0x627, 0x644, 0x631, 0x64a, 0x627));
+    await expect(page.locator('[data-pr-result="108410"]')).toBeVisible();
+    await page.locator('[data-pr-result="108410"]').click();
+    await expect(page.locator('[data-pr-chosen="c"]')).toBeFocused();
+    const v = JSON.parse((await page.evaluate(() => localStorage.getItem('rifq.prayer')))!);
+    expect([v.p.k, v.p.id, v.p.cc, v.p.tz]).toEqual(['c', 108410, 'SA', 'Asia/Riyadh']);
+    await page.goto(`${home(lang)}daily/`);
+    await hydrated(page);
+    await expect(page.locator('[data-pr-credit]')).toHaveText(t(lang, 'geonamesCredit'));
+    await ctx.close();
+  });
+}

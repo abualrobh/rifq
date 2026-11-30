@@ -6,7 +6,8 @@
 import { prayerSettingsPath, t, type Lang } from '../../core/strings.ts';
 import { PRAYERS, timeText, ymdText } from '../../core/prayer.ts';
 import { DateShown, fillNodes } from './JourneyParts.tsx';
-import { dayAt, methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer } from './PrayerCard.tsx';
+import { dayAt } from './PrayerCard.tsx';
+import { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer } from './PrayerView.tsx';
 import { weekdayText } from '../../core/prayer.ts';
 
 const globe = <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;

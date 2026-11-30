@@ -6,12 +6,22 @@ import {
   type FajrSource, type Journey, type Read,
 } from '../../core/journey.ts';
 import { journeyBuilt, journeyTables } from './meta.ts';
-import { prayerFajr } from './prayer.ts';
 
 // AC111, RQ-013 AC51 (kit v47, D-331): the Fajr source is RQ-013's: the Fajr of the reader's place
 // for the device's local date, or null (not set up, unreadable, blocked, Fajr invalid, or the place's
 // clock differs from the phone's, AC52, P-15), which keeps midnight days (AC107).
-export const fajrSource: FajrSource | null = prayerFajr;
+// Kit v48 (QA FIND-EK): the source's code (with adhan) loads on the first call, and only on a device where
+// prayer times are set up; until it has loaded, the source gives null and midnight days apply (AC52:
+// "adhan not loaded"). Pages that never work out the journey's day never load it.
+let fajrFn: FajrSource | null = null;
+let fajrAsked = false;
+function askFajr() {
+  fajrAsked = true;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage.getItem('rifq.prayer') !== null) void import('./prayer-fajr.ts').then((m) => { fajrFn = m.prayerFajr; }, () => { fajrAsked = false; });
+  } catch { /* storage blocked: no place can be read */ }
+}
+export const fajrSource: FajrSource | null = (localDay) => { if (!fajrAsked) askFajr(); return fajrFn ? fajrFn(localDay) : null; };
 export const today = (now = new Date()) => journeyToday(now, fajrSource);
 
 type St = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

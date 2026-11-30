@@ -185,7 +185,26 @@ function streams(buf: Buffer, depth = 0): Buffer[] {
   return out;
 }
 
-export function layer2(root: string, recordPath: string): Finding[] {
+// D-406 A (Hamzeh, 2026-11-30, reviewed exception): exactly these 6 approved RQ-013 interface strings in
+// src/core/strings.ts use the everyday words for the prayers Fajr and Asr and for night, which are also
+// the names of surahs 89, 103 and 92. On the lines of these keys only, and for those 3 surah names only,
+// the surah-name checks do not report. Every other check still runs on those lines (whole ayat, 3-word
+// runs of Quran text, any other surah name), and every other key, file and surah is checked as before.
+export type NameExemption = { file: string; keys: readonly string[]; surahs: readonly number[] };
+export const SURAH_NAME_EXEMPTION: NameExemption = {
+  file: 'src/core/strings.ts',
+  keys: ['prayerFajr', 'prayerAsr', 'nextTomorrow', 'asrLabel', 'highLatLine', 'clearPrayerBody'],
+  surahs: [89, 103, 92],
+};
+export function exemptLines(rel: string, text: string, ex: NameExemption = SURAH_NAME_EXEMPTION): Set<number> {
+  const out = new Set<number>();
+  if (rel !== ex.file) return out;
+  const re = new RegExp(`^\\s*(${ex.keys.join('|')}):\\s*'[^'\\n]*',?\\s*$`);
+  text.split('\n').forEach((ln, i) => { if (re.test(ln)) out.add(i); });
+  return out;
+}
+
+export function layer2(root: string, recordPath: string, ex: NameExemption = SURAH_NAME_EXEMPTION): Finding[] {
   const src = loadSource(recordPath);
   const f: Finding[] = [];
   const files = listFiles(root).map((p) => ({ rel: relPath(root, p), buf: readFileSync(p) }));
@@ -221,10 +240,15 @@ export function layer2(root: string, recordPath: string): Finding[] {
   for (const x of texts) {
     const lower = x.text.toLowerCase();
     if (ARABIC.test(x.text)) {
-      for (const run of arabicRuns(x.text)) {
-        const w = ' ' + words(foldPlaceholder(run).trim()).join(' ') + ' ';
-        for (const [n, s] of foldedNameMap) if (n && w.includes(' ' + n + ' ')) f.push({ file: x.rel, line: 0, reason: `Arabic name of surah ${s} found` });
-      }
+      // D-406 A: line by line, so the exempt lines of the 6 keys can be told apart (a run never spans
+      // a line break, so the matches are the same as before for every other line).
+      const skip = exemptLines(x.rel, x.text, ex);
+      x.text.split('\n').forEach((ln, li) => {
+        for (const run of arabicRuns(ln)) {
+          const w = ' ' + words(foldPlaceholder(run).trim()).join(' ') + ' ';
+          for (const [n, s] of foldedNameMap) if (n && w.includes(' ' + n + ' ') && !(skip.has(li) && ex.surahs.includes(s))) f.push({ file: x.rel, line: 0, reason: `Arabic name of surah ${s} found` });
+        }
+      });
     }
     for (const [n, s] of enNames) {
       if (n.length < 3) continue;
@@ -243,13 +267,16 @@ export function layer2(root: string, recordPath: string): Finding[] {
     }
   }
   const foldedNames = new Set([...arNames.keys()].map(foldPlaceholder));
+  // D-406 A: the folded names of the 3 exempt surahs (as stored and with marks removed).
+  const exemptWords = new Set([...arNames.entries()].filter(([, s]) => ex.surahs.includes(s)).map(([n]) => foldPlaceholder(n)));
   for (const x of texts) {
     if (!ARABIC.test(x.text)) continue;
+    const skip = exemptLines(x.rel, x.text, ex);
     x.text.split('\n').forEach((ln, i) => {
       for (const run of arabicRuns(ln)) {
         const w = words(run.trim()).map(foldPlaceholder).filter(Boolean);
         for (let k = 0; k + 2 < w.length; k++) if (tri.has(`${w[k]} ${w[k + 1]} ${w[k + 2]}`)) f.push({ file: x.rel, line: i + 1, reason: '3-word run of Quran text found' });
-        for (const one of w) if (foldedNames.has(one)) f.push({ file: x.rel, line: i + 1, reason: 'word equal to a surah name found' });
+        for (const one of w) if (foldedNames.has(one) && !(skip.has(i) && exemptWords.has(one))) f.push({ file: x.rel, line: i + 1, reason: 'word equal to a surah name found' });
       }
     });
   }
