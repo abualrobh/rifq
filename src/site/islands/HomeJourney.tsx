@@ -37,7 +37,12 @@ export default function HomeJourney({ lang }: { lang: Lang }) {
 
   if (!tb) return null;
   const href = journeyPath(lang);
-  if (!state) return <section className="home-sec jn-home jn-reserve-home" aria-hidden="true"><h2>{' '}</h2><p className="jn-hcard"><a><span>{' '}</span><span>{' '}</span></a></p></section>;
+  // Kit v46 (D-356 A: with no Go to box above it, a jump here shows at the top of Home): before the
+  // island has read the device, the room for the card holds the same words as the card for the cases
+  // whose text is fixed (invite, unreadable, paused: html.rifq-jn-i, -u, -o from the early script),
+  // hidden, so the room is the card's height at any width and text size; the others keep a line of
+  // room each and the min-heights in global.css.
+  if (!state) return <section className="home-sec jn-home jn-reserve-home" aria-hidden="true"><h2>{t(lang, 'todayHeading')}</h2><p className="jn-hcard"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span className="jn-rs jn-rs-x">{'\u00a0'}</span><span className="jn-rs jn-rs-i">{t(lang, 'inviteLine')}</span><span className="jn-rs jn-rs-u">{t(lang, 'journeyUnreadable')}</span><span className="jn-rs jn-rs-o">{t(lang, 'journeyPaused')}</span></a></p></section>;
   if (state.blocked) return null; // AC56: the storageBlocked message above covers it
 
   let body: ReactNode;

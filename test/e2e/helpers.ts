@@ -202,9 +202,9 @@ export async function pageAyat(page: Page) {
 export const NET4G = { offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 93_750, connectionType: 'cellular4g' as const };
 
 // Kit v39 (RQ-008 stage 3, AC50, AC59): the reader has no search form any more; its header's Go to
-// button opens the Go to screen, which has the search input (#q). On home and the Search screen the
-// input is on the page. This opens the Go to screen from a reader page (a plain link, so it also works
-// without JavaScript).
+// button opens the Go to screen, which has the search input (#q). On the Search screen the input is
+// on the page (kit v46, D-356 A: no longer on home). This opens the Go to screen from a reader page
+// (a plain link, so it also works without JavaScript).
 // Kit v39: after a finished word search the island moves focus to its status line in the next
 // animation frame (RQ-002). A key pressed before that frame can land on the status line instead of
 // the input; this waits two frames so the next action starts after it.

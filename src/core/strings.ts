@@ -3,7 +3,7 @@
 // never hold Quran text or surah names. scripts/check-no-quran.ts enforces both.
 export type Lang = 'ar' | 'en';
 
-const ar = {
+const ar0 = {
   siteName: 'رِفْق',
   devBanner: 'بيانات غير موثقة، للتطوير فقط (D-045). لا يُعتمد على هذا النص.',
   skip: 'انتقل إلى النص',
@@ -351,6 +351,11 @@ const ar = {
   surahCurrent: 'السورة الحالية',
   closeSurahList: 'إغلاق قائمة السور',
   surahListPlaceholder: 'اسم السورة أو رقمها',
+};
+
+// Kit v46 (D-353, RQ-011 AC6, QA v45 FIND-DP): the My journey strings (kit v45, unchanged) in their
+// own objects, so a build without the journey (a release build) leaves them out of its JavaScript.
+const arJourney = {
   // Kit v45 (RQ-011): strings not in the RQ-011 table, drafted by the builder.
   setPlaceSave: 'حفظ',
   // RQ-011 v1.1 (D-343 A, kit v45): My journey. Texts exactly as the approved requirement's table
@@ -453,7 +458,7 @@ const ar = {
   khatmaCongrats3: 'بارك الله فيك',
 };
 
-const en: typeof ar = {
+const en0: typeof ar0 = {
   siteName: 'RIFQ',
   devBanner: 'Unverified data, development only (D-045). Do not rely on this text.',
   skip: 'Skip to the text',
@@ -753,6 +758,9 @@ const en: typeof ar = {
   surahCurrent: 'Current surah',
   closeSurahList: 'Close the surah list',
   surahListPlaceholder: 'Surah name or number',
+};
+
+const enJourney: typeof arJourney = {
   setPlaceSave: 'Save',
   // RQ-011 v1.1 (D-343 A, kit v45): My journey (see the Arabic object).
   journeyTitle: 'My journey with the Quran',
@@ -851,6 +859,13 @@ const en: typeof ar = {
   khatmaCongrats2: 'A blessed khatma',
   khatmaCongrats3: 'May Allah bless you',
 };
+
+// __RIFQ_JOURNEY__ is set by the Astro build (astro.config.mjs): false in a build without the journey.
+// Elsewhere (the Worker, Node scripts, unit tests) it is not defined and every string is kept.
+declare const __RIFQ_JOURNEY__: boolean | undefined;
+const JOURNEY_STRINGS = typeof __RIFQ_JOURNEY__ === 'undefined' || __RIFQ_JOURNEY__;
+const ar = { ...ar0, ...(JOURNEY_STRINGS ? arJourney : null) } as typeof ar0 & typeof arJourney;
+const en: typeof ar = { ...en0, ...(JOURNEY_STRINGS ? enJourney : null) } as typeof ar;
 
 export type Key = keyof typeof ar;
 export const STRINGS: Record<Lang, typeof ar> = { ar, en };

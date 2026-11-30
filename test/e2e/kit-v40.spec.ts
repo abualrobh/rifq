@@ -42,7 +42,7 @@ async function typeIn(page: Page, q: string) {
 for (const lang of LANGS) {
   test(`V40-01 (D-216 A, AC59): Go to has one box, no word-search heading or row, the how-to hint under the box, and a Search key, ${lang}`, async ({ page }) => {
     await page.setViewportSize(MOBILE);
-    for (const p of ['search/', '']) {
+    for (const p of ['search/']) { // kit v46 (D-356 A): Home ('') has no Go to box any more
       await page.goto(P(lang, p));
       await hydrated(page);
       const v = page.locator('main [data-goto]');
@@ -71,7 +71,7 @@ for (const lang of LANGS) {
     await expect(page.locator('li#a255')).toBeInViewport();
     expect(await page.evaluate(() => (window as unknown as { __doc?: number }).__doc)).toBe(1); // in place
     expect(searches(seen, from).length).toBe(0);
-    // A surah name, the juz keyword (from a chip) and the home box.
+    // A surah name, the juz keyword (from a chip) and a bare number.
     for (const [q, url] of [[nameOf(lang, 36), P(lang, '36/')], [`${t(lang, 'kindJuz')} 30`, `${P(lang, `${juz.find((j) => j.juz === 30)!.s}/`)}#a${juz.find((j) => j.juz === 30)!.a}`]] as const) {
       await page.goto(P(lang, 'search/'));
       await hydrated(page);
@@ -80,10 +80,11 @@ for (const lang of LANGS) {
       await page.locator('[data-goto-input]').press('Enter');
       await expect(page).toHaveURL(new RegExp(`${url.replace(/[/]/g, '\\/')}$`));
     }
-    await page.goto(P(lang, ''));
+    // Kit v46 (D-356 A): Home has no box; a bare number on the Search tab.
+    await page.goto(P(lang, 'search/'));
     await hydrated(page);
     await typeIn(page, '36');
-    await page.locator('[data-home-goto] [data-goto-input]').press('Enter');
+    await page.locator('main [data-goto-input]').press('Enter');
     await expect(page).toHaveURL(new RegExp(`${P(lang, '36/')}$`));
     expect(searches(seen, from).length).toBe(0);
   });

@@ -505,8 +505,9 @@ for (const lang of ['ar', 'en'] as const) {
       return [box(i, i + name.length), box(k, k + 2)];
     }, rtl ? surahs[1].ar : surahs[1].en);
     expect(order(cont[0] as DOMRect, cont[1] as DOMRect), 'continue reading').toBe(true);
-    // Search results: the name comes before the surah and ayah numbers.
-    await page.goto(lang === 'ar' ? '/' : '/en/');
+    // Search results: the name comes before the surah and ayah numbers (kit v46, D-356 A: on the
+    // Search tab; Home has no box).
+    await page.goto(lang === 'ar' ? '/search/' : '/en/search/');
     await hydrated(page);
     const q = src.list[0].aya_text.split(' ')[0];
     await page.fill('#q', q);

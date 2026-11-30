@@ -48,6 +48,26 @@ import { checkTables, makeTables } from '../src/core/journey.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
+// Kit v46 (D-353): journey markers that must not be in a build without the journey (scanned in every
+// .js and .html file of the site; file names checked for the journey modules).
+export const JOURNEY_MARKERS = ['rifq.journey', 'journeySwitch', 'journeyTitle', 'khatmaCongrats', 'setPlaceSave', 'data-jn-', 'rifq-jn-'];
+export function journeyCodeIn(siteDir: string): { files: string[]; hits: string[] } {
+  const files: string[] = [], hits: string[] = [];
+  const walk = (d: string) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const f = join(d, e.name);
+      if (e.isDirectory()) { walk(f); continue; }
+      const rel = relative(siteDir, f).split(sep).join('/');
+      if (/(^|\/)(Journey|JourneyParts|HomeJourney|SettingsJourney|journey|journey-dates)\.[^/]*js$/.test(rel)) files.push(rel);
+      if (!/\.(js|mjs|html)$/.test(e.name)) continue;
+      const text = readFileSync(f, 'utf8');
+      for (const m of JOURNEY_MARKERS) if (text.includes(m)) hits.push(`${rel}: ${m}`);
+    }
+  };
+  walk(siteDir);
+  return { files, hits: hits.slice(0, 50) };
+}
+
 function arg(name: string, def?: string): string {
   const i = process.argv.indexOf('--' + name);
   if (i >= 0 && process.argv[i + 1]) return process.argv[i + 1];
@@ -253,8 +273,12 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   const lettersScan = tf.on ? checkLettersNotServed(src.list, join(outDir, 'site')) : null;
   if (lettersScan) log({ step: 'letters-not-served', files: lettersScan.files, probes: lettersScan.probes, hits: lettersScan.hits.length });
   const journeyLeak = !journeyOn && (existsSync(join(outDir, 'site', 'journey')) || existsSync(join(outDir, 'site', 'en', 'journey')));
-  if (!journeyOn) log({ step: 'journey-release', journeyFolders: journeyLeak });
-  const bad0 = journeyBad || journeyLeak || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  // Kit v46 (D-353, RQ-011 AC6 "not in the build", QA v45 FIND-DP): no journey code in the JavaScript
+  // or pages of a build without the journey: no file named after a journey module, and none of the
+  // journey's storage key, string keys or markup markers in any .js or .html file.
+  const journeyCode = journeyOn ? null : journeyCodeIn(join(outDir, 'site'));
+  if (!journeyOn) log({ step: 'journey-release', journeyFolders: journeyLeak, journeyFiles: journeyCode!.files, journeyHits: journeyCode!.hits });
+  const bad0 = journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the

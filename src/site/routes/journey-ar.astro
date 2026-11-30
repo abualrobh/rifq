@@ -1,0 +1,7 @@
+---
+// RQ-011 (kit v45): /journey/ in builds with the journey only (AC6); none in a release build.
+// Kit v46 (D-353, QA v45 FIND-DP): not under pages/; astro.config.mjs adds this route only in builds
+// with the journey, so a build without it does not hold the page or its island at all.
+import JourneyPage from '../components/JourneyPage.astro';
+---
+<JourneyPage lang="ar" />

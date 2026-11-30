@@ -139,8 +139,9 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
     <div className="settings-screen" data-settings-screen>
       <section className="set-sec" aria-labelledby="set-appearance-h">
         <h2 id="set-appearance-h">{t(lang, 'appearance')}</h2>
-        {/* The track follows the html .dark class (set before paint by the layout's early script),
-            so it shows the right state before this island loads; aria-checked follows once loaded. */}
+        {/* Kit v46 (D-355): the track follows aria-checked once this island is ready; until then (the
+            switch is disabled) it follows the html .dark class, set before paint by the layout's early
+            script, so it shows the right state before this island loads (global.css, .switch). */}
         <button type="button" role="switch" className="switch" aria-checked={s.dark} data-night-switch
           disabled={!ready} onClick={() => change({ ...s, dark: !s.dark })}>
           <span className="switch-label">{t(lang, 'night')}</span>

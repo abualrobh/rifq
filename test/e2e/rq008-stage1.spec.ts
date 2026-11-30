@@ -196,8 +196,10 @@ for (const lang of LANGS) {
     await hydrated(page);
     await expect(page.locator('[data-continue]')).toBeVisible();
     await expect(page.locator('[data-recent]')).toBeVisible();
-    // AC9 order: title, go-to box, continue card, mySaved row, juz grid, recently read.
-    const order = await page.evaluate(() => ['h1.home-title', '[data-home-goto]', '[data-continue]', '[data-my-saved]', '[data-home-juz]', '[data-recent]']
+    // AC9 order: title, continue card, mySaved row, juz grid, recently read. Kit v46 (D-356 A, replaces
+    // D-089): no Go to box on Home.
+    await expect(page.locator('[data-home-goto], [data-goto], #q')).toHaveCount(0);
+    const order = await page.evaluate(() => ['h1.home-title', '[data-continue]', '[data-my-saved]', '[data-home-juz]', '[data-recent]']
       .map((s) => document.querySelector(s)!.getBoundingClientRect().top));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     // AC11: surah name in the interface language, ayah number and juz; opens the reader there.
@@ -271,7 +273,7 @@ test('R8-08 (AC13, AC76): storage blocked: home shows storageBlocked once and no
   await expect(page.locator('[data-storage-blocked]')).toHaveCount(1);
   await expect(page.locator('[data-storage-blocked]')).toHaveText(t('ar', 'storageBlocked'));
   await expect(page.locator('[data-continue], [data-bm-card], [data-recent]')).toHaveCount(0);
-  await expect(page.locator('#q')).toBeVisible();
+  await expect(page.locator('#q')).toHaveCount(0); // kit v46, D-356 A: Home has no Go to box
   await expect(bottomBar(page).locator('a[data-tab="read"]')).toHaveAttribute('href', '/surahs/');
   await page.goto('/settings/');
   await hydrated(page);

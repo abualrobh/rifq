@@ -23,6 +23,7 @@ import { ayahPath, ayatLabel, surahPath, t, type Lang } from '../../core/strings
 import { META } from './meta.ts';
 import { FOCUSABLE } from './modal.ts';
 import { navigate } from 'astro:transitions/client';
+import { popFirst } from './pop-first.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const lang = (): Lang => (document.documentElement.lang === 'en' ? 'en' : 'ar');
@@ -124,6 +125,13 @@ function build(btn: HTMLButtonElement): HTMLDialogElement {
     const f = [...dlg.querySelectorAll<El>(FOCUSABLE)].filter((x) => x.getClientRects().length > 0);
     if (!f.length) return;
     const i = f.indexOf(document.activeElement as El);
+    // Kit v46 (P-27, QA v45 FIND-DQ): from the current surah's row (where focus opens), one Shift+Tab
+    // reaches the filter (or the clear button or ayah offer after it, as in DOM order), not the row
+    // before it. Every other row keeps the plain order.
+    if (e.shiftKey && i > 0 && (document.activeElement as El).matches('a[aria-current]')) {
+      const before = f.slice(0, i).filter((x) => !list.contains(x));
+      if (before.length) { e.preventDefault(); before[before.length - 1].focus(); return; }
+    }
     if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
   });
@@ -215,21 +223,36 @@ function upgrade() {
   }
 }
 
-// D-345: Back with the list open closes it; the router never sees this step (capture listeners on the
-// window run before its own popstate listener), so the page is not changed or reloaded.
-function onPop(e: PopStateEvent) {
-  if (open) { e.stopImmediatePropagation(); shut(false, null, true); return; }
+// D-345: Back with the list open closes it, and the router never sees this step, so the page is not
+// fetched, swapped or reloaded and focus stays on the button (kit v46, D-352, QA v45 FIND-DO: the
+// hook runs from client/pop-first.ts, whose listener is added before the router's; a capture
+// listener added here ran after it). Kit v46 (QA v45 FIND-DS): an entry of the list that is no longer
+// open (after a reload with the list open, or Forward onto it) is left at once with Back, so the
+// reader's next Back leaves the page as expected.
+function onPop(e: PopStateEvent): boolean {
+  if (open) { shut(false, null, true); return true; }
   if (afterBack) {
-    e.stopImmediatePropagation();
     const go = afterBack.href;
     afterBack = null;
     if (go) void navigate(go);
+    return true;
   }
+  // Only when this entry is the page on screen; otherwise the router shows its page first, and the
+  // page-load check below then leaves the entry.
+  if ((e.state as Record<string, unknown> | null)?.[SL] && here() === shown) { leaveStale(); return true; }
+  return false;
+}
+const here = () => location.pathname + location.search;
+let shown = typeof location === 'undefined' ? '' : here();
+function leaveStale() {
+  afterBack = { href: null };
+  try { history.back(); } catch { afterBack = null; }
 }
 const w = (typeof window === 'undefined' ? {} : window) as unknown as { __rifqSwitch?: boolean };
 if (typeof document !== 'undefined' && !w.__rifqSwitch) {
   w.__rifqSwitch = true;
-  window.addEventListener('popstate', onPop, { capture: true });
-  document.addEventListener('astro:page-load', upgrade);
-  upgrade();
+  if (!popFirst(onPop)) window.addEventListener('popstate', (e) => { if (onPop(e)) e.stopImmediatePropagation(); }, { capture: true });
+  const loaded = () => { shown = here(); upgrade(); if (history.state?.[SL] && !open && !afterBack) leaveStale(); };
+  document.addEventListener('astro:page-load', loaded);
+  loaded();
 }

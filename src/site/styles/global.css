@@ -453,7 +453,6 @@ div.ap-more, .src-box { container-type: inline-size; }
 
 /* Home (AC9 to AC21). One column, 48rem at most. */
 .home { max-width: 48rem; margin-inline: auto; }
-.home-goto .search { margin-block: .5rem 1rem; }
 .home-sec { margin-block: 1.25rem; }
 .home-sec h2 { margin-block: 0 .25rem; }
 .home-sec-head { display: flex; justify-content: space-between; align-items: center; gap: .25rem 1rem; flex-wrap: wrap; }
@@ -472,6 +471,10 @@ div.ap-more, .src-box { container-type: inline-size; }
 .reserve-last, .reserve-bm { display: none; }
 :root.rifq-last .reserve-last { display: block; visibility: hidden; }
 :root.rifq-bm .reserve-bm { display: grid; visibility: hidden; }
+/* Kit v46 (D-356 A): .bm-cards below sets display: grid, which showed the bookmark room before the
+   island loaded even with no bookmarks (html without rifq-bm); seen as a jump at the top of Home. */
+.bm-cards.reserve-bm { display: none; }
+:root.rifq-bm .bm-cards.reserve-bm { display: grid; }
 :root.rifq-bm .reserve-empty { display: none; }
 /* mySaved row (AC14): up to 3 bookmark cards. */
 .bm-cards { list-style: none; padding: 0; margin: .5rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .6rem; }
@@ -501,17 +504,26 @@ div.ap-more, .src-box { container-type: inline-size; }
 .set-choices a[aria-current] { font-weight: 700; color: var(--fg); text-decoration: none; }
 .set-check { display: inline-block; inline-size: 1.25rem; text-align: center; }
 .set-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
-/* AC71: the light/dark switch. Its state follows the html .dark class (set before paint), shown
-   by the knob's position as well as its colour. Track border 3:1 (--control-border). */
+/* AC71: the switches (night mode, journey recording). The state is shown by the knob's position as
+   well as its colour. Track border 3:1 (--control-border).
+   Kit v46 (D-355, QA v45 V45-H1): every switch draws its state from its own aria-checked, in light
+   and dark mode. Until the Settings island is ready (its night switch is disabled then), the night
+   switch follows the html .dark class (set before paint by the layout's early script), so it shows
+   the right state before the island loads, without a flash. */
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 2.75rem; padding: .25rem 0; margin-block-end: .25rem; border: 0; background: none; color: var(--fg); font: inherit; font-weight: 500; text-align: start; cursor: pointer; }
 .switch:disabled { cursor: default; }
 .switch-track { position: relative; flex: none; width: 3.25rem; height: 1.75rem; box-sizing: border-box; border: 2px solid var(--control-border); border-radius: 1rem; background: var(--surface); }
 .switch-thumb { position: absolute; top: 50%; inset-inline-start: .15rem; width: 1.15rem; height: 1.15rem; margin-top: -.575rem; border-radius: 50%; background: var(--control-border); }
-:root.dark .switch-track { background: var(--primary); border-color: var(--primary); }
-:root.dark .switch-thumb { inset-inline-start: calc(100% - 1.3rem); background: var(--on-primary); }
+.switch[aria-checked="true"] .switch-track { background: var(--primary); border-color: var(--primary); }
+.switch[aria-checked="true"] .switch-thumb { inset-inline-start: calc(100% - 1.3rem); background: var(--on-primary); }
+:root:not(.dark) .switch[data-night-switch]:disabled .switch-track { background: var(--surface); border-color: var(--control-border); }
+:root:not(.dark) .switch[data-night-switch]:disabled .switch-thumb { inset-inline-start: .15rem; background: var(--control-border); }
+:root.dark .switch[data-night-switch]:disabled .switch-track { background: var(--primary); border-color: var(--primary); }
+:root.dark .switch[data-night-switch]:disabled .switch-thumb { inset-inline-start: calc(100% - 1.3rem); background: var(--on-primary); }
 @media (forced-colors: active) {
-  .switch-track { border-color: ButtonText; }
-  .switch-thumb { forced-color-adjust: none; background: ButtonText; }
+  /* !important: over the state rules above, whose selectors are longer; the knob's place still shows the state. */
+  .switch .switch-track { border-color: ButtonText !important; }
+  .switch .switch-thumb { forced-color-adjust: none; background: ButtonText !important; }
 }
 
 /* ---------- RQ-008 stage 2 (kit v38): the ayah actions panel and the Tafseer panel ----------
@@ -911,6 +923,11 @@ div.ap-more, .src-box { container-type: inline-size; }
 :root.rifq-jn-p .jn-reserve-home .jn-hcard a { min-height: 7.4rem; }
 :root.rifq-jn-n .jn-reserve-home .jn-hcard a { min-height: 6.2rem; }
 :root.rifq-jn-f .jn-reserve-home .jn-hcard a { min-height: 5.6rem; }
+/* Kit v46: the reserve's own words for the cards with fixed text (HomeJourney.tsx); one line of room
+   for the others, as before. */
+.jn-reserve-home .jn-rs { display: none; }
+.jn-reserve-home .jn-rs-x, :root.rifq-jn-i .jn-reserve-home .jn-rs-i, :root.rifq-jn-u .jn-reserve-home .jn-rs-u, :root.rifq-jn-o .jn-reserve-home .jn-rs-o { display: block; }
+:root:is(.rifq-jn-i, .rifq-jn-u, .rifq-jn-o) .jn-reserve-home .jn-rs-x { display: none; }
 @media (max-width: 51.99rem) { :root.rifq-one-row .jn-juz-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (forced-colors: active) { .jn-bar { border: 1px solid CanvasText; } .jn-fill { background: Highlight; } .jn-cell > span { border: 1px solid CanvasText; } .jn-cell.on > span { background: Highlight; color: HighlightText; } .jn-hcard a { border: 1px solid LinkText; } .jn-dlg { border: 2px solid CanvasText; } }
 /* Kit v45 (D-288 A): at large text on a phone, the reader header's icon buttons (Back, view switch, Go
