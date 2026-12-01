@@ -38,12 +38,17 @@ import { DatesPart, JourneyData } from './SettingsJourney.tsx';
 import { JOURNEY_BUILT } from '../client/flags.ts';
 import { NotesSettings, PrayerClearData, PrayerPart } from './PrayerPart.tsx';
 
-type Props = { lang: Lang; counts: number[]; names: [string, string][]; audio: boolean; tafseer?: boolean; dev: boolean; journey?: boolean };
+import DuasSettings from './DuasSettings.tsx';
+declare const __RIFQ_DUAS__: boolean | undefined;
+// Kit v51: duas parts only in builds with the duas (a define literal: other builds leave them out
+// entirely; the duas modules are empty stand-ins there, astro.config.mjs).
+const DUAS = typeof __RIFQ_DUAS__ !== 'undefined' && __RIFQ_DUAS__;
+type Props = { lang: Lang; counts: number[]; names: [string, string][]; audio: boolean; tafseer?: boolean; dev: boolean; journey?: boolean; duasPool?: number };
 
 // As the reader page player (AudioPlayer): a name with Latin letters is English, otherwise Arabic.
 const nameLang = (n: string) => (/[A-Za-z]/.test(n) ? 'en' : 'ar');
 
-export default function SettingsScreen({ lang, counts, names, audio, tafseer = false, dev, journey = false }: Props) {
+export default function SettingsScreen({ lang, counts, names, audio, tafseer = false, dev, journey = false, duasPool }: Props) {
   const [tipsMsg, setTipsMsg] = useState('');
   const [tipsOpen, setTipsOpen] = useState(false);
   // AC85; AC81 with storage blocked.
@@ -247,6 +252,8 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
         <p><a className="set-link" href={savedPath(lang)} data-set-saved-link>{t(lang, 'bookmarks')}</a></p>
         <p role="status" aria-live="polite" className="msg" data-set-data-status>{dataMsg}</p>
       </section>
+      {/* Kit v51 (RQ-014 AC42, AC57): the dua of the day switch, the saved count and Clear. */}
+      {DUAS && duasPool !== undefined && <DuasSettings lang={lang} pool={duasPool} />}
     </div>
   );
 }

@@ -6,6 +6,7 @@
 // address is a plain link to Cloudflare's privacy policy. Digits are Latin (D-065).
 import Layout from '../layouts/Layout.astro';
 import { t, privacyPath, CLOUDFLARE_PRIVACY_URL, privacyItems, type Key, type Lang } from '../../core/strings.ts';
+import { duas } from '../lib/duas';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -24,6 +25,9 @@ const parts = (s: string) => (lang === 'ar' ? s.split(/([A-Za-z]+(?:[ .][A-Za-z]
           ? <li data-pv-item="hosting"><strong>{t(lang, 'pvHostingL')}:</strong>{' '}{parts(t(lang, 'pvHostingBefore')).map((p, i) => (i % 2 ? <bdi lang="en" dir="ltr">{p}</bdi> : p))}<a href={CLOUDFLARE_PRIVACY_URL} rel="noopener noreferrer" data-pv-external>{t(lang, 'pvHostingLink')}</a>{t(lang, 'pvHostingAfter')}</li>
           : <li data-pv-item={l}><strong>{t(lang, l as Key)}:</strong>{' '}{parts(t(lang, x as Key)).map((p, i) => (i % 2 ? <bdi lang="en" dir="ltr">{p}</bdi> : p))}</li>
       ))}
+      {/* Kit v51 (RQ-014 AC61): the duas item, a PLACEHOLDER draft for D-099 (Hamzeh writes or approves
+          the wording), in builds with the duas only; never in a release before his approval. */}
+      {duas && <li data-pv-item="duas" data-pv-draft><strong>{t(lang, 'duasHubTitle')}:</strong>{' '}{parts(t(lang, 'pvDuas')).map((p, i) => (i % 2 ? <bdi lang="en" dir="ltr">{p}</bdi> : p))}</li>}
     </ul>
     <p class="pv-updated" data-pv-updated>{t(lang, 'pvUpdated')}</p>
   </article>

@@ -1,0 +1,32 @@
+---
+// RQ-014 v1.1 (kit v51): one chapter /duas/{c}/ (AC24 to AC28, AC18, D-452 A). Back to the hub, the
+// chapter title as h1 (or the recorded override, D-454 A), then its shown items in id order as cards.
+// In development builds with draft data: the draft note (AC33) and the count of items not shown,
+// waiting for review (AC18). English pages show the Arabic texts unchanged (D-299 A).
+import Layout from '../layouts/Layout.astro';
+import DuaItem from './DuaItem.astro';
+import DuasActions from '../islands/DuasActions.tsx';
+import { t, duasPath, duasChapterPath, type Lang } from '../../core/strings.ts';
+import { duas, itemById } from '../lib/duas';
+import { audioOn, dev } from '../lib/data';
+interface Props { lang: Lang; c: number }
+const { lang, c } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const ch = duas!.chapters.find((x) => x.id === c)!;
+const title = lang === 'ar' ? ch.titleAr : ch.titleEn;
+const items = ch.items.map((id) => itemById(id)!).filter((x) => x.shown !== 'hidden');
+---
+<Layout lang={lang} title={`${title} - ${t(lang, 'duasHubTitle')}`} alt={duasChapterPath(other, c)} tab="home" duasFooter>
+  <div class="du-page" data-du-chapter={c}>
+    {duas?.draft && <p class="banner du-dev-note" role="note" data-du-dev-note>{t(lang, 'duasDevNote')}</p>}
+    <div class="jn-head">
+      <a class="btn icon-btn rh-back" href={duasPath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-du-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+      <h1 class="home-title jn-title du-h1" tabindex="-1" lang={lang === 'ar' ? 'ar' : 'en'} data-du-title>{title}</h1>
+    </div>
+    {dev && ch.hidden > 0 && <p class="hint du-hidden" data-du-hidden={ch.hidden}>{t(lang, 'itemsHidden', { n: ch.hidden })}</p>}
+    <div class="du-items">
+      {items.map((x, i) => <DuaItem lang={lang} item={x} n={i + 1} total={items.length} audio={audioOn} />)}
+    </div>
+    <DuasActions lang={lang} client:idle />
+  </div>
+</Layout>

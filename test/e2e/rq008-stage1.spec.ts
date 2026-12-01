@@ -374,7 +374,9 @@ for (const lang of LANGS) {
     const dates = (await page.locator('[data-set-dates]').count()) ? [t(lang, 'dateCalendar')] : [];
     // Kit v47 (RQ-013 AC39, P-12): and Prayer times after Dates.
     if (await page.locator('[data-set-prayer]').count()) dates.push(t(lang, 'prayerSettingsPart'));
-    expect(heads).toEqual([t(lang, 'appearance'), ...dates, t(lang, 'textSize'), ...view, t(lang, 'interfaceLanguage'), t(lang, 'audioReciter'), t(lang, 'deviceData')]);
+    // Kit v51 (RQ-014 AC42, AC57): builds with the duas add their section after the device data.
+    const duas = (await page.locator('[data-du-settings]').count()) ? [t(lang, 'duasHubTitle')] : [];
+    expect(heads).toEqual([t(lang, 'appearance'), ...dates, t(lang, 'textSize'), ...view, t(lang, 'interfaceLanguage'), t(lang, 'audioReciter'), t(lang, 'deviceData'), ...duas]);
     // Kit v48.1 (D-414 A): one privacy link per page, the footer's (Settings' own link was a second one).
     await expect(page.locator('[data-set-privacy-link]')).toHaveCount(0);
     await expect(page.locator(`a[href="${P(lang, 'privacy/')}"]`)).toHaveCount(1);

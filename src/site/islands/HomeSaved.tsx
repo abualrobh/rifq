@@ -11,11 +11,16 @@ import { onDeviceChange } from '../client/device-events.ts';
 import HomeJourney from './HomeJourney.tsx';
 import { JOURNEY_BUILT } from '../client/flags.ts';
 
-type Props = { lang: Lang; counts: number[]; names: [string, string][]; juz: { juz: number; s: number; a: number }[]; juzOk: boolean; journey?: boolean };
+import DuasActions from './DuasActions.tsx';
+declare const __RIFQ_DUAS__: boolean | undefined;
+// Kit v51: duas parts only in builds with the duas (a define literal: other builds leave them out
+// entirely; the duas modules are empty stand-ins there, astro.config.mjs).
+const DUAS = typeof __RIFQ_DUAS__ !== 'undefined' && __RIFQ_DUAS__;
+type Props = { lang: Lang; counts: number[]; names: [string, string][]; juz: { juz: number; s: number; a: number }[]; juzOk: boolean; journey?: boolean; dod?: boolean };
 
 export const HOME_BOOKMARKS = 3;
 
-export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = false }: Props) {
+export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = false, dod = false }: Props) {
   const [ready, setReady] = useState(false);
   const [ok, setOk] = useState(true);
   const [saves, setSaves] = useState<Saves>({ v: 1, b: [], l: null });
@@ -77,6 +82,8 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
           </ul>
         )}
       </section>
+      {/* Kit v51 (RQ-014 AC51): the buttons of the dua of the day card (drawn by Home.astro). */}
+      {DUAS && dod && <DuasActions lang={lang} />}
     </div>
   );
 }

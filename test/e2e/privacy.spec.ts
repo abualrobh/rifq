@@ -25,10 +25,12 @@ for (const lang of LANGS) {
     await expect(page).toHaveTitle(t(lang, 'pvTitle'));
     await expect(page.locator('h1')).toHaveText(t(lang, 'pvTitle'));
     await expect(page.locator('.pv-lead')).toHaveText(t(lang, 'pvLead'));
-    const li = page.locator('.pv-list > li');
+    const li = page.locator('.pv-list > li:not([data-pv-draft])');
+    // Kit v51 (RQ-014 AC61): builds with the duas add a DRAFT duas item (data-pv-draft), a placeholder
+    // for Hamzeh's D-099 wording; the approved items are checked without it.
     await expect(li).toHaveCount(9);
     expect((await li.allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())).toEqual(items(lang));
-    expect(await page.locator('.pv-list > li > strong').allInnerTexts()).toEqual(labels(lang));
+    expect(await page.locator('.pv-list > li:not([data-pv-draft]) > strong').allInnerTexts()).toEqual(labels(lang));
     await expect(page.locator('[data-pv-updated]')).toHaveText(t(lang, 'pvUpdated'));
     // Kit v37 (RQ-008 D-181 C, AC77): the header language link was removed; the interface language
     // is switched in Settings. The page has no header language link and no current tab (AC2).
@@ -53,7 +55,7 @@ for (const lang of LANGS) {
     const page = await ctx.newPage();
     expect((await page.goto(privacyPath(lang)))!.status()).toBe(200);
     await expect(page.locator('h1')).toHaveText(t(lang, 'pvTitle'));
-    expect((await page.locator('.pv-list > li').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())).toEqual(items(lang));
+    expect((await page.locator('.pv-list > li:not([data-pv-draft])').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())).toEqual(items(lang));
     await expect(page.locator('[data-pv-external]')).toHaveAttribute('href', CLOUDFLARE_PRIVACY_URL);
     await expect(page.locator('.site-footer a[data-privacy-link]')).toHaveAttribute('href', privacyPath(lang));
     await ctx.close();

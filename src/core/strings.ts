@@ -573,6 +573,8 @@ const arPrayer = {
   prayerInviteLine: 'اختر مدينتك لتظهر المواقيت هنا. تُحسب على جهازك فقط.',
   // Kit v50 (D-428 A, B-09 approved): the invite card's line under its title (replaces prayerInviteLine there).
   prayerInviteChoose: 'اختر مدينتك لتظهر المواقيت هنا.',
+  // Kit v51.1 (D-462 A, B-09 approved under D-462): shown for 10 minutes after each of the five prayers begins, in place of the countdown.
+  prayerNow: 'الآن',
   mUmmAlQura: 'أم القرى',
   mMWL: 'رابطة العالم الإسلامي',
   mEgyptian: 'الهيئة المصرية العامة للمساحة',
@@ -626,6 +628,66 @@ const arPrayer = {
   prayerUnreadable: 'تعذّرت قراءة إعدادات مواقيت الصلاة على هذا الجهاز، ولم يتغير شيء. يمكنك مسحها والضبط من جديد.',
   geonamesCredit: 'أسماء المدن من GeoNames (CC BY 4.0)',
   retry: 'إعادة المحاولة',
+};
+
+// Kit v51 (RQ-014 v1.1, duas and adhkar): the RQ-014 strings table, ALL DRAFTS pending B-09 (and the
+// privacy item pending D-099). Interface text only: chapter titles, item texts, surah names and the
+// Quran source name come from data, never from this file. Built only with the duas (__RIFQ_DUAS__).
+const arDuas = {
+  duasHubTitle: 'الأدعية والأذكار',
+  duasQuranTitle: 'أدعية من القرآن',
+  duasChaptersHeading: 'الأبواب',
+  duasFilterLabel: 'ابحث في الأبواب',
+  duasFilterNone: 'لا يوجد باب بهذا الاسم.',
+  duasFilterCount: 'عدد الأبواب: {n}',
+  chapterItemsCount: 'العدد: {n}',
+  duasEnNote: 'تُعرض الأدعية والأذكار بالعربية كما في مصدرها.',
+  duaItemLabel: '{n} من {total}',
+  hisnNumber: 'حصن المسلم {n}',
+  hisnTextLabel: 'النص كما في المصدر',
+  duaTextLabel: 'نص الآية',
+  duaTextLabelMany: 'نص الآيات',
+  duaRef: '{surah} {a}',
+  duaRefRange: '{surah} {a}–{b}',
+  duaOpen: 'افتح {ref} في صفحة القراءة',
+  repeatCount: 'التكرار: {n}',
+  ayatInItem: 'الآيات في هذا النص:',
+  inChapter: 'من باب: {chapter}',
+  itemsHidden: 'عناصر لم تُعرض بانتظار المراجعة: {n}',
+  duaPlay: 'استمع إلى {ref}',
+  duaPause: 'إيقاف {ref} مؤقتًا',
+  duasFooterSource: 'الأدعية والأذكار من «حصن المسلم» كما نشرها موقع hisnmuslim.com، دون تغيير. نص الآيات من نص القرآن المعتمد في التطبيق.',
+  duasSourceItem: 'الأدعية والأذكار: «حصن المسلم» من ملفات موقع hisnmuslim.com، نُزّلت بتاريخ {date}، وتُعرض دون تغيير. الآيات تُعرض من نص القرآن المعتمد.',
+  duasSourcesLink: 'تفاصيل المصدر',
+  duasDevNote: 'بيانات تجريبية لم تُعتمد بعد · نسخة تطوير',
+  duaBookmarkOff: 'ضع علامة على {surah} {a}',
+  duaBookmarkOn: 'أزل العلامة عن {surah} {a}',
+  hisnSaveOff: 'احفظ {n}',
+  hisnSaveOn: 'أزل {n} من المحفوظات',
+  hisnSavedHeading: 'الأدعية والأذكار المحفوظة ({n})',
+  hisnSavedNone: 'لا توجد أدعية أو أذكار محفوظة على هذا الجهاز.',
+  hisnUnavailable: 'لم يعد هذا العنصر في البيانات الحالية.',
+  hisnLimit: 'بلغت الحد الأقصى وهو {max}. لم يتغير شيء.',
+  hisnSettingsCount: 'الأدعية والأذكار المحفوظة على هذا الجهاز: {n}',
+  hisnClear: 'مسح الأدعية والأذكار المحفوظة',
+  hisnClearTitle: 'مسح الأدعية والأذكار المحفوظة؟',
+  hisnClearBody: 'ستُحذف من هذا الجهاز. لن تتغير علاماتك ولا ملاحظاتك ولا رحلتك.',
+  hisnCleared: 'مُسحت الأدعية والأذكار المحفوظة.',
+  clearedDuasKept: 'لم تتغير الأدعية والأذكار المحفوظة.',
+  duaShare: 'مشاركة {ref}',
+  shareCopied: 'نُسخ النص.',
+  shareCopyTitle: 'انسخ النص',
+  shareCopyBtn: 'نسخ',
+  shareQuranRef: '{surah} {ref}',
+  shareQuranSource: 'نص القرآن: {quranSource}',
+  shareHisnRef: 'حصن المسلم {n}',
+  shareHisnSource: 'المصدر: hisnmuslim.com',
+  duaOfDayTitle: 'دعاء اليوم',
+  duaOfDayMore: 'كل الأدعية والأذكار',
+  settingDuaOfDay: 'إظهار دعاء اليوم في الرئيسية',
+  // Privacy page item (RQ-014 "Personal data"): a PLACEHOLDER draft for D-099, shown only in builds
+  // with the duas and marked as a draft there; Hamzeh writes or approves the final wording.
+  pvDuas: 'يحفظ التطبيق على هذا الجهاز فقط أرقام الأدعية والأذكار التي تحفظها، واختيارك لإظهار دعاء اليوم. عند المشاركة يُسلَّم النص إلى التطبيق الذي تختاره، ولا يُرسل التطبيق شيئًا عن ذلك.',
 };
 
 const en0: typeof ar0 = {
@@ -1136,6 +1198,7 @@ const enPrayer: typeof arPrayer = {
   prayerInviteTitle: 'Prayer times',
   prayerInviteLine: 'Choose your city to see the times here. They are calculated on your device only.',
   prayerInviteChoose: 'Choose your city to see the times here.', // Kit v50 (D-428 A)
+  prayerNow: 'Now', // Kit v51.1 (D-462 A)
   mUmmAlQura: 'Umm al-Qura',
   mMWL: 'Muslim World League',
   mEgyptian: 'Egyptian General Authority of Survey',
@@ -1191,14 +1254,72 @@ const enPrayer: typeof arPrayer = {
   retry: 'Try again',
 };
 
+const enDuas: typeof arDuas = {
+  duasHubTitle: 'Duas and adhkar',
+  duasQuranTitle: 'Duas from the Quran',
+  duasChaptersHeading: 'Chapters',
+  duasFilterLabel: 'Filter chapters',
+  duasFilterNone: 'No chapter matches.',
+  duasFilterCount: 'Chapters: {n}',
+  chapterItemsCount: 'Items: {n}',
+  duasEnNote: 'The duas and adhkar are shown in Arabic, as in their source.',
+  duaItemLabel: '{n} of {total}',
+  hisnNumber: 'Hisn al-Muslim {n}',
+  hisnTextLabel: 'Text as in the source',
+  duaTextLabel: 'Text of the ayah',
+  duaTextLabelMany: 'Text of the ayat',
+  duaRef: '{surah} {a}',
+  duaRefRange: '{surah} {a}–{b}',
+  duaOpen: 'Open {ref} in the reader',
+  repeatCount: 'Repeat: {n}',
+  ayatInItem: 'Ayat in this text:',
+  inChapter: 'From the chapter: {chapter}',
+  itemsHidden: 'Items not shown, waiting for review: {n}',
+  duaPlay: 'Listen to {ref}',
+  duaPause: 'Pause {ref}',
+  duasFooterSource: "Duas and adhkar from Hisn al-Muslim as published on hisnmuslim.com, unchanged. The text of the ayat is from the app's approved Quran text.",
+  duasSourceItem: 'Duas and adhkar: Hisn al-Muslim from the hisnmuslim.com files, downloaded on {date}, shown unchanged. Ayat are shown from the approved Quran text.',
+  duasSourcesLink: 'Source details',
+  duasDevNote: 'Draft data, not approved yet · development build',
+  duaBookmarkOff: 'Bookmark {surah} {a}',
+  duaBookmarkOn: 'Remove bookmark from {surah} {a}',
+  hisnSaveOff: 'Save {n}',
+  hisnSaveOn: 'Remove {n} from Saved',
+  hisnSavedHeading: 'Saved duas and adhkar ({n})',
+  hisnSavedNone: 'No duas or adhkar are saved on this device.',
+  hisnUnavailable: 'This item is no longer in the current data.',
+  hisnLimit: 'You reached the limit of {max}. Nothing changed.',
+  hisnSettingsCount: 'Duas and adhkar saved on this device: {n}',
+  hisnClear: 'Clear saved duas and adhkar',
+  hisnClearTitle: 'Clear saved duas and adhkar?',
+  hisnClearBody: 'They will be deleted from this device. Your bookmarks, notes and journey do not change.',
+  hisnCleared: 'Saved duas and adhkar were cleared.',
+  clearedDuasKept: 'Your saved duas and adhkar did not change.',
+  duaShare: 'Share {ref}',
+  shareCopied: 'Text copied.',
+  shareCopyTitle: 'Copy the text',
+  shareCopyBtn: 'Copy',
+  shareQuranRef: '{surah} {ref}',
+  shareQuranSource: 'Quran text: {quranSource}',
+  shareHisnRef: 'Hisn al-Muslim {n}',
+  shareHisnSource: 'Source: hisnmuslim.com',
+  duaOfDayTitle: 'Dua of the day',
+  duaOfDayMore: 'All duas and adhkar',
+  settingDuaOfDay: 'Show the dua of the day on Home',
+  pvDuas: 'the app keeps the numbers of the duas and adhkar you save, and your choice to show the dua of the day, on this device only; sharing hands the text to the app you choose; the app sends nothing about it.',
+};
+
 // __RIFQ_JOURNEY__ is set by the Astro build (astro.config.mjs): false in a build without the journey.
 // Elsewhere (the Worker, Node scripts, unit tests) it is not defined and every string is kept.
 declare const __RIFQ_JOURNEY__: boolean | undefined;
 const JOURNEY_STRINGS = typeof __RIFQ_JOURNEY__ === 'undefined' || __RIFQ_JOURNEY__;
 // Kit v47: the notes (RQ-012) and prayer times (RQ-013) strings follow the same flag (both are built
 // with the journey, in development builds only).
-const ar = { ...ar0, ...(JOURNEY_STRINGS ? { ...arJourney, ...arNotes, ...arPrayer } : null) } as typeof ar0 & typeof arJourney & typeof arNotes & typeof arPrayer;
-const en: typeof ar = { ...en0, ...(JOURNEY_STRINGS ? { ...enJourney, ...enNotes, ...enPrayer } : null) } as typeof ar;
+// Kit v51: the duas strings follow their own flag (__RIFQ_DUAS__, set with --duas).
+declare const __RIFQ_DUAS__: boolean | undefined;
+const DUAS_STRINGS = typeof __RIFQ_DUAS__ === 'undefined' || __RIFQ_DUAS__;
+const ar = { ...ar0, ...(JOURNEY_STRINGS ? { ...arJourney, ...arNotes, ...arPrayer } : null), ...(DUAS_STRINGS ? arDuas : null) } as typeof ar0 & typeof arJourney & typeof arNotes & typeof arPrayer & typeof arDuas;
+const en: typeof ar = { ...en0, ...(JOURNEY_STRINGS ? { ...enJourney, ...enNotes, ...enPrayer } : null), ...(DUAS_STRINGS ? enDuas : null) } as typeof ar;
 
 export type Key = keyof typeof ar;
 export const STRINGS: Record<Lang, typeof ar> = { ar, en };
@@ -1260,3 +1381,7 @@ export function privacyItems(listening: boolean = PRIVACY_LISTENING_ON): (readon
 // Words that would signal an account or sign-in prompt. RIFQ has none; tests check that no page
 // shows any of them (RQ-001 AC1, RQ-003 AC5 and AC6).
 export const ACCOUNT_WORDS = /sign.?in|log.?in|register|sign.?up|create (an )?account|sync now|تسجيل الدخول|إنشاء حساب|اشترك|حسابك/i;
+// Kit v51 (RQ-014 P-1): the duas hub, the Quranic duas page and one page per chapter.
+export const duasPath = (lang: Lang) => `${homePath(lang)}duas/`;
+export const duasQuranPath = (lang: Lang) => `${homePath(lang)}duas/quran/`;
+export const duasChapterPath = (lang: Lang, c: number) => `${homePath(lang)}duas/${c}/`;

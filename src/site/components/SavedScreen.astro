@@ -7,6 +7,7 @@
 // with the journey only.
 import Layout from '../layouts/Layout.astro';
 import Saved from '../islands/Saved.tsx';
+import { duas } from '../lib/duas';
 import { counts, names } from '../lib/data';
 import { t, savedPath, type Lang } from '../../core/strings.ts';
 interface Props { lang: Lang }
@@ -15,6 +16,7 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
 ---
 <Layout lang={lang} title={`${t(lang, 'tabSaved')} - ${t(lang, 'siteName')}`} alt={savedPath(other)} tab="saved">
   <h1 class="home-title">{t(lang, 'tabSaved')}</h1>
-  <Saved lang={lang} counts={counts} names={names} client:idle />
+  {/* Kit v51 (RQ-014 AC41): with the duas, the saved duas and adhkar section (each id with its chapter and title). */}
+  <Saved lang={lang} counts={counts} names={names} {...(duas ? { duasItems: Object.fromEntries(duas.items.filter((x) => x.shown === 'text').map((x) => { const c = duas.chapters.find((y) => y.id === x.chapter)!; return [x.id, [c.id, lang === 'ar' ? c.titleAr : c.titleEn]]; })) } : {})} client:idle />
 
 </Layout>

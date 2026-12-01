@@ -2,7 +2,7 @@
 // that only the pages that work out times load adhan: Home's card, the Daily page and (loaded on
 // demand) the journey's Fajr source. Moved unchanged from core/prayer.ts.
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PolarCircleResolution, PrayerTimes } from 'adhan';
-import { deviceOffset, isRamadan, PRAYERS, umalquraAvailable, ymdOf, zoneOffset, type Calc, type DayTimes, type PrayerName, type PrayerSettings, type Ymd } from './prayer.ts';
+import { addDaysYmd, currentPrayer, deviceOffset, isRamadan, nextPrayer, NOW_MIN, otherZone, placeDate, PRAYERS, sameYmd, umalquraAvailable, ymdOf, zoneOffset, type Calc, type Next, type DayTimes, type PrayerName, type PrayerSettings, type Ymd } from './prayer.ts';
 
 // The adhan call with the Parameters of the Definitions: method, madhab, recommended high-latitude
 // rule, polar resolution Unresolved (D-371 A), adhan's default rounding, no per-prayer minutes
@@ -50,3 +50,25 @@ export function fajrFor(s: PrayerSettings | null, localDay: string, calc: Calc =
   return f;
 }
 
+
+// The day shown by Home's widget and the Daily page (moved from islands/PrayerCard.tsx dayAt, kit
+// v51.1, so it can be tested without a browser): the place's date (D-366 A), today's and tomorrow's
+// times, and the highlighted item. D-462 A: a prayer of the five that began less than NOW_MIN minutes
+// ago stays the highlighted item (next.now); when it is the place's previous day's (Isha just before
+// the place's midnight), the day shown stays that day until its minutes end, so the item, its time
+// and the Daily table agree. Then the next item is as before (nextPrayer: never Sunrise, P-4).
+export type PrayerDay = { today: DayTimes; tomorrow: DayTimes; next: Next; other: boolean };
+export function prayerDay(s: PrayerSettings, now: Date, adj: -1 | 0 | 1, opts: { calc?: Calc; hasHijri?: boolean } = {}): PrayerDay {
+  const d = placeDate(now, s.p.tz);
+  const other = otherZone(s.p.tz, now);
+  const back = placeDate(new Date(now.getTime() - NOW_MIN * 60000), s.p.tz);
+  if (!sameYmd(back, d)) {
+    const y = dayTimes(s, back, adj, opts);
+    const c = currentPrayer(y, now);
+    if (c) return { today: y, tomorrow: dayTimes(s, d, adj, opts), next: { ...c, tomorrow: false, now: true }, other };
+  }
+  const today = dayTimes(s, d, adj, opts);
+  const tomorrow = dayTimes(s, addDaysYmd(d, 1), adj, opts);
+  const c = currentPrayer(today, now);
+  return { today, tomorrow, next: c ? { ...c, tomorrow: false, now: true } : nextPrayer(today, tomorrow, now), other };
+}

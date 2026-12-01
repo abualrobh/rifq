@@ -12,10 +12,18 @@ const journeyKept = () => { if (!JOURNEY_BUILT) return false; try { return local
 import { notesExist } from '../client/notes.ts';
 import SavedNotes from './SavedNotes.tsx';
 const notesKept = () => JOURNEY_BUILT && notesExist();
+// Kit v51 (RQ-014 AC43, D-451 A): Clear all keeps rifq.duas and says so when items are saved there
+// (builds with the duas only: the define literal leaves this out of other builds).
+const duasKept = () => { try { const v = JSON.parse(localStorage.getItem('rifq.duas') ?? 'null'); return Array.isArray(v?.ids) && v.ids.length > 0; } catch { return false; } };
 
-type Props = { lang: Lang; counts: number[]; names: [string, string][] };
+import SavedDuas from './SavedDuas.tsx';
+declare const __RIFQ_DUAS__: boolean | undefined;
+// Kit v51: duas parts only in builds with the duas (a define literal: other builds leave them out
+// entirely; the duas modules are empty stand-ins there, astro.config.mjs).
+const DUAS = typeof __RIFQ_DUAS__ !== 'undefined' && __RIFQ_DUAS__;
+type Props = { lang: Lang; counts: number[]; names: [string, string][]; duasItems?: Record<number, [number, string]> };
 
-export default function Saved({ lang, counts, names }: Props) {
+export default function Saved({ lang, counts, names, duasItems }: Props) {
   const [ready, setReady] = useState(false);
   const [st, setSt] = useState<StorageLike | null>(null);
   const [ok, setOk] = useState(true);
@@ -51,7 +59,7 @@ export default function Saved({ lang, counts, names }: Props) {
   }
   function clear() {
     // RQ-011 AC114 (D-335, kit v45): when journey data exists, the done message also says it is kept.
-    setMsg(clearBookmarks(st) ? t(lang, 'cleared') + (journeyKept() ? ' ' + t(lang, 'clearedJourneyKept') : '') + (notesKept() ? ' ' + t(lang, 'clearedNotesKept') : '') : t(lang, 'saveFailed'));
+    setMsg(clearBookmarks(st) ? t(lang, 'cleared') + (journeyKept() ? ' ' + t(lang, 'clearedJourneyKept') : '') + (notesKept() ? ' ' + t(lang, 'clearedNotesKept') : '') + (DUAS && duasKept() ? ' ' + t(lang, 'clearedDuasKept') : '') : t(lang, 'saveFailed'));
     setConfirm(false);
     refresh(st);
   }
@@ -68,7 +76,7 @@ export default function Saved({ lang, counts, names }: Props) {
   const lastOk = last ? refExists(counts, last) : false;
   useEffect(() => { if (!last) setConfirmLast(false); }, [last]);
 
-  return (
+  return (<>
     <section className="saved" aria-labelledby="saved-h" data-saved>
       {ready && !ok && <p className="msg alert" data-storage-blocked>{t(lang, 'storageBlocked')}</p>}
       {ready && last && (lastOk
@@ -120,5 +128,7 @@ export default function Saved({ lang, counts, names }: Props) {
       {/* Kit v47 (RQ-012 AC17, P-4): My notes after the bookmarks (journey builds only). */}
       {JOURNEY_BUILT && <SavedNotes lang={lang} counts={counts} names={names} />}
     </section>
-  );
+    {/* Kit v51 (RQ-014 AC41): saved duas and adhkar. */}
+    {DUAS && duasItems && <SavedDuas lang={lang} items={duasItems} />}
+  </>);
 }

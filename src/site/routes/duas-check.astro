@@ -1,0 +1,88 @@
+---
+// RQ-014 v1.1 AC14 (kit v51): /dev/duas-check/, development builds only, behind the password gate,
+// for Hamzeh's review (D-435 A). One card per item in id order: id, chapter id and title, repeat,
+// anomaly flags, the program's class and candidate references, the item's source text, and for Q, P
+// and M RIFQ's ayat for each candidate beside it, with the matched words underlined on both sides; for
+// X both texts with the first differing word marked. A summary gives counts per class, anomaly counts
+// and the file fingerprints; one <details> per class shows one class at a time. The page records
+// nothing: decisions go on the review sheet. Texts are shown exactly as stored (underlines are markup
+// around whole words, the characters are unchanged). Developer text in English only (not in B-09).
+import Layout from '../layouts/Layout.astro';
+import { matchWords, refText } from '../../core/duas.ts';
+import { duas, chapterById, type ViewItem } from '../lib/duas';
+import { surahs } from '../lib/data';
+const v = duas!;
+const CLASSES = ['Q', 'P', 'M', 'X', 'N'] as const;
+// The item's text as tokens (words and the spaces between), each word token with its letters-only
+// word indexes, so runs given in letters-only word positions can be underlined around whole tokens.
+type Tok = { text: string; on: boolean; diff: boolean };
+function marked(text: string, on: Set<number>, diff: number | null): Tok[] {
+  const out: Tok[] = [];
+  let w = 0;
+  for (const part of text.split(/(\s+)/)) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) { out.push({ text: part, on: false, diff: false }); continue; }
+    const n = matchWords(part).length;
+    const idx = Array.from({ length: n }, (_, i) => w + i);
+    out.push({ text: part, on: idx.some((i) => on.has(i)), diff: diff !== null && idx.includes(diff) });
+    w += n;
+  }
+  return out;
+}
+// The Quran side of a run, always in RIFQ's Uthmani form (aya_text with its marks; kit v51.1, QA v51
+// FIND-FK: never the plain spelling, whose bare letters D-157 keeps out of served files). A run
+// matched in the plain spelling is underlined by word place only where the ayah has as many words in
+// both forms; otherwise its words are not underlined (said on the card).
+function quranSide(it: ViewItem, k: number) {
+  const r = it.runs[k];
+  const ayat: { ref: string; toks: Tok[]; aligned: boolean }[] = [];
+  let pos = 0; // words before this ayah, counted from the run's first ayah, in the matched form
+  for (let s = r.s1; s <= r.s2; s++) {
+    const su = surahs[s - 1];
+    if (!su) continue;
+    for (const a of su.items) {
+      if ((s === r.s1 && a.aya_no < r.a1) || (s === r.s2 && a.aya_no > r.a2)) continue;
+      const n = matchWords(r.form === 'uthmani' ? a.aya_text : a.aya_text_emlaey ?? '').length;
+      const aligned = r.form === 'uthmani' || matchWords(a.aya_text).length === n;
+      const on = new Set<number>();
+      if (aligned) for (let i = 0; i < n; i++) { const g = pos + i; if (g >= r.k1 && g < r.k1 + r.qlen) on.add(i); }
+      const d = aligned && it.diff && it.diff.s === s && it.diff.a === a.aya_no && it.diff.form === r.form ? it.diff.k ?? null : null;
+      ayat.push({ ref: `${s}:${a.aya_no}`, toks: marked(a.aya_text, on, d), aligned });
+      pos += n;
+    }
+  }
+  return { form: r.form, ayat };
+}
+const covered = (it: ViewItem) => { const on = new Set<number>(); for (const r of it.runs) for (let i = 0; i < r.len; i++) on.add(r.from + i); return on; };
+const byClass = Object.fromEntries(CLASSES.map((c) => [c, v.items.filter((x) => x.cls === c)]));
+---
+<Layout lang="en" title="DEVELOPMENT PAGE: duas-check - RIFQ" alt="/" inPlace={false}>
+  <p class="banner" role="note" data-dev-page>DEVELOPMENT PAGE. Private, for Hamzeh only. Not part of RIFQ, not reviewed, not for release.</p>
+  <h1 class="surah-title">RQ-014: duas and adhkar check (D-435 A review)</h1>
+  <p>Every item of the hisnmuslim.com files, in id order by class. The class and candidate references are the program's (3-word letters-only runs against RIFQ's approved Quran file, both spellings); <strong>every one is unconfirmed until you decide it on the review sheet</strong> (hisn-review-v1.csv). Underlined: words the program matched. Marked: the first differing word of an X item. Nothing is recorded here.</p>
+  <section data-du-summary>
+    <h2>Summary</h2>
+    <p data-du-counts>{v.draft ? 'Draft mapping (program classes, none confirmed).' : 'Reviewed mapping.'} Items {v.items.length}, chapters {v.chapters.length}. {CLASSES.map((c) => `${c} ${byClass[c].length}`).join(' · ')}. Shown on reader pages: {v.counts.shown} (Quranic {v.counts.quran}); not shown, waiting for review: {v.counts.hidden}. Dua of the day pool: {v.pool.length}.</p>
+    <p data-du-anomalies>Anomalies (listed, never changed): {Object.entries(v.anomalyCounts).map(([k, n]) => `${k} ${n}`).join(' · ')}. Equal to the recorded list: {v.anomaliesEqualRecord ? 'yes' : 'no'}.</p>
+    <p>Source: {v.source.name}, downloaded {v.source.date}. {Object.entries(v.source.files).map(([f, h]) => <><code>{f}</code> <code>{h}</code>; </>)}</p>
+    <p>Fingerprints (SHA-256): data <code>{v.fingerprints.data}</code>, mapping <code>{v.fingerprints.mapping}</code>, pool <code>{v.fingerprints.pool}</code>, title overrides <code>{v.fingerprints.titles}</code>.</p>
+  </section>
+  {CLASSES.map((c) => (
+    <details class="du-check-class" data-du-class={c} open={c === 'X'}>
+      <summary>Class {c} ({byClass[c].length})</summary>
+      {byClass[c].map((it) => { const ch = chapterById(it.chapter)!; const on = covered(it); return (
+        it.held === 'd157' ? <article class="du-check" id={`i${it.id}`} data-du-check={it.id} data-du-held><h3>Item {it.id} · chapter {it.chapter}</h3><p>Held (D-157): its source text holds a whole ayah in bare letters, so it is not shown here or on any page. Class {it.cls} · candidates: {it.refs.map(refText).join('; ') || 'none'}. A decision is needed.</p></article> :
+        <article class="du-check" id={`i${it.id}`} data-du-check={it.id}>
+          <h3>Item {it.id} · chapter {it.chapter}: <span lang="ar" dir="rtl">{ch.titleAr}</span> · <span lang="en">{ch.titleEn}</span></h3>
+          <p>Repeat {it.repeat} · class {it.cls} · shown: {it.shown}{it.shortRun ? ` · SHORT RUN: ${it.shortRun.words} of ${it.shortRun.ayahWords} words of its ayah (D-433 would show the whole ayah)` : ''}{(it.occurrences?.length ?? 0) > 1 ? ` · the same words occur ${it.occurrences!.length} times: ${it.occurrences!.map((o) => refText(o)).join('; ')}` : ''} · candidates: {it.refs.map(refText).join('; ') || 'none'}{it.flags.length ? ` · flags: ${it.flags.join(', ')}` : ''}{(v.titleFlags[it.chapter] ?? []).length && ch.items[0] === it.id ? ` · title flags: ${(v.titleFlags[it.chapter] ?? []).join(', ')}` : ''}</p>
+          {it.diff && <p data-du-diff>First difference at item word {it.diff.word}: item <code>{it.diff.item}</code>{it.diff.quran ? <> · Quran ({it.diff.form}, {it.diff.s}:{it.diff.a} word {it.diff.k}) <code>{it.diff.quran}</code></> : ' (in ornate parentheses, not matched)'}</p>}
+          <div class="du-check-cols">
+            <div><p class="du-check-h">Source text</p><p class="du-check-text" lang="ar" dir="rtl" data-du-src={it.id}>{marked(it.ar, on, it.diff?.word ?? null).map((x) => (x.diff ? <mark>{x.text}</mark> : x.on ? <u>{x.text}</u> : x.text))}</p></div>
+            {it.runs.length > 0 && <div>{it.runs.map((_, k) => { const q = quranSide(it, k); return (
+              <><p class="du-check-h">RIFQ's text (aya_text), run {k + 1}{q.form === 'emlaey' ? ', matched in the plain spelling' : ''}</p>
+              {q.ayat.map((a) => <p class="du-check-text" lang="ar" dir="rtl" data-du-ayah={a.ref}><span class="du-check-ref" dir="ltr">{a.ref}{a.aligned ? '' : ' (word counts differ between the two spellings: not underlined)'}</span> {a.toks.map((x) => (x.diff ? <mark>{x.text}</mark> : x.on ? <u>{x.text}</u> : x.text))}</p>)}</>); })}</div>}
+          </div>
+        </article>); })}
+    </details>
+  ))}
+</Layout>

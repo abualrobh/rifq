@@ -1,0 +1,51 @@
+---
+// RQ-014 v1.1 (kit v51): one item card (AC24 to AC28, AC34, AC46). Quranic items (confirmed Q or
+// P, D-433 A) show ayat a to b from RIFQ's approved file exactly as the reader renders them (the Quran
+// font, the ayah sign), with the link to the reader; every other shown item shows the source text
+// unchanged in the interface font (D-450 A), plain text with normal white-space (P-10). No reference,
+// grading or other line is added (D-300 A, AC26, AC72). The buttons (Play for Quranic items with audio
+// on, Save, Share) are hidden with their space kept until the duas island loads, so no dead control
+// shows without JavaScript. Share and Save read what they need from data attributes, filled here from
+// data, never from strings.ts (AC49).
+import { splitAyahNumber } from '../../core/ayah-number.ts';
+import { t, ayahPath, duasChapterPath, type Lang } from '../../core/strings.ts';
+import { ayatOf, surahName, surahCount, chapterById, type ViewItem } from '../lib/duas';
+import { record } from '../lib/data';
+interface Props { lang: Lang; item: ViewItem; n: number; total: number; audio: boolean; chapterLink?: boolean; home?: boolean }
+const { lang, item, n, total, audio, chapterLink = false, home = false } = Astro.props;
+const quran = item.shown === 'quran';
+const r = item.refs[0];
+const name = r ? surahName(lang, r.s) : '';
+const refText = r ? (r.a === r.b ? t(lang, 'duaRef', { surah: name, a: r.a }) : t(lang, 'duaRefRange', { surah: name, a: r.a, b: r.b })) : '';
+const ayat = quran && r ? ayatOf(r.s, r.a, r.b) : [];
+const ch = chapterById(item.chapter);
+const chTitle = ch ? (lang === 'ar' ? ch.titleAr : ch.titleEn) : '';
+const num = t(lang, 'hisnNumber', { n: item.id });
+// The share lines after the text (RQ-014 "Share"): the reference, then the source.
+const line2 = quran ? t(lang, 'shareQuranRef', { surah: name, ref: r ? (r.a === r.b ? String(r.a) : `${r.a}–${r.b}`) : '' }) : t(lang, 'shareHisnRef', { n: item.id });
+const line3 = quran ? t(lang, 'shareQuranSource', { quranSource: record.name }) : t(lang, 'shareHisnSource');
+const shareName = quran ? t(lang, 'duaShare', { ref: refText }) : t(lang, 'duaShare', { ref: num });
+const confirmedLinks = item.shown === 'text' && item.cls === 'M' && item.confirmed ? item.refs : [];
+---
+<article class={home ? 'du-item du-home-item' : 'du-item'} id={home ? undefined : `h${item.id}`} aria-label={t(lang, 'duaItemLabel', { n, total })} data-du-item={item.id} data-du-kind={quran ? 'quran' : 'text'}>
+  <p class="du-num"><bdi dir="ltr">{num}</bdi>{chapterLink && ch && <> · <a href={`${duasChapterPath(lang, item.chapter)}#h${item.id}`} data-du-chapter-link>{t(lang, 'inChapter', { chapter: chTitle })}</a></>}</p>
+  {quran
+    ? <>
+        <blockquote class="du-q" lang="ar" dir="rtl" translate="no" aria-label={t(lang, r && r.b > r.a ? 'duaTextLabelMany' : 'duaTextLabel')} data-du-q>
+          {ayat.map((a) => { const x = splitAyahNumber(a.aya_text); return x
+            ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
+            : <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>; })}
+        </blockquote>
+        {r && <p class="du-ref"><a href={ayahPath(lang, r.s, r.a)} aria-label={t(lang, 'duaOpen', { ref: refText })} data-du-ref>{refText}</a></p>}
+      </>
+    : <div class="du-body" role="group" aria-label={t(lang, 'hisnTextLabel')}><p class="du-text" lang="ar" dir="rtl" data-du-text={item.id}>{item.ar}</p></div>}
+  {confirmedLinks.length > 0 && <p class="du-ayat">{t(lang, 'ayatInItem')} {confirmedLinks.map((x, i) => <>{i ? ' · ' : ''}<a href={ayahPath(lang, x.s, x.a)}>{x.a === x.b ? t(lang, 'duaRef', { surah: surahName(lang, x.s), a: x.a }) : t(lang, 'duaRefRange', { surah: surahName(lang, x.s), a: x.a, b: x.b })}</a></>)}</p>}
+  {item.repeat > 1 && <p class="du-rep" data-du-repeat>{t(lang, 'repeatCount', { n: item.repeat })}</p>}
+  <div class="du-actions">
+    {quran && audio && r && <button type="button" class="btn icon-btn du-btn" data-du-play data-s={r.s} data-a={r.a} data-b={r.b} data-count={surahCount(r.s)} data-name-ar={surahName('ar', r.s)} data-name-en={surahName('en', r.s)} data-label-play={t(lang, 'duaPlay', { ref: refText })} data-label-pause={t(lang, 'duaPause', { ref: refText })} aria-label={t(lang, 'duaPlay', { ref: refText })} aria-pressed="false" data-pending tabindex="-1"><svg class="du-ic-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg><svg class="du-ic-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg></button>}
+    {quran && r
+      ? <button type="button" class="btn icon-btn du-btn" data-du-save="quran" data-s={r.s} data-a={r.a} data-label-off={t(lang, 'duaBookmarkOff', { surah: name, a: r.a })} data-label-on={t(lang, 'duaBookmarkOn', { surah: name, a: r.a })} aria-label={t(lang, 'duaBookmarkOff', { surah: name, a: r.a })} aria-pressed="false" data-pending tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.5h10v17l-5-3.6-5 3.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg></button>
+      : <button type="button" class="btn icon-btn du-btn" data-du-save="hisn" data-id={item.id} data-label-off={t(lang, 'hisnSaveOff', { n: num })} data-label-on={t(lang, 'hisnSaveOn', { n: num })} aria-label={t(lang, 'hisnSaveOff', { n: num })} aria-pressed="false" data-pending tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.5h10v17l-5-3.6-5 3.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg></button>}
+    <button type="button" class="btn icon-btn du-btn" data-du-share data-line2={line2} data-line3={line3} aria-label={shareName} data-pending tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5h14V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+  </div>
+</article>

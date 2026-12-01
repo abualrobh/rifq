@@ -16,8 +16,11 @@ test('V49-U01 (D-418 A): rifq-pw-list uses the same width rule (PW_LIST_REM) and
   const n = Number(/export const PW_LIST_REM = (\d+);/.exec(tabbar)![1]);
   assert.equal(n, 20);
   const early = /const early = String\.raw`(\(function\(\)\{[\s\S]*?\}\)\(\);)`;/.exec(layout)![1];
-  assert.match(early, new RegExp(`if\\(d\\.clientWidth<${n}\\*r\\|\\|T\\)d\\.classList\\.add\\('rifq-pw-list'\\)`));
-  assert.match(tabbar, /root\.classList\.toggle\('rifq-pw-list', root\.clientWidth < PW_LIST_REM \* rem \|\| tall\)/);
+  // Kit v51.1 (V50-H1): large text is the root font size (PW_LIST_FONT_PX), not the height-based T.
+  const px = Number(/export const PW_LIST_FONT_PX = (\d+);/.exec(tabbar)![1]);
+  assert.match(early, new RegExp(`if\\(d\\.clientWidth<${n}\\*r\\|\\|r>=${px}\\)d\\.classList\\.add\\('rifq-pw-list'\\)`));
+  assert.match(tabbar, /root\.classList\.toggle\('rifq-pw-list', root\.clientWidth < PW_LIST_REM \* rem \|\| rem >= PW_LIST_FONT_PX\)/);
+  assert.match(tabbar, /addEventListener\('pageshow', tallText\)/);
 });
 
 test('V49-U02 (D-426): no source box in the layout footer or on the Worker page; the footer keeps the privacy link', () => {

@@ -19,6 +19,7 @@
 // Steps: source gate, search index, Astro pages, security headers, byte comparison of every ayah,
 // client JavaScript scan, then a local Worker config. Output goes to --out, which must be outside
 // this repository unless the record is synthetic test data. Logs show counts and hashes only.
+import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -142,7 +143,7 @@ export function compactCities(rows: CityRow[]): CityRow[] {
 export type TafseerOpts = { on: boolean; fingerprints?: string; record?: string };
 export type AudioOpts = { on: boolean; record?: string };
 
-export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null) {
+export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null, duasOpts: DuasOpts | null = null) {
   const t0 = performance.now();
   recordPath = resolve(recordPath); outDir = resolve(outDir);
   const log = (o: object) => console.log(JSON.stringify(o));
@@ -253,6 +254,13 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
     const per = (cc: string) => list.filter((x) => x[3] === cc).length;
     log({ step: 'cities', file: sha256(raw), rows: list.length, arabicNames: list.filter((x) => x[2]).length, problems: c.problems, bytes: Buffer.byteLength(process.env.RIFQ_CITIES), gulf: { SA: per('SA'), AE: per('AE'), KW: per('KW'), QA: per('QA'), BH: per('BH'), OM: per('OM') } });
   } else log({ step: 'cities', rows: 0, note: journeyOn ? 'no --cities file: empty list' : 'no prayer times in this build' });
+  // Kit v51 (RQ-014): the duas and adhkar, only with --duas (the private hisnmuslim.com files,
+  // D-434), in a release only with Hamzeh's approval file (AC8, D-440 A). Without them, no duas page,
+  // card, data or code is built (AC7, AC79: the takedown path is a build without --duas).
+  const duas = duasOpts ? makeDuasView(duasOpts, src.list, mode, outDir, log) : null;
+  if (!duasOpts) log({ step: 'duas', left: 'out', reason: 'no --duas' });
+  process.env.RIFQ_DUAS = duas ? 'on' : 'off';
+  process.env.RIFQ_DUAS_VIEW = duas ? duas.path : '';
   process.env.ASTRO_TELEMETRY_DISABLED = '1';
   const { build: astroBuild } = await import('astro');
   // Astro puts its temporary prerender bundle inside outDir only when outDir "starts with" the
@@ -337,7 +345,11 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // journey's storage key, string keys or markup markers in any .js or .html file.
   const journeyCode = journeyOn ? null : journeyCodeIn(join(outDir, 'site'));
   if (!journeyOn) log({ step: 'journey-release', journeyFolders: journeyLeak, journeyFiles: journeyCode!.files, journeyHits: journeyCode!.hits });
-  const bad0 = citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  // Kit v51 (RQ-014 AC6, AC7, AC17): the duas pages equal their sources; a build without them has none.
+  const duasBad = duas ? !checkDuasBuilt(duas.view, src.list, src.slices, join(outDir, 'site'), log) : false;
+  const duasLeft = duas ? null : duasCodeIn(join(outDir, 'site'));
+  if (duasLeft) log({ step: 'duas-left-out', folders: duasLeft.folders, hits: duasLeft.hits });
+  const bad0 = duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the
@@ -441,7 +453,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (av !== 'on' && av !== 'off') throw new Error('--audio must be on or off');
   const au: AudioOpts = { on: av === 'on', record: ari >= 0 ? process.argv[ari + 1] : undefined };
   const ci = process.argv.indexOf('--cities');
-  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null).catch((e) => {
+  // Kit v51 (RQ-014 AC1): --duas <download folder> --duas-record <record> [--duas-mapping <file>]
+  // [--duas-titles <file>] [--duas-approval <file>].
+  const opt = (k: string) => { const j = process.argv.indexOf(k); return j >= 0 ? process.argv[j + 1] : undefined; };
+  const du: DuasOpts | null = opt('--duas') ? { src: opt('--duas') as string, record: opt('--duas-record') ?? '', mapping: opt('--duas-mapping'), titles: opt('--duas-titles'), approval: opt('--duas-approval') } : null;
+  if (du && !du.record) throw new Error('--duas needs --duas-record');
+  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null, du).catch((e) => {
     console.error(JSON.stringify({ error: (e as Error).message }));
     if (!process.exitCode) process.exitCode = 1;
   });

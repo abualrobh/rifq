@@ -38,6 +38,11 @@ export function dateFields(): { cal?: 'g' | 'h' | 'b'; hadj?: -1 | 1 } {
   if (v.hadj === -1 || v.hadj === 1) o.hadj = v.hadj;
   return o;
 }
+// Kit v51 (RQ-014 AC57, D-449 A): the dua of the day switch, one value `dod` in rifq.settings,
+// stored only when off (false); kept by every writer. Missing or unreadable means on.
+declare const __RIFQ_DUAS__: boolean | undefined;
+// Only in builds with the duas (a define literal: left out of other builds, RQ-014 AC7).
+export function dodField(): { dod?: false } { return typeof __RIFQ_DUAS__ !== 'undefined' && __RIFQ_DUAS__ && rawSettings().dod === false ? { dod: false } : {}; }
 // Returns false when the choice could not be stored (AC100: settingsNotRemembered).
 export function writeDateFields(cal: 'g' | 'h' | 'b', hadj: -1 | 0 | 1): boolean {
   try {
@@ -57,7 +62,7 @@ export function writeReciter(id: number): boolean {
     if (SIZES.includes(v.size as number)) keep.size = v.size;
     if (v.dark === true || v.dark === false) keep.dark = v.dark;
     if (v.view === 'pages') keep.view = 'pages'; // kit v43 (RQ-009 AC4): the reading view is kept
-    Object.assign(keep, dateFields()); // kit v45 (RQ-011 AC100, AC103): the date settings are kept
+    Object.assign(keep, dateFields(), dodField()); // kit v45 (RQ-011 AC100, AC103): the date settings are kept; kit v51 the dua of the day switch
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...keep, reciter: id }));
     return JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}').reciter === id;
   } catch { return false; }
@@ -74,7 +79,7 @@ export function apply(s: S): boolean {
   d.classList.toggle('dark', s.dark);
   if (anchor) window.scrollBy({ top: anchor.el.getBoundingClientRect().top - anchor.top, behavior: 'instant' as ScrollBehavior });
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, ...reciterField(), ...viewField(), ...dateFields() }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, ...reciterField(), ...viewField(), ...dateFields(), ...dodField() }));
     const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
     return v?.size === s.size && v?.dark === s.dark;
   } catch { return false; /* reading continues without saved settings */ }
