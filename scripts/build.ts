@@ -54,8 +54,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Kit v47: the same for the RQ-012 notes and RQ-013 prayer times (built with the journey only), and
 // (D-397, QA v46 FIND-EA) the .css files are scanned too, for the journey, notes and prayer classes.
 export const JOURNEY_MARKERS = ['rifq.journey', 'journeySwitch', 'journeyTitle', 'khatmaCongrats', 'setPlaceSave', 'data-jn-', 'rifq-jn-',
-  'rifq.notes', 'noteAdd', 'notesHeading', 'data-nt-', 'rifq-nt-', 'rifq.prayer', 'prayerFajr', 'nextPrayerLine', 'data-pr-', 'rifq-pr-', 'UmmAlQura'];
-export const FEATURE_CSS_MARKERS = ['.jn-', 'rifq-jn-', '.nts-', 'rifq-nt-', '.pry-', 'rifq-pr-'];
+  'rifq.notes', 'noteAdd', 'notesHeading', 'data-nt-', 'rifq-nt-', 'rifq.prayer', 'prayerFajr', 'nextPrayerLine', 'data-pr-', 'rifq-pr-', 'UmmAlQura',
+  // Kit v50 (QA v49 FIND-FD): the prayer widget's list class and the note sheet's page lock class.
+  'rifq-pw-', 'rifq-sheet-open'];
+export const FEATURE_CSS_MARKERS = ['.jn-', 'rifq-jn-', '.nts-', 'rifq-nt-', '.pry-', 'rifq-pr-', '.pw-', 'rifq-pw-', 'rifq-sheet-open'];
 export function journeyCodeIn(siteDir: string): { files: string[]; hits: string[] } {
   const files: string[] = [], hits: string[] = [];
   const walk = (d: string) => {
