@@ -50,9 +50,10 @@ export default function Daily({ lang }: { lang: Lang }) {
             {PRAYERS.map((k) => {
               const at = d.today.times[k];
               const isNext = k === next;
+              const isNow = isNext && !!d.next?.now; // D-462 A: the tag reads prayerNow for 10 minutes
               return (
                 <tr key={k} className={isNext ? 'pry-next' : undefined} data-pr-row={k} data-pr-next-row={isNext ? '1' : undefined}>
-                  <th scope="row">{prayerName(lang, k)}{isNext && <> <span className="pry-tag" data-pr-tag>{t(lang, 'nextMarker')}</span></>}</th>
+                  <th scope="row">{prayerName(lang, k)}{isNext && <> <span className="pry-tag" data-pr-tag data-pr-now={isNow ? k : undefined}>{t(lang, isNow ? 'prayerNow' : 'nextMarker')}</span></>}</th>
                   <td>{at ? <bdi dir="ltr" className="pry-t" data-pr-t>{timeText(lang, at, s.p.tz, s.f)}</bdi> : <span className="pry-na" data-pr-na>{t(lang, 'timeUnavailable')}</span>}
                     {k === 'isha' && d.today.ramadanIsha && at && <span className="pry-ram" data-pr-ramadan>{t(lang, 'ramadanIshaNote')}</span>}</td>
                 </tr>

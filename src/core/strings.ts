@@ -573,6 +573,8 @@ const arPrayer = {
   prayerInviteLine: 'اختر مدينتك لتظهر المواقيت هنا. تُحسب على جهازك فقط.',
   // Kit v50 (D-428 A, B-09 approved): the invite card's line under its title (replaces prayerInviteLine there).
   prayerInviteChoose: 'اختر مدينتك لتظهر المواقيت هنا.',
+  // Kit v51.1 (D-462 A, B-09 approved under D-462): shown for 10 minutes after each of the five prayers begins, in place of the countdown.
+  prayerNow: 'الآن',
   mUmmAlQura: 'أم القرى',
   mMWL: 'رابطة العالم الإسلامي',
   mEgyptian: 'الهيئة المصرية العامة للمساحة',
@@ -1196,6 +1198,7 @@ const enPrayer: typeof arPrayer = {
   prayerInviteTitle: 'Prayer times',
   prayerInviteLine: 'Choose your city to see the times here. They are calculated on your device only.',
   prayerInviteChoose: 'Choose your city to see the times here.', // Kit v50 (D-428 A)
+  prayerNow: 'Now', // Kit v51.1 (D-462 A)
   mUmmAlQura: 'Umm al-Qura',
   mMWL: 'Muslim World League',
   mEgyptian: 'Egyptian General Authority of Survey',

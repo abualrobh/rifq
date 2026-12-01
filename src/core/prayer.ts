@@ -107,7 +107,19 @@ export type DayTimes = { date: Ymd; times: Record<PrayerName, Date | null>; rama
 export type Calc = (lat: number, lon: number, date: Ymd, m: Method, hanafi: boolean, ishaPlus: number) => Record<PrayerName, Date>;
 // Next prayer (Definitions, P-4: never Sunrise).
 export const FIVE = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
-export type Next = { name: PrayerName; at: Date; tomorrow: boolean } | null;
+// D-462 A (kit v51.1): `now` is set for NOW_MIN minutes after one of the five begins (never
+// Sunrise): that prayer stays the highlighted item and shows prayerNow in place of the countdown.
+export type Next = { name: PrayerName; at: Date; tomorrow: boolean; now?: boolean } | null;
+export const NOW_MIN = 10;
+export function currentPrayer(day: DayTimes, now: Date): { name: PrayerName; at: Date } | null {
+  const ms = now.getTime();
+  for (let i = FIVE.length - 1; i >= 0; i--) {
+    const k = FIVE[i], t = day.times[k];
+    if (t && t.getTime() <= ms && ms < t.getTime() + NOW_MIN * 60000) return { name: k, at: t };
+  }
+  return null;
+}
+export const sameYmd = (a: Ymd, b: Ymd) => a.y === b.y && a.m === b.m && a.d === b.d;
 export function nextPrayer(today: DayTimes, tomorrow: DayTimes, now: Date): Next {
   for (const k of FIVE) { const t = today.times[k]; if (t && t.getTime() > now.getTime()) return { name: k, at: t, tomorrow: false }; }
   for (const k of FIVE) { const t = tomorrow.times[k]; if (t && t.getTime() > now.getTime()) return { name: k, at: t, tomorrow: true }; }

@@ -5,8 +5,8 @@
 // live region (AC33). Nothing is sent anywhere.
 import { type ReactNode } from 'react';
 import { dailyPath, prayerSettingsPath, STRINGS, t, type Key, type Lang } from '../../core/strings.ts';
-import { addDaysYmd, countdown, nextPrayer, otherZone, placeDate, PRAYERS, timeText, type DayTimes, type Next, type PrayerName, type PrayerSettings } from '../../core/prayer.ts';
-import { dayTimes } from '../../core/prayer-calc.ts';
+import { countdown, PRAYERS, timeText, type PrayerName, type PrayerSettings } from '../../core/prayer.ts';
+import { prayerDay, type PrayerDay } from '../../core/prayer-calc.ts';
 import { nameLangOf, placeName, prayerName, useMinute, type PrayerState } from './PrayerView.tsx';
 export { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer, type PrayerState } from './PrayerView.tsx';
 import { pluralOf } from '../../core/journey.ts';
@@ -16,14 +16,8 @@ import { fillNodes } from './JourneyParts.tsx';
 // written as a code point because only strings.ts may hold Arabic-script characters).
 const LIST_SEP_AR = String.fromCodePoint(0x60c) + ' ';
 
-export type Day = { today: DayTimes; tomorrow: DayTimes; next: Next; other: boolean };
-export function dayAt(s: PrayerSettings, now: Date): Day {
-  const adj = hijriAdj();
-  const d = placeDate(now, s.p.tz);
-  const today = dayTimes(s, d, adj);
-  const tomorrow = dayTimes(s, addDaysYmd(d, 1), adj);
-  return { today, tomorrow, next: nextPrayer(today, tomorrow, now), other: otherZone(s.p.tz, now) };
-}
+export type Day = PrayerDay;
+export const dayAt = (s: PrayerSettings, now: Date): Day => prayerDay(s, now, hijriAdj());
 const hours = (lang: Lang, n: number) => t(lang, `hoursN_${pluralOf(lang, n)}` as Key, { n });
 const minutes = (lang: Lang, n: number) => t(lang, `minutesN_${pluralOf(lang, n)}` as Key, { n });
 // countdownSr for screen readers (AC32). With 0 hours or 0 minutes only the other part is said,
@@ -86,7 +80,7 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
   // visible countdown is hidden from them (AC32); nothing is a live region (AC33). A grid of six
   // tiles (3 x 2, one row from 52rem), or a list on narrow screens and at large text (rifq-pw-list).
   const n = d.next;
-  const c = countdown(n.at, now);
+  const c = countdown(n.at, now); // not shown while n.now (D-462 A)
   const zone = d.other ? t(lang, 'tzOtherZone', { place }) : '';
   const sep = lang === 'ar' ? LIST_SEP_AR : ', ';
   return (
@@ -99,16 +93,21 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
       <ol className="pw-grid" aria-label={t(lang, 'prayerTimesTitle')} data-pr-grid>
         {PRAYERS.map((k) => {
           const isNext = k === n.name;
+          const isNowTile = isNext && !!n.now;
           const at = isNext && n.tomorrow ? n.at : d.today.times[k];
+          // D-462 A: the prayer that began less than 10 minutes ago reads "{prayer}, now" (its time is
+          // shown but not read, as the requirement words it); nothing is announced by itself (D-368).
           return (
-            <li key={k} className={isNext ? 'pw-t pw-next' : 'pw-t'} data-pr-tile={k} data-pr-next={isNext ? k : undefined}>
+            <li key={k} className={isNext ? 'pw-t pw-next' : 'pw-t'} data-pr-tile={k} data-pr-next={isNext ? k : undefined} data-pr-now={isNowTile ? k : undefined}>
               {PW_ICONS[k]}
               <span className="pw-n">{prayerName(lang, k)}</span>
-              {at ? <span className="pw-tm"><bdi dir="ltr" data-pr-time={isNext ? '' : undefined}>{timeText(lang, at, s.p.tz, s.f)}</bdi></span>
+              {at ? <span className="pw-tm" aria-hidden={isNowTile ? 'true' : undefined}><bdi dir="ltr" data-pr-time={isNext ? '' : undefined}>{timeText(lang, at, s.p.tz, s.f)}</bdi></span>
                 : <span className="pw-tm pw-na" data-pr-na>{t(lang, 'timeUnavailable')}</span>}
               {isNext && n.tomorrow && <span className="pw-tom" data-pr-tomorrow>{t(lang, 'tomorrowTag')}</span>}
-              {isNext && <span className="sr-only" data-pr-next-sr>{sep + t(lang, 'nextMarker') + sep + countdownSr(lang, c.h, c.mm)}</span>}
-              {isNext && <span className="pw-cd" aria-hidden="true" data-pr-countdown><CountdownText lang={lang} h={c.h} mm={c.mm} /></span>}
+              {isNext && !n.now && <span className="sr-only" data-pr-next-sr>{sep + t(lang, 'nextMarker') + sep + countdownSr(lang, c.h, c.mm)}</span>}
+              {isNext && !n.now && <span className="pw-cd" aria-hidden="true" data-pr-countdown><CountdownText lang={lang} h={c.h} mm={c.mm} /></span>}
+              {isNowTile && <span className="sr-only" data-pr-now-sr>{sep + t(lang, 'prayerNow')}</span>}
+              {isNowTile && <span className="pw-cd" aria-hidden="true" data-pr-now-text>{t(lang, 'prayerNow')}</span>}
             </li>
           );
         })}
