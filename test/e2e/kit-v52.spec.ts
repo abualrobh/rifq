@@ -131,7 +131,7 @@ for (const lang of LANGS) for (const [w, big, dark] of SIZES) {
       expect(r.n).toBe(3);
       expect(r.sep).toBe(' · ');
       expect(r.num).toBe(t(lang, 'hisnNumber', { n: id }));
-      // One box inside the link (an inline-flex box): the text is not a flex item of its own, so its
+      // One box inside the link (its children are laid out as a row): the text is not a box of its own, so its
       // spaces stay.
       expect(r.only, 'the line is the link\'s only child, with no bare text beside it').toBe(true);
       expect(r.sepW, 'the spaces are drawn').toBeGreaterThan(r.dotW * 1.8);
