@@ -1108,3 +1108,74 @@ div.ap-more, .src-box { container-type: inline-size; }
 .pry-setup { display: inline-flex; align-items: center; text-decoration: none; }
 @media (forced-colors: active) { .pry-res, .pry-select { border: 1px solid ButtonText; } .pry-chosen { border: 2px solid Highlight; } .pry-tag { border: 1px solid CanvasText; } .pry-hcard a { border: 1px solid LinkText; } }
 /* @feature:end */
+
+/* @duas:start (kit v51, RQ-014: duas and adhkar; left out of builds without --duas, astro.config.mjs) */
+.du-page { display: flex; flex-direction: column; gap: .75rem; }
+.du-en-note { margin: 0; color: var(--muted); }
+.du-card { margin: 0; }
+.du-card a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 700; text-decoration: none; }
+.du-card a:hover { background: var(--selected); }
+.du-chapters h2 { margin-block: .5rem; }
+.du-filter { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .5rem; }
+.du-filter-label { font-weight: 700; }
+.du-filter-input { box-sizing: border-box; width: 100%; min-height: 3rem; padding: .4rem .75rem; border: 1px solid var(--control-border); border-radius: .875rem; background: var(--surface); color: var(--fg); font: inherit; }
+.du-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.du-list a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; min-height: 2.75rem; box-sizing: border-box; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.du-list a:hover { background: var(--selected); }
+.du-ch-title { min-width: 0; }
+.du-ch-count { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.du-hidden { margin: 0; }
+.du-items { display: flex; flex-direction: column; gap: .75rem; }
+.du-item { display: flex; flex-direction: column; gap: .5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); overflow-wrap: anywhere; }
+.du-item:target { outline: 2px solid var(--focus); background: var(--target); }
+.du-num { margin: 0; color: var(--muted); font-size: .875rem; }
+.du-q { margin: 0; }
+.du-q .ayah { display: inline; }
+.du-ref, .du-rep, .du-ayat { margin: 0; }
+.du-rep { font-weight: 700; }
+/* D-450 A, P-4: hadith and adhkar text in the interface font (Tajawal), never the Quran font, with a
+   slightly larger line height for the vowel marks; its size follows the reading size (AC31). */
+.du-text { margin: 0; font-family: inherit; font-size: calc(var(--ayah-size, 1.5rem) * .8); line-height: 2; }
+.du-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.du-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.du-btn[data-pending] { visibility: hidden; }
+.du-btn[aria-pressed="true"] { background: var(--selected); border-color: var(--link); }
+[data-du-save][aria-pressed="true"] svg path { fill: currentColor; }
+.du-ic-pause { display: none; }
+[data-du-play][aria-pressed="true"] .du-ic-play { display: none; }
+[data-du-play][aria-pressed="true"] .du-ic-pause { display: block; }
+.du-msg { margin: 0; }
+.du-foot { margin: 0 0 .5rem; }
+.du-dod { display: none; margin-block: .5rem 1rem; }
+:root[data-dod] .du-dod { display: block; }
+.du-dod h2 { margin-block: .25rem .5rem; }
+.du-dod-i { display: none; }
+.du-dod-more { margin: .5rem 0 0; }
+.du-dod-more a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.du-dlg { box-sizing: border-box; width: min(26rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--surface); color: var(--fg); box-shadow: 0 8px 32px rgb(0 0 0 / .2); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.du-dlg::backdrop { background: rgb(0 0 0 / .4); }
+.du-dlg h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
+.du-dlg h2:focus { outline: none; }
+.du-dlg h2:focus-visible { outline: 3px solid var(--focus); }
+.du-dlg-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 0; }
+.du-copy-text { box-sizing: border-box; width: 100%; padding: .5rem .75rem; border: 1px solid var(--control-border); border-radius: .75rem; background: var(--surface); color: var(--fg); font: inherit; line-height: 1.8; }
+.du-switch-row { margin: .25rem 0; }
+.du-switch { display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
+.du-switch-track { flex: none; display: inline-flex; align-items: center; width: 2.75rem; height: 1.6rem; box-sizing: border-box; padding: .15rem; border: 1px solid var(--control-border); border-radius: 1rem; background: var(--surface2); }
+.du-switch-thumb { width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--muted); }
+.du-switch[aria-checked="true"] .du-switch-track { background: var(--primary); border-color: var(--primary); justify-content: flex-end; }
+.du-switch[aria-checked="true"] .du-switch-thumb { background: var(--on-primary); }
+.du-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.du-saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.du-saved-list a { display: inline-flex; align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; }
+.du-check { margin-block: 1rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .875rem; overflow-wrap: anywhere; }
+.du-check h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.du-check-cols { display: grid; gap: .75rem; }
+@media (min-width: 52rem) { .du-check-cols { grid-template-columns: 1fr 1fr; } }
+.du-check-h { margin: .25rem 0; font-weight: 700; color: var(--muted); }
+.du-check-text { margin: .25rem 0; font-size: 1.25rem; line-height: 2; }
+.du-check-text u { text-decoration-thickness: 2px; text-underline-offset: .35em; }
+.du-check-text mark { background: var(--mark-bg); color: var(--mark-fg); outline: 2px solid var(--alert); }
+.du-check-ref { font-size: .8rem; color: var(--muted); }
+@media (forced-colors: active) { .du-item, .du-list a, .du-card a { border: 1px solid CanvasText; } .du-btn[aria-pressed="true"] { border: 2px solid Highlight; } .du-switch-track { border: 1px solid ButtonText; } }
+/* @duas:end */

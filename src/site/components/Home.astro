@@ -10,7 +10,17 @@ import Layout from '../layouts/Layout.astro';
 import HomeSaved from '../islands/HomeSaved.tsx';
 import HomeRecent from '../islands/HomeRecent.tsx';
 import { counts, names, juz, juzByStartsOk, journeyOn } from '../lib/data';
-import { t, homePath, indexPath, ayahPath, type Lang } from '../../core/strings.ts';
+import { t, homePath, indexPath, ayahPath, duasPath, type Lang } from '../../core/strings.ts';
+import DuaItem from './DuaItem.astro';
+import { duas, itemById } from '../lib/duas';
+import { audioOn } from '../lib/data';
+// Kit v51 (RQ-014 AC51 to AC57, D-437, D-447 to D-449): the dua of the day, after the brand h1 and
+// before the continue card. Every pool item is in the HTML, hidden; the early script (Layout.astro)
+// sets html[data-dod] to pool[d mod N] for the device's local date before the first paint, unless the
+// Settings switch is off; one inline style per index shows that item. No pool, the switch off or no
+// JavaScript: no card and no room kept (AC54). No source line on the card (AC55).
+const pool = duas ? duas.pool : [];
+const dodCss = pool.map((_, i) => `:root[data-dod="${i}"] .du-dod-i[data-dod-i="${i}"]{display:block}`).join('');
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -18,7 +28,16 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
 <Layout lang={lang} title={t(lang, 'siteName')} alt={homePath(other)} wide tab="home" homeDate>
   <div class="home">
     <h1 class="home-title">{t(lang, 'siteName')}</h1>
-    <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} client:idle />
+    {pool.length > 0 && <>
+      <style is:inline set:html={dodCss}></style>
+      <section class="du-dod" aria-labelledby="du-dod-h" data-du-dod>
+        {duas?.draft && <p class="banner du-dev-note" role="note" data-du-dev-note>{t(lang, 'duasDevNote')}</p>}
+        <h2 id="du-dod-h">{t(lang, 'duaOfDayTitle')}</h2>
+        {pool.map((id, i) => <div class="du-dod-i" data-dod-i={i}><DuaItem lang={lang} item={itemById(id)!} n={1} total={1} audio={audioOn} home /></div>)}
+        <p class="du-dod-more"><a href={duasPath(lang)} data-du-dod-more>{t(lang, 'duaOfDayMore')}</a></p>
+      </section>
+    </>}
+    <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} dod={pool.length > 0} client:idle />
     <!-- AC17 (D-090 D): the 30 juz, each opening the reader at its first ayah in the file, the same
          targets as the index page's juz list. AC18: "All surahs" opens the surah index. -->
     <section class="home-sec" aria-labelledby="home-juz-h" data-home-juz>

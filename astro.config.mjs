@@ -35,16 +35,45 @@ const journeyOff = {
   },
 };
 
+// Kit v51 (RQ-014 AC7, AC79): the same for the duas and adhkar, which have their own flag
+// (RIFQ_DUAS=on, set by scripts/build.ts with --duas): without it the duas islands and their client
+// module are empty stand-ins, so no duas code, chunk or string is emitted.
+const DUAS_ONLY = /[\\/]src[\\/]site[\\/](islands[\\/](DuasActions|DuasHub|SavedDuas|DuasSettings)\.tsx|client[\\/]duas\.ts)$/;
+const DUAS_SOURCE = /duas/i;
+const DUAS_STUB = '\0rifq-duas-off:';
+const duasOff = {
+  name: 'rifq-duas-off',
+  enforce: 'pre',
+  async resolveId(source, importer, options) {
+    if (process.env.RIFQ_DUAS === 'on' || this.environment?.name !== 'client' || !DUAS_SOURCE.test(source)) return null;
+    const r = await this.resolve(source, importer, { ...options, skipSelf: true });
+    if (!r || !DUAS_ONLY.test(r.id.split('?')[0])) return r;
+    return DUAS_STUB + r.id.split('?')[0];
+  },
+  load(id) {
+    if (!id.startsWith(DUAS_STUB)) return null;
+    const src = readFileSync(id.slice(DUAS_STUB.length), 'utf8');
+    const names = [...new Set([...src.matchAll(/^export (?:async )?(?:function\*?|const|let|class) ([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]))];
+    return `${names.map((n) => `export const ${n} = undefined;`).join('\n')}\n${/^export default /m.test(src) ? 'export default undefined;\n' : ''}`;
+  },
+};
+
 // Kit v47 (D-397, QA v46 FIND-EA): in a build without the journey, the journey, notes and prayer
 // times rules of global.css (between the /* @feature:start */ and /* @feature:end */ markers) are
 // left out of the stylesheet; scripts/build.ts now also scans .css files for their class names.
 const FEATURE_CSS = /\/\* @feature:start[^*]*\*\/[\s\S]*?\/\* @feature:end \*\//g;
+// Kit v51: the duas rules between /* @duas:start */ and /* @duas:end */, without the duas.
+const DUAS_CSS = /\/\* @duas:start[^*]*\*\/[\s\S]*?\/\* @duas:end \*\//g;
 const featureCssOff = {
   name: 'rifq-feature-css-off',
   enforce: 'pre',
   transform(code, id) {
-    if (process.env.RIFQ_JOURNEY === 'on' || !/[\\/]styles[\\/]global\.css$/.test(id.split('?')[0])) return null;
-    return { code: code.replace(FEATURE_CSS, ''), map: null };
+    const jn = process.env.RIFQ_JOURNEY === 'on', du = process.env.RIFQ_DUAS === 'on';
+    if ((jn && du) || !/[\\/]styles[\\/]global\.css$/.test(id.split('?')[0])) return null;
+    let out = code;
+    if (!jn) out = out.replace(FEATURE_CSS, '');
+    if (!du) out = out.replace(DUAS_CSS, '');
+    return { code: out, map: null };
   },
 };
 
@@ -65,19 +94,37 @@ const journeyRoutes = {
   },
 };
 
+// Kit v51 (RQ-014 P-1, AC21): the duas hub, the Quranic duas page and one page per chapter, in
+// both interfaces, and the development check page /dev/duas-check/ (AC14), only with the duas.
+const duasRoutes = {
+  name: 'rifq-duas-routes',
+  hooks: {
+    'astro:config:setup': ({ injectRoute }) => {
+      if (process.env.RIFQ_DUAS !== 'on') return;
+      injectRoute({ pattern: '/duas', entrypoint: './src/site/routes/duas-hub-ar.astro' });
+      injectRoute({ pattern: '/en/duas', entrypoint: './src/site/routes/duas-hub-en.astro' });
+      injectRoute({ pattern: '/duas/quran', entrypoint: './src/site/routes/duas-quran-ar.astro' });
+      injectRoute({ pattern: '/en/duas/quran', entrypoint: './src/site/routes/duas-quran-en.astro' });
+      injectRoute({ pattern: '/duas/[c]', entrypoint: './src/site/routes/duas-chapter-ar.astro' });
+      injectRoute({ pattern: '/en/duas/[c]', entrypoint: './src/site/routes/duas-chapter-en.astro' });
+      if (process.env.RIFQ_MODE !== 'release') injectRoute({ pattern: '/dev/duas-check', entrypoint: './src/site/routes/duas-check.astro' });
+    },
+  },
+};
+
 export default defineConfig({
   output: 'static',
   srcDir: './src/site',
   publicDir: './public',
   outDir: process.env.RIFQ_SITE_OUT ?? './.out/site',
   trailingSlash: 'always',
-  integrations: [react(), journeyRoutes],
+  integrations: [react(), journeyRoutes, duasRoutes],
   build: { inlineStylesheets: 'never', format: 'directory' },
   // RQ-009 v0.3 (kit v43): the first ayah of each Mushaf page (604 numbers, s * 1000 + a; no Quran
   // text), set by scripts/build.ts in development builds, for the browser's page lookups. null in a
   // release build: page mode is left out (AC50). Kit v45: __RIFQ_META__ is the surah list data
   // (D-342 A) and the page-number and journey flags (RQ-011), set by scripts/build.ts.
-  vite: { plugins: [featureCssOff, tailwindcss(), journeyOff], define: { __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false', __RIFQ_CITIES__: process.env.RIFQ_CITIES ?? 'null' } },
+  vite: { plugins: [featureCssOff, tailwindcss(), journeyOff, duasOff], define: { __RIFQ_DUAS__: process.env.RIFQ_DUAS === 'on' ? 'true' : 'false', __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false', __RIFQ_CITIES__: process.env.RIFQ_CITIES ?? 'null' } },
   devToolbar: { enabled: false },
   prefetch: false,
 });

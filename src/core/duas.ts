@@ -1,0 +1,296 @@
+// RQ-014 v1.1 (kit v51): Hisn al-Muslim duas and adhkar from the hisnmuslim.com files (D-444 B).
+// Build-time code only. The files stay private (D-434) and are passed to the build like the city
+// list (D-405); nothing here holds or prints any item text or title: checks and reports name ids,
+// classes, references, word positions and code points in hex only. Item texts and titles are
+// copied byte for byte and never changed (D-454 A: a title fix lives in a separate overrides file).
+//
+// Conversion (RQ-014 "Conversion"): read husn_ar.json, husn_en.json and api/ar/N.json (chapter N by
+// its id, never through the TEXT URL), strip one leading UTF-8 BOM, keep only the chapter id, the
+// Arabic and English titles, the item ids, and each item's ID, ARABIC_TEXT and REPEAT; run the
+// checks; list the anomalies.
+//
+// Matching (RQ-014 "Matching Quranic items", D-084/D-085 folding, no AI): every run of 3 or more
+// consecutive letters-only words of an item that equals consecutive words of RIFQ's approved Quran
+// file (aya_text or aya_text_emlaey). Classes:
+//   Q  one run covers every word of the item and spans whole ayat of one surah (a to b);
+//   P  one run covers every word, within one surah, but not whole ayat;
+//   M  runs plus other words (or several runs);
+//   X  a Quran-like run with a difference: a run that breaks off where the item and the Quran
+//      continue alike after one differing, missing or extra word, or a passage in ornate
+//      parentheses (U+FD3F ... U+FD3E) of 3 or more words not covered by runs;
+//   N  no run.
+// Short common phrases can match by chance: every class is a draft until Hamzeh confirms it
+// (D-435 A); the reader pages show nothing on the program's say-so alone (see duasView).
+import { bareAyah, lettersOnlyWords } from './tafseer-quotes.ts';
+
+export type HisnItem = { id: number; chapter: number; ar: string; repeat: number };
+export type HisnChapter = { id: number; titleAr: string; titleEn: string; items: number[] };
+export type HisnData = { format: 'rifq-hisn'; v: 1; source: { date: string; files: Record<string, string> }; chapters: HisnChapter[]; items: HisnItem[] };
+export type Anomaly = { kind: string; id: number; detail: string };
+
+export class DuasCheckError extends Error {
+  check: string;
+  id: number | null;
+  constructor(check: string, id: number | null) { super(`duas check failed: ${check}${id === null ? '' : ` (id ${id})`}`); this.check = check; this.id = id; }
+}
+const fail = (check: string, id: number | null = null): never => { throw new DuasCheckError(check, id); };
+
+export const stripBom = (s: string) => (s.charCodeAt(0) === 0xfeff ? s.slice(1) : s);
+const parse = (text: string, check: string, id: number | null = null): unknown => { try { return JSON.parse(stripBom(text)); } catch { return fail(check, id); } };
+// The index files and the chapter files hold one top-level key (a word in the file's language, or
+// the chapter title) whose value is the list.
+function oneKey(o: unknown, check: string, id: number | null = null): [string, unknown[]] {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return fail(check, id);
+  const k = Object.keys(o as object);
+  if (k.length !== 1) return fail(check, id);
+  const v = (o as Record<string, unknown>)[k[0]];
+  if (!Array.isArray(v)) return fail(check, id);
+  return [k[0], v];
+}
+type IndexEntry = { ID: unknown; TITLE: unknown };
+type FileItem = { ID: unknown; ARABIC_TEXT: unknown; REPEAT: unknown };
+
+// files.chapter(n) returns the text of api/ar/n.json (or null when missing); it is called for
+// n = 1 .. chapters only, never for an English file or a URL.
+export function convertHisn(files: { indexAr: string; indexEn: string; chapter: (n: number) => string | null; date: string; sha: Record<string, string> }, expect: { chapters: number; items: number }): HisnData {
+  const [, idxAr] = oneKey(parse(files.indexAr, 'index-ar-json'), 'index-ar-shape');
+  const [, idxEn] = oneKey(parse(files.indexEn, 'index-en-json'), 'index-en-shape');
+  const ar = new Map<number, string>(), en = new Map<number, string>();
+  for (const [list, into, tag] of [[idxAr, ar, 'ar'], [idxEn, en, 'en']] as const) {
+    for (const e of list as IndexEntry[]) {
+      const id = e?.ID;
+      if (!Number.isInteger(id)) fail(`index-${tag}-id`);
+      if (into.has(id as number)) fail(`index-${tag}-duplicate-id`, id as number);
+      if (typeof e.TITLE !== 'string') fail(`index-${tag}-title`, id as number);
+      into.set(id as number, e.TITLE as string);
+    }
+  }
+  if (ar.size !== expect.chapters) fail('chapter-count');
+  for (let n = 1; n <= expect.chapters; n++) {
+    if (!ar.has(n)) fail('chapter-ids', n);
+    if (!en.has(n)) fail('chapter-ids-en', n);
+    if (!(en.get(n) as string).trim()) fail('title-en-empty', n);
+  }
+  const chapters: HisnChapter[] = [];
+  const items: HisnItem[] = [];
+  const seen = new Set<number>();
+  let next = 1;
+  for (let n = 1; n <= expect.chapters; n++) {
+    const text = files.chapter(n);
+    if (text === null) fail('chapter-file-missing', n);
+    const [key, list] = oneKey(parse(text as string, 'chapter-json', n), 'chapter-shape', n);
+    if (key !== ar.get(n)) fail('chapter-key-title', n);
+    const ids: number[] = [];
+    for (const it of list as FileItem[]) {
+      const id = it?.ID;
+      if (!Number.isInteger(id)) fail('item-id', n);
+      if (seen.has(id as number)) fail('item-duplicate-id', id as number);
+      if (id !== next) fail('item-order', id as number);
+      if (!Number.isInteger(it.REPEAT) || (it.REPEAT as number) < 1) fail('item-repeat', id as number);
+      if (typeof it.ARABIC_TEXT !== 'string' || !(it.ARABIC_TEXT as string).length) fail('item-text', id as number);
+      seen.add(id as number); next++;
+      ids.push(id as number);
+      items.push({ id: id as number, chapter: n, ar: it.ARABIC_TEXT as string, repeat: it.REPEAT as number });
+    }
+    if (!ids.length) fail('chapter-empty', n);
+    chapters.push({ id: n, titleAr: ar.get(n) as string, titleEn: en.get(n) as string, items: ids });
+  }
+  if (items.length !== expect.items) fail('item-count');
+  const data: HisnData = { format: 'rifq-hisn', v: 1, source: { date: files.date, files: files.sha }, chapters, items };
+  // Every derived value equals its source code point for code point (here, after a JSON round trip,
+  // as written to hisn-data.json).
+  const back = JSON.parse(JSON.stringify(data)) as HisnData;
+  back.items.forEach((x, i) => { if (x.ar !== items[i].ar || x.repeat !== items[i].repeat) fail('derived-equal', x.id); });
+  back.chapters.forEach((c, i) => { if (c.titleAr !== chapters[i].titleAr || c.titleEn !== chapters[i].titleEn) fail('derived-equal-title', c.id); });
+  return data;
+}
+
+// ----- anomalies (listed for Hamzeh, never changed) -----
+const hex = (s: string) => [...s].map((c) => (c.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, '0')).join(' ');
+// Character classes are built from code point numbers: only src/core/strings.ts may hold
+// Arabic-script characters (check-no-quran layer 1).
+const cp = (n: number) => String.fromCodePoint(n);
+const cls = (r: [number, number][]) => r.map(([a, b]) => `\\u{${a.toString(16)}}-\\u{${b.toString(16)}}`).join('');
+const ORN_C = cp(0xfd3e), ORN_O = cp(0xfd3f), TATWEEL = cp(0x640);
+const PRES = new RegExp(`[${cls([[0xfb50, 0xfdff], [0xfe70, 0xfeff]])}]`, 'u');
+const MARK = /\p{Mn}/u;
+const VOWEL = new RegExp(`[${cls([[0x64b, 0x652]])}]`, 'u');
+export function anomalies(d: HisnData): Anomaly[] {
+  const out: Anomaly[] = [];
+  for (const c of d.chapters) {
+    const cps = [...c.titleAr];
+    const pres = cps.map((ch, i) => (PRES.test(ch) ? i : -1)).filter((i) => i >= 0);
+    if (pres.length) out.push({ kind: 'title-presentation-form', id: c.id, detail: pres.map((i) => `${i}:U+${hex(cps[i])}`).join(';') });
+    const lead = cps.map((ch, i) => (MARK.test(ch) && (i === 0 || cps[i - 1] === ' ') ? i : -1)).filter((i) => i >= 0);
+    if (lead.length) out.push({ kind: 'title-mark-at-word-start', id: c.id, detail: lead.map((i) => `${i}:U+${hex(cps[i])}`).join(';') });
+    if (c.titleEn !== c.titleEn.trim()) out.push({ kind: 'title-en-edge-space', id: c.id, detail: '' });
+    const odd = [...c.titleEn].filter((ch) => (ch.codePointAt(0) as number) > 0x7e);
+    if (odd.length) out.push({ kind: 'title-en-non-ascii', id: c.id, detail: [...new Set(odd)].map((ch) => `U+${hex(ch)}`).join(';') });
+  }
+  for (const it of d.items) {
+    const s = it.ar;
+    if (s.includes(ORN_C) || s.includes(ORN_O)) out.push({ kind: 'ornate-parentheses', id: it.id, detail: '' });
+    const o = (s.match(/\(/g) ?? []).length, cl = (s.match(/\)/g) ?? []).length;
+    if (o !== cl) out.push({ kind: 'unbalanced-round-brackets', id: it.id, detail: `${o}/${cl}` });
+    if (/\[|\]/.test(s)) out.push({ kind: 'square-brackets', id: it.id, detail: '' });
+    if (/ {2}/.test(s)) out.push({ kind: 'double-space', id: it.id, detail: '' });
+    if (s !== s.trim()) out.push({ kind: 'edge-space', id: it.id, detail: '' });
+    if (s.includes(TATWEEL)) out.push({ kind: 'tatweel', id: it.id, detail: '' });
+    if (!VOWEL.test(s)) out.push({ kind: 'no-vowel-marks', id: it.id, detail: '' });
+    const other = [...s].filter((ch) => PRES.test(ch) && ch !== ORN_C && ch !== ORN_O);
+    if (other.length) out.push({ kind: 'item-presentation-form', id: it.id, detail: [...new Set(other)].map((ch) => `U+${hex(ch)}`).join(';') });
+  }
+  return out;
+}
+export const anomalyKey = (a: Anomaly) => `${a.kind}|${a.id}|${a.detail}`;
+
+// ----- matching -----
+export type QuranAyah = { sora: number; aya_no: number; aya_text: string; aya_text_emlaey?: string };
+type QWord = { w: string; s: number; a: number; k: number; first: boolean; last: boolean };
+export type QuranWords = { form: 'uthmani' | 'emlaey'; words: QWord[]; tri: Map<string, number[]> };
+export function quranWords(list: QuranAyah[], form: 'uthmani' | 'emlaey'): QuranWords {
+  const words: QWord[] = [];
+  for (const x of list) {
+    const text = form === 'uthmani' ? bareAyah(x.aya_text) : x.aya_text_emlaey;
+    if (typeof text !== 'string') continue;
+    const ws = lettersOnlyWords(text);
+    ws.forEach((w, i) => words.push({ w, s: x.sora, a: x.aya_no, k: i, first: i === 0, last: i === ws.length - 1 }));
+  }
+  const tri = new Map<string, number[]>();
+  for (let i = 0; i + 2 < words.length; i++) {
+    const k = `${words[i].w} ${words[i + 1].w} ${words[i + 2].w}`;
+    const l = tri.get(k);
+    if (l) l.push(i); else tri.set(k, [i]);
+  }
+  return { form, words, tri };
+}
+// k1: the run's first Quran word, by its place in ayah s1:a1 (letters-only words of that form).
+export type Run = { from: number; len: number; qlen: number; form: 'uthmani' | 'emlaey'; s1: number; a1: number; k1: number; s2: number; a2: number; whole: boolean };
+export type Ref = { s: number; a: number; b: number };
+// diff: the first differing item word (its index and code points in hex) and, for a broken run,
+// the Quran word there (ayah and place, code points in hex; empty for an ornate passage).
+export type Match = { cls: 'Q' | 'P' | 'M' | 'X' | 'N'; words: number; runs: Run[]; refs: Ref[]; diff: { word: number; item: string; quran: string; s?: number; a?: number; k?: number; form?: 'uthmani' | 'emlaey' } | null };
+
+// A run starts with 3 equal words and goes on while the words are equal. Letters-only means spaces
+// do not count (RQ-014 Definitions), so a run also goes on across one word written as two in either
+// text (item words x y = Quran word xy, or item word xy = Quran words x y).
+function extend(W: string[], i: number, Q: QWord[], p: number): { len: number; qlen: number } {
+  let len = 3, qlen = 3;
+  for (;;) {
+    const w = W[i + len], q = Q[p + qlen];
+    if (w === undefined || q === undefined) break;
+    if (w === q.w) { len++; qlen++; continue; }
+    if (W[i + len + 1] !== undefined && w + W[i + len + 1] === q.w) { len += 2; qlen++; continue; }
+    if (Q[p + qlen + 1] !== undefined && w === q.w + Q[p + qlen + 1].w) { len++; qlen += 2; continue; }
+    break;
+  }
+  return { len, qlen };
+}
+function runsIn(W: string[], q: QuranWords): { runs: (Run & { p: number })[]; covered: number } {
+  const runs: (Run & { p: number })[] = [];
+  let covered = 0;
+  let i = 0;
+  while (i + 2 < W.length) {
+    let best: { p: number; len: number; qlen: number } | null = null;
+    for (const p of q.tri.get(`${W[i]} ${W[i + 1]} ${W[i + 2]}`) ?? []) {
+      const r = extend(W, i, q.words, p);
+      if (!best || r.len > best.len) best = { p, ...r };
+    }
+    if (!best) { i++; continue; }
+    const a = q.words[best.p], b = q.words[best.p + best.qlen - 1];
+    runs.push({ from: i, len: best.len, qlen: best.qlen, form: q.form, s1: a.s, a1: a.a, k1: a.k, s2: b.s, a2: b.a, whole: a.first && b.last, p: best.p });
+    covered += best.len;
+    i += best.len;
+  }
+  return { runs, covered };
+}
+const eq = (W: string[], i: number, Q: QWord[], p: number, n: number) => { for (let k = 0; k < n; k++) if (i + k >= W.length || p + k >= Q.length || p + k < 0 || W[i + k] !== Q[p + k].w) return false; return true; };
+const cpHex = (s: string) => hex(s);
+
+// Ornate-parenthesis passages (U+FD3F opens, U+FD3E closes, as printed in Arabic; either order
+// accepted), as word index ranges of the item's letters-only words.
+function ornateRanges(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  const re = new RegExp(`[${ORN_C}${ORN_O}]([^${ORN_C}${ORN_O}]*)[${ORN_C}${ORN_O}]`, 'gu');
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const before = lettersOnlyWords(text.slice(0, m.index)).length;
+    const n = lettersOnlyWords(m[1]).length;
+    if (n >= 3) out.push([before, before + n]);
+  }
+  return out;
+}
+
+export function classify(text: string, forms: QuranWords[]): Match {
+  const W = lettersOnlyWords(text);
+  let pick = { runs: [] as (Run & { p: number })[], covered: 0, q: forms[0] };
+  for (const q of forms) { const r = runsIn(W, q); if (r.covered > pick.covered) pick = { ...r, q }; }
+  const { runs, q } = pick;
+  // X: a run that breaks off where both continue alike after one differing, missing or extra word.
+  let diff: Match['diff'] = null;
+  for (const r of runs) {
+    const e = r.from + r.len, p = r.p + r.qlen;
+    if (e >= W.length || p >= q.words.length) continue;
+    if (eq(W, e + 1, q.words, p + 1, 2) || eq(W, e, q.words, p + 1, 2) || eq(W, e + 1, q.words, p, 2)) {
+      diff = { word: e, item: cpHex(W[e]), quran: cpHex(q.words[p].w), s: q.words[p].s, a: q.words[p].a, k: q.words[p].k, form: q.form };
+      break;
+    }
+  }
+  if (!diff) {
+    const cover = new Set<number>();
+    for (const r of runs) for (let k = 0; k < r.len; k++) cover.add(r.from + k);
+    for (const [a, b] of ornateRanges(text)) {
+      for (let k = a; k < b; k++) if (!cover.has(k)) { diff = { word: k, item: cpHex(W[k] ?? ''), quran: '' }; break; }
+      if (diff) break;
+    }
+  }
+  const plain = runs.map(({ p: _p, ...r }) => r);
+  const refOf = (r: Run): Ref[] => (r.s1 === r.s2 ? [{ s: r.s1, a: r.a1, b: r.a2 }] : [{ s: r.s1, a: r.a1, b: r.a1 }, { s: r.s2, a: r.a2, b: r.a2 }]);
+  const refs = plain.flatMap(refOf);
+  if (diff) return { cls: 'X', words: W.length, runs: plain, refs, diff };
+  if (!plain.length) return { cls: 'N', words: W.length, runs: [], refs: [], diff: null };
+  if (plain.length === 1 && plain[0].len === W.length && plain[0].s1 === plain[0].s2) {
+    return { cls: plain[0].whole ? 'Q' : 'P', words: W.length, runs: plain, refs, diff: null };
+  }
+  return { cls: 'M', words: W.length, runs: plain, refs, diff: null };
+}
+export const refText = (r: Ref) => (r.a === r.b ? `${r.s}:${r.a}` : `${r.s}:${r.a}-${r.b}`);
+
+// The hub filter's matching-only form (P-11) lives in duas-match.ts (small, for the hub island).
+export { titleMatchForm } from './duas-match.ts';
+
+// ----- the dua of the day rule (D-447, D-448): pool[d mod N], d = days from 2026-01-01 to the
+// device's local date. Also written into the early inline script (Layout.astro); unit tests check
+// both give the same index.
+export function dayIndex(y: number, m: number, d: number, n: number): number {
+  const days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 0, 1)) / 86400000);
+  return n > 0 ? ((days % n) + n) % n : -1;
+}
+
+// ----- what a page shows (RQ-014 AC17 to AC19, D-433, D-446, D-454) -----
+// The mapping entry of an item: the program's class and references, Hamzeh's confirmation and his
+// decision from the review sheet (none in the draft mapping).
+export type MapEntry = { id: number; cls: Match['cls']; refs: string[]; confirmed: boolean; decision?: 'ok' | 'leave-out' | 'as-n' };
+export type Shown = 'quran' | 'text' | 'hidden';
+// quran: the ayat from RIFQ's file (confirmed Q or P). text: the source text unchanged in the
+// interface font (N; M, with links only to confirmed ayat; X shown as N by decision). hidden: left
+// out, an unconfirmed Q or P, or an undecided X (AC18).
+export function shownAs(e: MapEntry): Shown {
+  if (e.decision === 'leave-out') return 'hidden';
+  if (e.cls === 'N' || e.cls === 'M') return 'text';
+  if (e.cls === 'X') return e.decision === 'as-n' ? 'text' : 'hidden';
+  return e.confirmed ? 'quran' : 'hidden';
+}
+export function parseRef(r: string): Ref | null {
+  const m = /^(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?$/.exec(r);
+  if (!m) return null;
+  const s = Number(m[1]), a = Number(m[2]), b = m[3] ? Number(m[3]) : a;
+  return b >= a ? { s, a, b } : null;
+}
+// Title overrides (D-454 A): Hamzeh's typed fix for one chapter title in one language, with its
+// decision and date. Without an entry the source title is shown unchanged.
+export type TitleOverride = { chapter: number; lang: 'ar' | 'en'; text: string; decision: string; date: string };
+export function titleFor(c: HisnChapter, lang: 'ar' | 'en', o: TitleOverride[]): string {
+  const x = o.find((t) => t.chapter === c.id && t.lang === lang);
+  return x ? x.text : lang === 'ar' ? c.titleAr : c.titleEn;
+}

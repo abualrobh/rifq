@@ -1,0 +1,41 @@
+---
+// RQ-014 v1.1 (kit v51): the duas hub /duas/ (AC21 to AC23, P-11, D-452 A, D-453 A). Back, the h1,
+// in English the note that the texts are Arabic, the link card to the Quranic duas, then the chapters
+// in chapter-id order 1-132, each title (or Hamzeh's recorded override, D-454 A) as a link with its
+// item count. A chapter whose items are all hidden is not listed (P-9). The filter (DuasHub island)
+// matches a matching-only form of each title (presentation forms to base letters, marks removed, the
+// search folding), never shown. The source line is in the footer (D-439).
+import Layout from '../layouts/Layout.astro';
+import DuasHubFilter from '../islands/DuasHub.tsx';
+import { t, homePath, duasPath, duasQuranPath, duasChapterPath, type Lang } from '../../core/strings.ts';
+import { titleMatchForm } from '../../core/duas-match.ts';
+import { foldName } from '../../core/surah-match.ts';
+import { duas } from '../lib/duas';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const list = (duas?.chapters ?? []).filter((c) => c.shown > 0);
+const quranCount = duas?.counts.quran ?? 0;
+---
+<Layout lang={lang} title={`${t(lang, 'duasHubTitle')} - ${t(lang, 'siteName')}`} alt={duasPath(other)} tab="home" duasFooter>
+  <div class="du-page" data-du-hub>
+    {duas?.draft && <p class="banner du-dev-note" role="note" data-du-dev-note>{t(lang, 'duasDevNote')}</p>}
+    <div class="jn-head">
+      <a class="btn icon-btn rh-back" href={homePath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-du-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+      <h1 class="home-title jn-title" tabindex="-1" data-du-h>{t(lang, 'duasHubTitle')}</h1>
+    </div>
+    {lang === 'en' && <p class="du-en-note" data-du-en-note>{t(lang, 'duasEnNote')}</p>}
+    {quranCount > 0 && <p class="du-card"><a href={duasQuranPath(lang)} data-du-quran-link>{t(lang, 'duasQuranTitle')}</a></p>}
+    <section class="du-chapters" aria-labelledby="du-ch-h">
+      <h2 id="du-ch-h">{t(lang, 'duasChaptersHeading')}</h2>
+      <DuasHubFilter lang={lang} total={list.length} client:idle />
+      <ol class="du-list" aria-label={`${t(lang, 'duasChaptersHeading')} (${list.length})`} data-du-list>
+        {list.map((c) => (
+          <li data-du-ch={c.id} data-du-match={foldName(titleMatchForm(lang === 'ar' ? c.titleAr : c.titleEn))} data-du-match-other={foldName(titleMatchForm(lang === 'ar' ? c.titleEn : c.titleAr))}>
+            <a href={duasChapterPath(lang, c.id)} data-du-ch-link><span class="du-ch-title" lang={lang === 'ar' ? 'ar' : 'en'}>{lang === 'ar' ? c.titleAr : c.titleEn}</span><span class="du-ch-count"><bdi dir="ltr">{t(lang, 'chapterItemsCount', { n: c.shown })}</bdi></span></a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </div>
+</Layout>

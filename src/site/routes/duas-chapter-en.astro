@@ -1,0 +1,10 @@
+---
+// RQ-014 P-1 (kit v51): one page per chapter that has a shown item, only in builds with the duas.
+import DuasChapter from '../components/DuasChapter.astro';
+import { duas } from '../lib/duas';
+export function getStaticPaths() {
+  return (duas?.chapters ?? []).filter((c) => c.shown > 0).map((c) => ({ params: { c: String(c.id) }, props: { c: c.id } }));
+}
+const { c } = Astro.props as { c: number };
+---
+<DuasChapter lang="en" c={c} />

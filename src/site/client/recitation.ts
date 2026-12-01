@@ -80,6 +80,8 @@ function create(el: HTMLAudioElement, dev: boolean) {
   // Mutable working state (read by event handlers).
   const x = {
     mode: 'idle' as Mode, s: 0, count: 0, names: { ar: '', en: '' } as Names, current: 0, stopAt: -1, follow: true,
+    // Kit v51 (RQ-014 AC36): in 'ayah' mode, the last ayah of a run of ayat (0: just the one ayah).
+    until: 0,
     meta: null as Meta | null, metaKey: '', rid: null as number | null, ridOutage: false,
     lists: {} as Partial<Record<Lang, Reciter[]>>, target: 0, srcSet: '', seekPending: false, begun: false,
     storage: getStorage(window), loadT: 0, giveT: 0, scrollT: 0, job: 0, raf: 0,
@@ -168,7 +170,7 @@ function create(el: HTMLAudioElement, dev: boolean) {
     clearTimers();
     stall.stop();
     el.pause();
-    x.mode = 'idle'; x.stopAt = -1;
+    x.mode = 'idle'; x.stopAt = -1; x.until = 0;
     set({ mode: 'idle', playing: false });
     if (!keepMark) mark(0);
     paint();
@@ -267,9 +269,12 @@ function create(el: HTMLAudioElement, dev: boolean) {
   // played before (AC10), on this or any page. Synchronous up to play() when everything is known.
   // `hold` (QA v26 FIND-H): load the recitation at that ayah and stay paused (a reciter change while
   // paused); nothing starts on its own (AC3).
-  function start(m: 'ayah' | 'surah', s: number, a: number, info: { count: number; names: Names }, gone: number | null = null, hold = false) {
+  // Kit v51 (RQ-014 AC36): `until` (ayah mode only) plays ayat a to until and stops after until, for a
+  // dua of several ayat played from a duas page; the reader's calls leave it out (one ayah, as before).
+  function start(m: 'ayah' | 'surah', s: number, a: number, info: { count: number; names: Names }, gone: number | null = null, hold = false, until = 0) {
     if (!x.srcSet && !hold) void el.play().catch(() => undefined); // iOS: unlock inside the first tap
     stop();
+    x.until = m === 'ayah' && until > a ? until : 0;
     const job = ++x.job;
     // FIND-Q: while held, the players show the paused recitation (mode kept), and a play press is
     // remembered (requestPlay) instead of being lost.
@@ -308,7 +313,7 @@ function create(el: HTMLAudioElement, dev: boolean) {
         const was = x.rid;
         x.lists = {}; x.rid = null; x.meta = null; x.metaKey = '';
         set({ lists: {}, rid: null });
-        return start(m, s, a, info, was, hold);
+        return start(m, s, a, info, was, hold, x.until);
       }
       if (md === 'error') return fail('audioUnavailable', metaFail);
       begin(m, a, md, hold);
@@ -322,7 +327,7 @@ function create(el: HTMLAudioElement, dev: boolean) {
     // QA v28 FIND-R: the give-up message of a load that then succeeded late is not left on screen.
     if (snap.reason === 'timeout-loading') set({ msg: null, reason: '' });
     x.mode = m; x.begun = true;
-    x.stopAt = m === 'ayah' ? md.t[a - 1][1] : md.t[md.t.length - 1][1];
+    x.stopAt = m === 'ayah' ? md.t[(x.until || a) - 1][1] : md.t[md.t.length - 1][1];
     x.follow = true;
     clearTimeout(x.scrollT); // a pause from before this start no longer applies
     set({ mode: m, follow: true, phase: 'active', dead: snap.dead?.kind === 'surah-not-covered' && snap.dead.s === x.s ? null : snap.dead });
@@ -360,7 +365,7 @@ function create(el: HTMLAudioElement, dev: boolean) {
     // Only while an ayah or the surah is playing or paused: after a stop (or from the lock screen
     // when nothing is playing) next and previous do nothing, so no sound starts without a mark.
     if (!x.meta || x.mode === 'idle' || a < 1 || a > x.count) return;
-    if (x.mode === 'ayah') x.stopAt = x.meta.t[a - 1][1];
+    if (x.mode === 'ayah') x.stopAt = x.meta.t[(x.until >= a ? x.until : a) - 1][1];
     x.target = x.meta.t[a - 1][0];
     if (el.readyState >= 1) el.currentTime = x.target / 1000;
     mark(a);

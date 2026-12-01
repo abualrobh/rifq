@@ -6,7 +6,8 @@
 // with every page (AC73).
 import Layout from '../layouts/Layout.astro';
 import Daily from '../islands/Daily.tsx';
-import { t, homePath, dailyPath, type Lang } from '../../core/strings.ts';
+import { t, homePath, dailyPath, duasPath, type Lang } from '../../core/strings.ts';
+import { duas } from '../lib/duas';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -18,5 +19,8 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
       <h1 class="home-title jn-title" tabindex="-1" data-daily-h>{t(lang, 'dailyTitle')}</h1>
     </div>
     <Daily lang={lang} client:idle />
+    {/* Kit v51 (RQ-014 AC58): the link card to the duas hub, after the prayer card and the GeoNames
+        credit, with no source line (duas builds). */}
+    {duas && <p class="du-card du-daily"><a href={duasPath(lang)} data-du-daily-link>{t(lang, 'duasHubTitle')}</a></p>}
   </div>
 </Layout>

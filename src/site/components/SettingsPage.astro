@@ -2,6 +2,7 @@
 // RQ-008 Settings tab (AC70 to AC78, kit v37).
 import Layout from '../layouts/Layout.astro';
 import SettingsScreen from '../islands/SettingsScreen.tsx';
+import { duas } from '../lib/duas';
 import Bidi from './Bidi.astro';
 import { counts, names, audioOn, tafseerOn, dev, journeyOn, record } from '../lib/data';
 import { t, settingsPath, prayerSettingsPath, type Lang } from '../../core/strings.ts';
@@ -11,7 +12,7 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
 ---
 <Layout lang={lang} title={`${t(lang, 'tabSettings')} - ${t(lang, 'siteName')}`} alt={settingsPath(other)} tab="settings">
   <h1 class="home-title">{t(lang, 'tabSettings')}</h1>
-  <SettingsScreen lang={lang} counts={counts} names={names} audio={audioOn} tafseer={tafseerOn} dev={dev} journey={journeyOn} client:idle />
+  <SettingsScreen lang={lang} counts={counts} names={names} audio={audioOn} tafseer={tafseerOn} dev={dev} journey={journeyOn} duasPool={duas ? duas.pool.length : undefined} client:idle />
   {/* Kit v49 (D-426): the Sources section, the only place the source notes are shown: the Quran
       text source details (the box that was in every page's footer, same content), the Quran
       Foundation credits where this build has Tafseer or recitation (D-253, D-254 wording as
@@ -30,6 +31,15 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
       {tafseerOn && <p data-src-qf-tafseer>{t(lang, 'tafseerCredit')}</p>}
       {audioOn && <p data-src-qf-audio>{t(lang, 'audioCredit')}</p>}
       <p data-src-qf-terms>{t(lang, 'audioLicence')}</p>
+    </div>}
+    {/* Kit v51 (RQ-014 AC59, D-439, P-7): the duas source, with the download date and, in a closed
+        details part, the three file names and their SHA-256 values (from the private record). */}
+    {duas && <div class="src-duas" data-src-duas>
+      <h3 class="src-h">{t(lang, 'duasHubTitle')}</h3>
+      <p data-src-duas-item>{t(lang, 'duasSourceItem', { date: duas.source.date })}</p>
+      <details data-src-duas-files><summary>{t(lang, 'duasSourcesLink')}</summary>
+        <dl class="src-dl" dir="ltr">{Object.entries(duas.source.files).map(([f, h]) => <><dt>{f}</dt><dd><code>{h}</code></dd></>)}</dl>
+      </details>
     </div>}
     {journeyOn && <div class="src-prayer" data-src-prayer>
       <h3 class="src-h">{t(lang, 'prayerTimesTitle')}</h3>
