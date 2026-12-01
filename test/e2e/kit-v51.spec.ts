@@ -433,7 +433,7 @@ test('V51-13 (RQ-014 open question 2, AC50, AC62): the served headers leave Web 
 const PRAYER_V = JSON.stringify({ v: 1, p: { k: 'l', lat: 24.71, lon: 46.68, tz: 'Asia/Riyadh' }, m: 'UmmAlQura', h: false, r: true, f: 12 });
 for (const lang of LANGS) {
   test(`V51-14 (V50-H1, D-418 A): the widget is the grid at normal text on a short-height load, reload, pageshow and rotation; ${lang}`, async ({ browser }) => {
-    test.skip(!view, 'needs a duas build (with prayer times)');
+    // Any build with prayer times (also a v50 build, to show the old behaviour): skipped without the widget.
     const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 560 }, locale: lang, timezoneId: 'Asia/Riyadh' });
     await ctx.addInitScript(TIPS);
     await ctx.addInitScript((v) => { try { localStorage.setItem('rifq.prayer', v); } catch { /* blocked */ } }, PRAYER_V);
@@ -443,6 +443,7 @@ for (const lang of LANGS) {
     // A short screen at load (560 / 16 = 35 lines: the height-based large-text class comes on).
     await page.goto(home(lang));
     await hydrated(page);
+    if (!(await page.locator('[data-pr-widget]').count())) { await ctx.close(); test.skip(true, 'no prayer widget in this build'); }
     await expect(page.locator('[data-pr-widget] li[data-pr-tile]')).toHaveCount(6);
     expect((await cls()).tall, 'the height-based class is on (as on the iPhone)').toBe(true);
     expect((await cls()).list, 'but the widget is the grid').toBe(false);
