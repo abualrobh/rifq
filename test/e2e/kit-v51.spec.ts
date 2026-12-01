@@ -426,3 +426,46 @@ test('V51-13 (RQ-014 open question 2, AC50, AC62): the served headers leave Web 
   }
   await ctx.close();
 });
+
+// Kit v51.1 (V50-H1): at normal text the prayer widget is the grid in every load path, also when the
+// screen reports a short height at load (iPhone Safari during a pull-to-refresh), after a reload, a
+// back/forward cache restore (pageshow) and a rotation; the list stays for narrow screens and large text.
+const PRAYER_V = JSON.stringify({ v: 1, p: { k: 'l', lat: 24.71, lon: 46.68, tz: 'Asia/Riyadh' }, m: 'UmmAlQura', h: false, r: true, f: 12 });
+for (const lang of LANGS) {
+  test(`V51-14 (V50-H1, D-418 A): the widget is the grid at normal text on a short-height load, reload, pageshow and rotation; ${lang}`, async ({ browser }) => {
+    test.skip(!view, 'needs a duas build (with prayer times)');
+    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 560 }, locale: lang, timezoneId: 'Asia/Riyadh' });
+    await ctx.addInitScript(TIPS);
+    await ctx.addInitScript((v) => { try { localStorage.setItem('rifq.prayer', v); } catch { /* blocked */ } }, PRAYER_V);
+    const page = await ctx.newPage();
+    const cls = () => page.evaluate(() => ({ list: document.documentElement.classList.contains('rifq-pw-list'), tall: document.documentElement.classList.contains('rifq-tall-text') }));
+    const cols = () => page.locator('[data-pr-widget] li[data-pr-tile]').evaluateAll((ls) => new Set(ls.map((l) => Math.round(l.getBoundingClientRect().left))).size);
+    // A short screen at load (560 / 16 = 35 lines: the height-based large-text class comes on).
+    await page.goto(home(lang));
+    await hydrated(page);
+    await expect(page.locator('[data-pr-widget] li[data-pr-tile]')).toHaveCount(6);
+    expect((await cls()).tall, 'the height-based class is on (as on the iPhone)').toBe(true);
+    expect((await cls()).list, 'but the widget is the grid').toBe(false);
+    expect(await cols()).toBe(3);
+    // Reload, then the full height.
+    await page.reload(); await hydrated(page);
+    expect((await cls()).list).toBe(false);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(cls).toEqual({ list: false, tall: false });
+    // A back/forward cache restore runs no script: the classes are measured again on pageshow.
+    await page.evaluate(() => { document.documentElement.classList.add('rifq-pw-list', 'rifq-tall-text'); window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); });
+    expect(await cls()).toEqual({ list: false, tall: false });
+    // Rotation: landscape (one row of six from 52rem), then portrait again.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(cols).toBe(6);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(cols).toBe(3);
+    // D-418 A still holds: under 20rem, and at large text.
+    await page.setViewportSize({ width: 300, height: 844 });
+    await expect.poll(async () => (await cls()).list).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; window.dispatchEvent(new Event('resize')); });
+    await expect.poll(async () => (await cls()).list).toBe(true);
+    await ctx.close();
+  });
+}

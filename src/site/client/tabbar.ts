@@ -54,9 +54,12 @@ function tallText() {
   // Kit v49 (D-418 A): Home's prayer widget is a list, not the grid, on screens narrower than
   // PW_LIST_REM or at large text; the early script uses the same number.
   // Kit v50 (QA v49 FIND-FD): only in builds with prayer times (a define literal: left out of release).
-  if (typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__) root.classList.toggle('rifq-pw-list', root.clientWidth < PW_LIST_REM * rem || tall);
+  // Kit v51.1 (V50-H1): large text for the widget is the root font size (PW_LIST_FONT_PX), not `tall`,
+  // which follows the screen's height and read wrong during an iPhone pull-to-refresh.
+  if (typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__) root.classList.toggle('rifq-pw-list', root.clientWidth < PW_LIST_REM * rem || rem >= PW_LIST_FONT_PX);
 }
 export const PW_LIST_REM = 20;
+export const PW_LIST_FONT_PX = 24;
 export const ONE_ROW_REM = 22;
 
 const w = (typeof window === 'undefined' ? {} : window) as unknown as { __rifqTabs?: boolean };
@@ -64,6 +67,9 @@ if (typeof document !== 'undefined' && !w.__rifqTabs) {
   w.__rifqTabs = true;
   document.addEventListener('astro:page-load', () => { tallText(); update(); measure(); });
   window.addEventListener('resize', tallText);
+  // Kit v51.1 (V50-H1): a page restored from the back/forward cache runs no script and gets no
+  // astro:page-load, so the classes are measured again here.
+  window.addEventListener('pageshow', tallText);
   // The router replaces the html element's classes on each in-place change: set it again at once.
   document.addEventListener('astro:after-swap', tallText);
   window.addEventListener('storage', update);

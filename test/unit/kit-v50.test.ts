@@ -11,7 +11,7 @@ const tabbar = readFileSync(new URL('../../src/site/client/tabbar.ts', import.me
 const card = readFileSync(new URL('../../src/site/islands/PrayerCard.tsx', import.meta.url), 'utf8');
 
 test('V50-U01 (FIND-FD): rifq-pw-list is set only in the journey part of the early script and behind the define in tabbar.ts', () => {
-  assert.match(layout, /\$\{journeyOn \? `;if\(d\.clientWidth<20\*r\|\|T\)d\.classList\.add\('rifq-pw-list'\)` : ''\}/);
+  assert.match(layout, /\$\{journeyOn \? `;if\(d\.clientWidth<20\*r\|\|r>=24\)d\.classList\.add\('rifq-pw-list'\)` : ''\}/);
   // Outside that ternary the script never names the class.
   assert.equal(layout.split("rifq-pw-list')").length - 1, 1);
   assert.match(tabbar, /if \(typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__\) root\.classList\.toggle\('rifq-pw-list'/);
