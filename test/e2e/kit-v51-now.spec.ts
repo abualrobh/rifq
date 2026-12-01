@@ -40,7 +40,8 @@ async function open(browser: Browser, path: string, o: O, at: Date): Promise<Pag
 // Moves the page's clock to `at` (it also runs on its own between steps), firing the timers on the way.
 async function to(page: Page, at: Date) {
   const n = await page.evaluate(() => Date.now());
-  if (at.getTime() > n) await page.clock.runFor(at.getTime() - n);
+  // At least 1 ms: when a slow load has already passed `at`, this still fires the timers now due.
+  await page.clock.runFor(Math.max(1, at.getTime() - n));
 }
 const state = (page: Page) => page.locator('[data-pr-widget]').evaluate((w) => {
   const n = w.querySelector('li.pw-next');
