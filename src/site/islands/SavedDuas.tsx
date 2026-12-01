@@ -7,7 +7,7 @@ import { t, duasChapterPath, type Lang } from '../../core/strings.ts';
 import { DUAS_EVENT, readDuas, toggleDua, type DuasRead } from '../client/duas.ts';
 
 // Kit v52 (V51-H1): space, middle dot, space, as the app's other dot lines. The line is one inline box
-// inside the link (an inline-flex box): text directly in it became its own flex item, and a flex item
+// inside the link, whose children are laid out as a row of boxes: text directly in it became a box of its own, and such a box
 // loses its leading and trailing spaces, so the dot touched the words.
 const SEP = ' \u00b7 ';
 export default function SavedDuas({ lang, items }: { lang: Lang; items: Record<number, [number, string]> }) {
