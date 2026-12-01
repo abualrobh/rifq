@@ -166,13 +166,14 @@ test('V51-U08 (AC8, D-440 A): a release build shows the duas only with a matchin
 });
 
 test('V51-U09 (AC15, AC16, D-435 A, D-454 A): the review sheet has every row and no text; a completed sheet gives the final mapping, pool and title overrides, and their hashes approve a release', async () => {
-  const { writeOutputs, fromReview, parseCsv } = await import('../../scripts/duas.ts');
+  const { writeOutputs, fromReview, parseCsv, REVIEW_FILE } = await import('../../scripts/duas.ts');
   const d = loadHisn(fx.src, rec);
   const forms = [quranWords(list, 'uthmani'), quranWords(list, 'emlaey')];
   const m = new Map(d.items.map((it) => [it.id, classify(it.ar, forms)]));
   const out = join(dir, 'review');
   writeOutputs(d, m, anomalies(d), join(out, 'derived'), out);
-  const sheet = readFileSync(join(out, 'hisn-review-v1.csv'), 'utf8');
+  assert.equal(REVIEW_FILE, 'hisn-review-v2.csv');
+  const sheet = readFileSync(join(out, REVIEW_FILE), 'utf8');
   const rows = parseCsv(sheet);
   assert.equal(rows.filter((r) => r.kind === 'item').length, 7);
   assert.equal(rows.filter((r) => r.kind === 'title').length, 4);
@@ -185,23 +186,56 @@ test('V51-U09 (AC15, AC16, D-435 A, D-454 A): the review sheet has every row and
   const filled = sheet.split('\n').map((line, i) => {
     if (i === 0 || !line) return line;
     const c = line.split(',');
-    if (c[0] === 'item') c[7] = c[1] === '5' ? 'leave out' : 'OK';
-    if (c[0] === 'title') { c[7] = c[1] === '2' ? 'fix' : 'OK'; c[9] = 'OK'; if (c[1] === '2') c[10] = typed; c[11] = '2026-12-02'; }
+    if (c[0] === 'item') c[8] = c[1] === '5' ? 'leave out' : 'OK';
+    // Columns: 8 decision, 10 English title decision, 11 typed Arabic title, 12 typed English title.
+    if (c[0] === 'title') { c[8] = c[1] === '2' ? 'fix' : 'OK'; c[10] = c[1] === '2' ? 'fix' : 'OK'; if (c[1] === '2') { c[11] = typed; c[12] = 'Typed English'; } c[13] = '2026-12-02'; }
     return c.join(',');
   }).join('\n');
   const r = fromReview(filled, d, draft, 'D-test');
   assert.deepEqual(r.pool, [1, 3, 6]);
   assert.equal(r.mapping.items.find((x: { id: number }) => x.id === 5)!.decision, 'leave-out');
-  assert.deepEqual(r.titles, [{ chapter: 2, lang: 'ar', text: typed, decision: 'D-test', date: '2026-12-02' }]);
+  // FIND-FN: an Arabic and an English fix of the same title are both kept.
+  assert.deepEqual(r.titles, [{ chapter: 2, lang: 'ar', text: typed, decision: 'D-test', date: '2026-12-02' }, { chapter: 2, lang: 'en', text: 'Typed English', decision: 'D-test', date: '2026-12-02' }]);
+  // A fix without its typed text stops.
+  assert.throws(() => fromReview(filled.replace(',Typed English,', ',,'), d, draft, 'D-test'), /en title fix without typed title \(id 2\)/);
   const mp = join(out, 'mapping.json'), tt = join(out, 'titles.json');
   writeFileSync(mp, JSON.stringify(r.mapping)); writeFileSync(tt, JSON.stringify(r.titles));
   mkdirSync(join(out, 'v'), { recursive: true });
   const v = makeDuasView({ src: fx.src, record: fx.record, mapping: mp, titles: tt }, list, 'development', join(out, 'v'), () => undefined)!;
   assert.equal(v.view.draft, true, 'no approval file yet');
   assert.equal(v.view.chapters[1].titleAr, typed, 'the recorded override is shown');
+  assert.equal(v.view.chapters[1].titleEn, 'Typed English');
   writeFileSync(join(out, 'approval.json'), JSON.stringify(v.view.fingerprints));
   const rel = makeDuasView({ src: fx.src, record: fx.record, mapping: mp, titles: tt, approval: join(out, 'approval.json') }, list, 'release', join(out, 'v'), () => undefined);
   assert.ok(rel && !rel.view.draft);
   assert.deepEqual(rel!.view.pool, [1, 3, 6]);
   assert.equal(rel!.view.items.find((x) => x.id === 5)!.shown, 'hidden');
+});
+
+test('V51-U10 (QA v51 FIND-FL, FIND-FM): U+0622 matches U+0627 U+0653 (matching only); every occurrence of a single run is listed and short runs are flagged', () => {
+  // A made-up Quran list: placeholder words from code points, one word written with U+0627 U+0653.
+  const w = (...n: number[]) => cp(...n);
+  const a1 = [w(0x628, 0x627, 0x653, 0x628), w(0x62a, 0x62b), w(0x62c, 0x62d), w(0x62e, 0x62f), w(0x631, 0x632)].join(' ');
+  const a2 = [w(0x633, 0x634), w(0x635, 0x636), w(0x637, 0x638), w(0x639, 0x63a), w(0x641, 0x642), w(0x643, 0x644), w(0x645, 0x646), w(0x647, 0x648), w(0x649, 0x64a), w(0x62a, 0x62b), w(0x62c, 0x62d), w(0x62e, 0x62f)].join(' ');
+  const qlist = [{ sora: 1, aya_no: 1, aya_text: a1 }, { sora: 2, aya_no: 1, aya_text: a2 }, { sora: 3, aya_no: 1, aya_text: [w(0x641, 0x642), w(0x62a, 0x62b), w(0x62c, 0x62d), w(0x62e, 0x62f), w(0x631, 0x632)].join(' ') }];
+  const forms = [quranWords(qlist, 'uthmani')];
+  // The item writes that word with the precomposed U+0622: still the whole ayah (Q).
+  const item = [w(0x628, 0x622, 0x628), w(0x62a, 0x62b), w(0x62c, 0x62d), w(0x62e, 0x62f), w(0x631, 0x632)].join(' ');
+  assert.equal(classify(item, forms).cls, 'Q');
+  // Three words that occur in 1:1, 2:1 and 3:1: P, every occurrence listed, a short run flagged.
+  const run = [w(0x62a, 0x62b), w(0x62c, 0x62d), w(0x62e, 0x62f)].join(' ');
+  const m = classify(run, forms);
+  assert.equal(m.cls, 'P');
+  assert.deepEqual(m.refs.map((r) => `${r.s}:${r.a}`), ['1:1', '2:1', '3:1']);
+  assert.ok(m.shortRun && m.shortRun.words === 3);
+});
+
+test('V51-U11 (QA v51 FIND-FK, D-157): the letters scan also reads a page as rendered, so words split by tags are found', async () => {
+  const { probesFrom, hitsIn, renderedText } = await import('../../scripts/letters-scan.ts');
+  const probes = probesFrom(list);
+  const bare = list.map((a) => bareAyah(a.aya_text_emlaey ?? '')).find((x) => x.split(' ').length >= 5)!;
+  const html = `<p>${bare.split(' ').map((x) => `<u>${x}</u>`).join(' ')}</p>`;
+  assert.equal(hitsIn(html, probes), 0, 'the raw file holds no continuous run');
+  assert.ok(hitsIn(renderedText(html), probes) > 0, 'the rendered text does');
+  assert.equal(renderedText('<p>a</p><p>b</p>'), ' a  b ', 'block tags become spaces');
 });

@@ -12,7 +12,7 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
 ---
 <Layout lang={lang} title={`${t(lang, 'tabSettings')} - ${t(lang, 'siteName')}`} alt={settingsPath(other)} tab="settings">
   <h1 class="home-title">{t(lang, 'tabSettings')}</h1>
-  <SettingsScreen lang={lang} counts={counts} names={names} audio={audioOn} tafseer={tafseerOn} dev={dev} journey={journeyOn} duasPool={duas ? duas.pool.length : undefined} client:idle />
+  <SettingsScreen lang={lang} counts={counts} names={names} audio={audioOn} tafseer={tafseerOn} dev={dev} journey={journeyOn} {...(duas ? { duasPool: duas.pool.length } : {})} client:idle />
   {/* Kit v49 (D-426): the Sources section, the only place the source notes are shown: the Quran
       text source details (the box that was in every page's footer, same content), the Quran
       Foundation credits where this build has Tafseer or recitation (D-253, D-254 wording as

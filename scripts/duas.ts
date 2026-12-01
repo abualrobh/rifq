@@ -70,17 +70,19 @@ export function writeOutputs(d: HisnData, m: Map<number, Match>, an: Anomaly[], 
   writeFileSync(join(out, 'hisn-data.json'), JSON.stringify(d));
   const flags = (id: number, title = false) => an.filter((a) => a.id === id && a.kind.startsWith('title') === title).map((a) => (a.detail ? `${a.kind}(${a.detail})` : a.kind)).join(';');
   writeFileSync(join(out, 'match-report.csv'), csv([
-    ['id', 'chapter', 'class', 'words', 'candidates', 'runs', 'diff_word', 'diff_item_hex', 'diff_quran_hex'],
-    ...d.items.map((it) => { const x = m.get(it.id) as Match; return [it.id, it.chapter, x.cls, x.words, x.refs.map(refText).join(';'), x.runs.map((r) => `${r.from}+${r.len}@${r.form}`).join(';'), x.diff?.word ?? '', x.diff?.item ?? '', x.diff?.quran ?? '']; }),
+    ['id', 'chapter', 'class', 'words', 'candidates', 'occurrences', 'short_run', 'runs', 'diff_word', 'diff_item_hex', 'diff_quran_hex'],
+    ...d.items.map((it) => { const x = m.get(it.id) as Match; return [it.id, it.chapter, x.cls, x.words, x.refs.map(refText).join(';'), x.occurrences?.length ?? '', x.shortRun ? `${x.shortRun.words}/${x.shortRun.ayahWords}` : '', x.runs.map((r) => `${r.from}+${r.len}@${r.form}`).join(';'), x.diff?.word ?? '', x.diff?.item ?? '', x.diff?.quran ?? '']; }),
   ]));
   writeFileSync(join(out, 'mapping.json'), JSON.stringify({ format: 'rifq-hisn-mapping', v: 1, status: 'draft', note: 'Program classes, every entry unconfirmed (D-435 A)', items: d.items.map((it) => { const x = m.get(it.id) as Match; return { id: it.id, cls: x.cls, refs: x.refs.map(refText), confirmed: false }; }) }, null, 1));
   writeFileSync(join(out, 'anomalies.json'), JSON.stringify(an.map(anomalyKey), null, 1));
   if (review) {
     mkdirSync(review, { recursive: true });
-    writeFileSync(join(review, 'hisn-review-v1.csv'), csv([
-      ['kind', 'id', 'chapter', 'class', 'candidates', 'repeat', 'anomalies', 'hamzeh_decision', 'hamzeh_note', 'hamzeh_en_title', 'hamzeh_typed_title', 'date'],
-      ...d.items.map((it) => { const x = m.get(it.id) as Match; return ['item', it.id, it.chapter, x.cls, x.refs.map(refText).join(';'), it.repeat, flags(it.id), '', '', '', '', '']; }),
-      ...d.chapters.map((c) => ['title', c.id, c.id, '', '', '', flags(c.id, true), '', '', '', '', '']),
+    // Kit v51.1: sheet v2 (v1 kept). New columns: program_flags (FIND-FM: a short P run, and how many
+    // places in the Quran hold the same words) and one typed-title column per language (FIND-FN).
+    writeFileSync(join(review, REVIEW_FILE), csv([
+      ['kind', 'id', 'chapter', 'class', 'candidates', 'program_flags', 'repeat', 'anomalies', 'hamzeh_decision', 'hamzeh_note', 'hamzeh_en_title', 'hamzeh_typed_title_ar', 'hamzeh_typed_title_en', 'date'],
+      ...d.items.map((it) => { const x = m.get(it.id) as Match; const f = [x.shortRun ? `short-run(${x.shortRun.words}/${x.shortRun.ayahWords} words)` : '', (x.occurrences?.length ?? 0) > 1 ? `occurs-${x.occurrences!.length}-times` : ''].filter(Boolean).join(';'); return ['item', it.id, it.chapter, x.cls, x.refs.map(refText).join(';'), f, it.repeat, flags(it.id), '', '', '', '', '', '']; }),
+      ...d.chapters.map((c) => ['title', c.id, c.id, '', '', '', '', flags(c.id, true), '', '', '', '', '', '']),
     ]));
   }
 }
@@ -111,6 +113,7 @@ export function fromReview(csvText: string, d: HisnData, draft: MapEntry[], deci
     if (!r || !e) throw new Error(`duas review: item row missing (id ${it.id})`);
     const v = r.hamzeh_decision.trim().toLowerCase();
     const ref = /^reference is (\d{1,3}:\d{1,3}(?:-\d{1,3})?)$/.exec(v);
+    if (v === 'ok' && (e.cls === 'Q' || e.cls === 'P') && e.refs.length > 1) throw new Error(`duas review: several candidates, write "reference is S:A-B" (id ${it.id})`);
     if (v === 'ok') items.push({ ...e, confirmed: true, decision: 'ok' });
     else if (v === 'leave out') items.push({ ...e, confirmed: false, decision: 'leave-out' });
     else if (v === 'show as n') items.push({ ...e, cls: e.cls, confirmed: false, decision: 'as-n' });
@@ -123,15 +126,18 @@ export function fromReview(csvText: string, d: HisnData, draft: MapEntry[], deci
     const ar = r.hamzeh_decision.trim().toLowerCase(), en = r.hamzeh_en_title.trim().toLowerCase();
     if (ar !== 'ok' && ar !== 'fix') throw new Error(`duas review: no title decision (id ${c.id})`);
     if (en !== 'ok' && en !== 'fix') throw new Error(`duas review: no English title decision (id ${c.id})`);
-    if (ar === 'fix' || en === 'fix') {
-      if (!r.hamzeh_typed_title.trim()) throw new Error(`duas review: fix without typed title (id ${c.id})`);
-      titles.push({ chapter: c.id, lang: ar === 'fix' ? 'ar' : 'en', text: r.hamzeh_typed_title, decision, date: r.date });
+    // FIND-FN: each language's fix has its own typed column; a fix without its typed text stops.
+    for (const [lang, fix, typed] of [['ar', ar, r.hamzeh_typed_title_ar], ['en', en, r.hamzeh_typed_title_en]] as const) {
+      if (fix !== 'fix') continue;
+      if (!(typed ?? '').trim()) throw new Error(`duas review: ${lang} title fix without typed title (id ${c.id})`);
+      titles.push({ chapter: c.id, lang, text: typed, decision, date: r.date });
     }
   }
   const pool = items.filter((e) => (e.cls === 'Q' || e.cls === 'P') && e.confirmed && e.decision === 'ok').map((e) => e.id);
   return { mapping: { format: 'rifq-hisn-mapping', v: 1, status: 'reviewed', decision, items }, pool, titles };
 }
 
+export const REVIEW_FILE = 'hisn-review-v2.csv';
 export function counts(m: Map<number, Match>) {
   const c: Record<string, number[]> = { Q: [], P: [], M: [], X: [], N: [] };
   for (const [id, x] of m) c[x.cls].push(id);

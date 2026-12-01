@@ -258,8 +258,14 @@ test('V51-08 (AC14, AC11): /dev/duas-check/ lists every item with class, candida
   const page = await open(browser, '/dev/duas-check/', { lang: 'en' });
   await expect(page.locator('[data-du-check]')).toHaveCount(267);
   for (const c of ['Q', 'P', 'M', 'X', 'N']) await expect(page.locator(`details[data-du-class="${c}"] [data-du-check]`)).toHaveCount(view!.counts[c]);
-  for (const id of [1, 4, 70, 128, 236, 267]) {
+  for (const id of [1, 4, 128, 236, 267]) {
     expect(await page.locator(`[data-du-src="${id}"]`).evaluate((e) => e.textContent), `item ${id}`).toBe(item(id).ar);
+  }
+  // Kit v51.1 (QA v51 FIND-FK): held items are listed by id only, with no text; the Quran side is
+  // RIFQ's Uthmani text only (aya_text with its marks).
+  for (const x of view!.items.filter((y) => y.held === 'd157')) {
+    await expect(page.locator(`[data-du-check="${x.id}"][data-du-held]`)).toHaveCount(1);
+    await expect(page.locator(`[data-du-src="${x.id}"]`)).toHaveCount(0);
   }
   await expect(page.locator('details[data-du-class="X"] [data-du-diff]')).toHaveCount(view!.counts.X);
   await expect(page.locator('[data-du-summary]')).toContainText(view!.fingerprints.data);

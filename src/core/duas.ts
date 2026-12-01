@@ -145,6 +145,13 @@ export function anomalies(d: HisnData): Anomaly[] {
 export const anomalyKey = (a: Anomaly) => `${a.kind}|${a.id}|${a.detail}`;
 
 // ----- matching -----
+// Kit v51.1 (QA v51 FIND-FL): canonical equivalence for matching only. U+0622 (alef with madda above)
+// is canonically U+0627 U+0653; the folding removes the combining madda but kept the precomposed
+// letter, so equal words failed. Both sides are decomposed here before the letters-only form. The
+// hamza seats (U+0623 to U+0626) already match: the folding composes their decomposed forms. Never
+// applied to displayed text, which stays as stored.
+const MADDA = String.fromCodePoint(0x622), MADDA_DEC = String.fromCodePoint(0x627, 0x653);
+export const matchWords = (s: string) => lettersOnlyWords(s.split(MADDA).join(MADDA_DEC));
 export type QuranAyah = { sora: number; aya_no: number; aya_text: string; aya_text_emlaey?: string };
 type QWord = { w: string; s: number; a: number; k: number; first: boolean; last: boolean };
 export type QuranWords = { form: 'uthmani' | 'emlaey'; words: QWord[]; tri: Map<string, number[]> };
@@ -153,7 +160,7 @@ export function quranWords(list: QuranAyah[], form: 'uthmani' | 'emlaey'): Quran
   for (const x of list) {
     const text = form === 'uthmani' ? bareAyah(x.aya_text) : x.aya_text_emlaey;
     if (typeof text !== 'string') continue;
-    const ws = lettersOnlyWords(text);
+    const ws = matchWords(text);
     ws.forEach((w, i) => words.push({ w, s: x.sora, a: x.aya_no, k: i, first: i === 0, last: i === ws.length - 1 }));
   }
   const tri = new Map<string, number[]>();
@@ -169,7 +176,9 @@ export type Run = { from: number; len: number; qlen: number; form: 'uthmani' | '
 export type Ref = { s: number; a: number; b: number };
 // diff: the first differing item word (its index and code points in hex) and, for a broken run,
 // the Quran word there (ayah and place, code points in hex; empty for an ornate passage).
-export type Match = { cls: 'Q' | 'P' | 'M' | 'X' | 'N'; words: number; runs: Run[]; refs: Ref[]; diff: { word: number; item: string; quran: string; s?: number; a?: number; k?: number; form?: 'uthmani' | 'emlaey' } | null };
+// occurrences (single-run items, Q and P): every place in the Quran where the item's words occur whole
+// (QA FIND-FM); shortRun: a P item of 5 words or fewer, or under half of its ayah's words.
+export type Match = { cls: 'Q' | 'P' | 'M' | 'X' | 'N'; words: number; runs: Run[]; refs: Ref[]; occurrences?: (Ref & { whole: boolean; form: 'uthmani' | 'emlaey' })[]; shortRun?: { words: number; ayahWords: number } | null; diff: { word: number; item: string; quran: string; s?: number; a?: number; k?: number; form?: 'uthmani' | 'emlaey' } | null };
 
 // A run starts with 3 equal words and goes on while the words are equal. Letters-only means spaces
 // do not count (RQ-014 Definitions), so a run also goes on across one word written as two in either
@@ -214,15 +223,15 @@ function ornateRanges(text: string): [number, number][] {
   const re = new RegExp(`[${ORN_C}${ORN_O}]([^${ORN_C}${ORN_O}]*)[${ORN_C}${ORN_O}]`, 'gu');
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    const before = lettersOnlyWords(text.slice(0, m.index)).length;
-    const n = lettersOnlyWords(m[1]).length;
+    const before = matchWords(text.slice(0, m.index)).length;
+    const n = matchWords(m[1]).length;
     if (n >= 3) out.push([before, before + n]);
   }
   return out;
 }
 
 export function classify(text: string, forms: QuranWords[]): Match {
-  const W = lettersOnlyWords(text);
+  const W = matchWords(text);
   let pick = { runs: [] as (Run & { p: number })[], covered: 0, q: forms[0] };
   for (const q of forms) { const r = runsIn(W, q); if (r.covered > pick.covered) pick = { ...r, q }; }
   const { runs, q } = pick;
@@ -250,7 +259,24 @@ export function classify(text: string, forms: QuranWords[]): Match {
   if (diff) return { cls: 'X', words: W.length, runs: plain, refs, diff };
   if (!plain.length) return { cls: 'N', words: W.length, runs: [], refs: [], diff: null };
   if (plain.length === 1 && plain[0].len === W.length && plain[0].s1 === plain[0].s2) {
-    return { cls: plain[0].whole ? 'Q' : 'P', words: W.length, runs: plain, refs, diff: null };
+    const cls = plain[0].whole ? 'Q' : 'P';
+    // Every whole occurrence of the item's words, in either form (FIND-FM).
+    const seen = new Set<string>();
+    const occurrences: NonNullable<Match['occurrences']> = [];
+    for (const qq of forms) for (const p of qq.tri.get(`${W[0]} ${W[1]} ${W[2]}`) ?? []) {
+      const r = extend(W, 0, qq.words, p);
+      if (r.len !== W.length) continue;
+      const a = qq.words[p], b = qq.words[p + r.qlen - 1];
+      if (a.s !== b.s) continue;
+      const k = `${a.s}:${a.a}-${b.a}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      occurrences.push({ s: a.s, a: a.a, b: b.a, whole: a.first && b.last, form: qq.form });
+    }
+    occurrences.sort((x, y) => x.s - y.s || x.a - y.a);
+    const ayahWords = cls === 'P' ? q.words.filter((w) => w.s === plain[0].s1 && w.a >= plain[0].a1 && w.a <= plain[0].a2).length : 0;
+    const shortRun = cls === 'P' && (W.length <= 5 || W.length * 2 < ayahWords) ? { words: W.length, ayahWords } : null;
+    return { cls, words: W.length, runs: plain, refs: occurrences.map(({ s, a, b }) => ({ s, a, b })), occurrences, shortRun, diff: null };
   }
   return { cls: 'M', words: W.length, runs: plain, refs, diff: null };
 }

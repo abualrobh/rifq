@@ -23,7 +23,7 @@ import { hitsIn, probesFrom } from './letters-scan.ts';
 export type DuasOpts = { src: string; record: string; mapping?: string; titles?: string; approval?: string };
 // held: why a shown item is held back for now ('d157': its source text holds a whole ayah in bare
 // letters, which the D-157 build check forbids in served files; a decision is needed).
-export type ViewItem = { id: number; chapter: number; ar: string; repeat: number; cls: Match['cls']; refs: Ref[]; shown: Shown; flags: string[]; runs: Run[]; diff: Match['diff']; words: number; confirmed: boolean; held?: 'd157' };
+export type ViewItem = { id: number; chapter: number; ar: string; repeat: number; cls: Match['cls']; refs: Ref[]; shown: Shown; flags: string[]; runs: Run[]; diff: Match['diff']; words: number; confirmed: boolean; held?: 'd157'; shortRun?: Match['shortRun']; occurrences?: Match['occurrences'] };
 export type DuasView = {
   draft: boolean; source: { name: string; date: string; files: Record<string, string> };
   chapters: { id: number; titleAr: string; titleEn: string; items: number[]; shown: number; hidden: number }[];
@@ -61,14 +61,15 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
     const e = entries[i];
     const x = matches.get(it.id);
     const refs = e.refs.map(parseRef).filter((r): r is Ref => r !== null);
-    return { id: it.id, chapter: it.chapter, ar: it.ar, repeat: it.repeat, cls: e.cls, refs, shown: shownAs(e), flags: an.filter((a) => a.id === it.id && !a.kind.startsWith('title')).map((a) => a.kind), runs: x?.runs ?? [], diff: x?.diff ?? null, words: x?.words ?? 0, confirmed: e.confirmed };
+    return { id: it.id, chapter: it.chapter, ar: it.ar, repeat: it.repeat, cls: e.cls, refs, shown: shownAs(e), flags: an.filter((a) => a.id === it.id && !a.kind.startsWith('title')).map((a) => a.kind), runs: x?.runs ?? [], diff: x?.diff ?? null, words: x?.words ?? 0, confirmed: e.confirmed, shortRun: x?.shortRun ?? null, occurrences: x?.occurrences };
   });
   // D-157: the static site may not hold the letters-only form of any ayah (scripts/letters-scan.ts).
   // A source text written in bare letters can hold one whole; such an item is held back (not shown)
   // until Hamzeh decides, and listed by id. The text is never changed.
   const probes = probesFrom(quran);
   const held: number[] = [];
-  for (const x of items) if (x.shown === 'text' && hitsIn(x.ar, probes) > 0) { x.shown = 'hidden'; x.held = 'd157'; held.push(x.id); }
+  // Kit v51.1 (FIND-FK): every item, shown or not, since the check page lists hidden items too.
+  for (const x of items) if (hitsIn(x.ar, probes) > 0) { x.shown = 'hidden'; x.held = 'd157'; held.push(x.id); }
   // D-447 A: the pool is the shown Quranic items (Q and P), in id order.
   const pool = items.filter((x) => x.shown === 'quran').map((x) => x.id);
   const dataRaw = JSON.stringify(data);

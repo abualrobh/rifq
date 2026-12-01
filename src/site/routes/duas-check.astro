@@ -8,8 +8,7 @@
 // nothing: decisions go on the review sheet. Texts are shown exactly as stored (underlines are markup
 // around whole words, the characters are unchanged). Developer text in English only (not in B-09).
 import Layout from '../layouts/Layout.astro';
-import { lettersOnlyWords } from '../../core/tafseer-quotes.ts';
-import { refText } from '../../core/duas.ts';
+import { matchWords, refText } from '../../core/duas.ts';
 import { duas, chapterById, type ViewItem } from '../lib/duas';
 import { surahs } from '../lib/data';
 const v = duas!;
@@ -23,29 +22,32 @@ function marked(text: string, on: Set<number>, diff: number | null): Tok[] {
   for (const part of text.split(/(\s+)/)) {
     if (!part) continue;
     if (/^\s+$/.test(part)) { out.push({ text: part, on: false, diff: false }); continue; }
-    const n = lettersOnlyWords(part).length;
+    const n = matchWords(part).length;
     const idx = Array.from({ length: n }, (_, i) => w + i);
     out.push({ text: part, on: idx.some((i) => on.has(i)), diff: diff !== null && idx.includes(diff) });
     w += n;
   }
   return out;
 }
-// The Quran text of a run's ayat in the form it matched (aya_text or aya_text_emlaey), marked.
+// The Quran side of a run, always in RIFQ's Uthmani form (aya_text with its marks; kit v51.1, QA v51
+// FIND-FK: never the plain spelling, whose bare letters D-157 keeps out of served files). A run
+// matched in the plain spelling is underlined by word place only where the ayah has as many words in
+// both forms; otherwise its words are not underlined (said on the card).
 function quranSide(it: ViewItem, k: number) {
   const r = it.runs[k];
-  const ayat: { ref: string; toks: Tok[] }[] = [];
-  let pos = 0; // letters-only words before this ayah, counted from the run's first ayah
+  const ayat: { ref: string; toks: Tok[]; aligned: boolean }[] = [];
+  let pos = 0; // words before this ayah, counted from the run's first ayah, in the matched form
   for (let s = r.s1; s <= r.s2; s++) {
     const su = surahs[s - 1];
     if (!su) continue;
     for (const a of su.items) {
       if ((s === r.s1 && a.aya_no < r.a1) || (s === r.s2 && a.aya_no > r.a2)) continue;
-      const text = r.form === 'uthmani' ? a.aya_text : a.aya_text_emlaey ?? '';
+      const n = matchWords(r.form === 'uthmani' ? a.aya_text : a.aya_text_emlaey ?? '').length;
+      const aligned = r.form === 'uthmani' || matchWords(a.aya_text).length === n;
       const on = new Set<number>();
-      const n = lettersOnlyWords(text).length; // the stored ayah number adds no letters-only word
-      for (let i = 0; i < n; i++) { const g = pos + i; if (g >= r.k1 && g < r.k1 + r.qlen) on.add(i); }
-      const d = it.diff && it.diff.s === s && it.diff.a === a.aya_no && it.diff.form === r.form ? it.diff.k ?? null : null;
-      ayat.push({ ref: `${s}:${a.aya_no}`, toks: marked(text, on, d) });
+      if (aligned) for (let i = 0; i < n; i++) { const g = pos + i; if (g >= r.k1 && g < r.k1 + r.qlen) on.add(i); }
+      const d = aligned && it.diff && it.diff.s === s && it.diff.a === a.aya_no && it.diff.form === r.form ? it.diff.k ?? null : null;
+      ayat.push({ ref: `${s}:${a.aya_no}`, toks: marked(a.aya_text, on, d), aligned });
       pos += n;
     }
   }
@@ -69,15 +71,16 @@ const byClass = Object.fromEntries(CLASSES.map((c) => [c, v.items.filter((x) => 
     <details class="du-check-class" data-du-class={c} open={c === 'X'}>
       <summary>Class {c} ({byClass[c].length})</summary>
       {byClass[c].map((it) => { const ch = chapterById(it.chapter)!; const on = covered(it); return (
+        it.held === 'd157' ? <article class="du-check" id={`i${it.id}`} data-du-check={it.id} data-du-held><h3>Item {it.id} · chapter {it.chapter}</h3><p>Held (D-157): its source text holds a whole ayah in bare letters, so it is not shown here or on any page. Class {it.cls} · candidates: {it.refs.map(refText).join('; ') || 'none'}. A decision is needed.</p></article> :
         <article class="du-check" id={`i${it.id}`} data-du-check={it.id}>
           <h3>Item {it.id} · chapter {it.chapter}: <span lang="ar" dir="rtl">{ch.titleAr}</span> · <span lang="en">{ch.titleEn}</span></h3>
-          <p>Repeat {it.repeat} · class {it.cls} · shown: {it.shown}{it.held === 'd157' ? ' (held: its source text holds a whole ayah in bare letters, D-157; needs a decision)' : ''} · candidates: {it.refs.map(refText).join('; ') || 'none'}{it.flags.length ? ` · flags: ${it.flags.join(', ')}` : ''}{(v.titleFlags[it.chapter] ?? []).length && ch.items[0] === it.id ? ` · title flags: ${(v.titleFlags[it.chapter] ?? []).join(', ')}` : ''}</p>
+          <p>Repeat {it.repeat} · class {it.cls} · shown: {it.shown}{it.shortRun ? ` · SHORT RUN: ${it.shortRun.words} of ${it.shortRun.ayahWords} words of its ayah (D-433 would show the whole ayah)` : ''}{(it.occurrences?.length ?? 0) > 1 ? ` · the same words occur ${it.occurrences!.length} times: ${it.occurrences!.map((o) => refText(o)).join('; ')}` : ''} · candidates: {it.refs.map(refText).join('; ') || 'none'}{it.flags.length ? ` · flags: ${it.flags.join(', ')}` : ''}{(v.titleFlags[it.chapter] ?? []).length && ch.items[0] === it.id ? ` · title flags: ${(v.titleFlags[it.chapter] ?? []).join(', ')}` : ''}</p>
           {it.diff && <p data-du-diff>First difference at item word {it.diff.word}: item <code>{it.diff.item}</code>{it.diff.quran ? <> · Quran ({it.diff.form}, {it.diff.s}:{it.diff.a} word {it.diff.k}) <code>{it.diff.quran}</code></> : ' (in ornate parentheses, not matched)'}</p>}
           <div class="du-check-cols">
             <div><p class="du-check-h">Source text</p><p class="du-check-text" lang="ar" dir="rtl" data-du-src={it.id}>{marked(it.ar, on, it.diff?.word ?? null).map((x) => (x.diff ? <mark>{x.text}</mark> : x.on ? <u>{x.text}</u> : x.text))}</p></div>
             {it.runs.length > 0 && <div>{it.runs.map((_, k) => { const q = quranSide(it, k); return (
-              <><p class="du-check-h">RIFQ ({q.form === 'uthmani' ? 'aya_text' : 'aya_text_emlaey'}), run {k + 1}</p>
-              {q.ayat.map((a) => <p class="du-check-text" lang="ar" dir="rtl" data-du-ayah={a.ref}><span class="du-check-ref" dir="ltr">{a.ref}</span> {a.toks.map((x) => (x.diff ? <mark>{x.text}</mark> : x.on ? <u>{x.text}</u> : x.text))}</p>)}</>); })}</div>}
+              <><p class="du-check-h">RIFQ's text (aya_text), run {k + 1}{q.form === 'emlaey' ? ', matched in the plain spelling' : ''}</p>
+              {q.ayat.map((a) => <p class="du-check-text" lang="ar" dir="rtl" data-du-ayah={a.ref}><span class="du-check-ref" dir="ltr">{a.ref}{a.aligned ? '' : ' (word counts differ between the two spellings: not underlined)'}</span> {a.toks.map((x) => (x.diff ? <mark>{x.text}</mark> : x.on ? <u>{x.text}</u> : x.text))}</p>)}</>); })}</div>}
           </div>
         </article>); })}
     </details>

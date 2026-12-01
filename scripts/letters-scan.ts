@@ -62,6 +62,13 @@ export function hitsIn(text: string, p: Probes): number {
   return hits;
 }
 
+// Kit v51.1 (QA v51 FIND-FK): the text a page renders, as a reader sees it. Inline tags (<u>,
+// <mark>, <span>, <bdi>, <a>, ...) are removed with nothing in their place, so words split by them
+// are joined again; block tags become a space. Entities are decoded by hitsIn.
+const BLOCK = /<\/?(?:p|div|li|ul|ol|br|h[1-6]|article|section|blockquote|figure|td|tr|table|dt|dd|dl|header|footer|main|nav|details|summary|dialog|form|label)\b[^>]*>/gi;
+export function renderedText(html: string): string {
+  return html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(BLOCK, ' ').replace(/<[^>]+>/g, '');
+}
 export function scanFolder(dir: string, p: Probes): { files: number; hits: { file: string; n: number }[] } {
   let files = 0;
   const hits: { file: string; n: number }[] = [];
@@ -73,7 +80,8 @@ export function scanFolder(dir: string, p: Probes): { files: number; hits: { fil
       // Kit v32: each file is also read as UTF-16LE (the Worker's data module holds the letters as
       // UTF-16 code units), so a copy in either encoding is found.
       const b = readFileSync(f);
-      const k = Math.max(hitsIn(b.toString('utf8'), p), hitsIn(b.toString('utf16le'), p), b.length > 1 ? hitsIn(b.subarray(1).toString('utf16le'), p) : 0);
+      // Kit v51.1: an HTML page is also read as its rendered text (FIND-FK).
+      const k = Math.max(hitsIn(b.toString('utf8'), p), hitsIn(b.toString('utf16le'), p), b.length > 1 ? hitsIn(b.subarray(1).toString('utf16le'), p) : 0, /\.html?$/i.test(n) ? hitsIn(renderedText(b.toString('utf8')), p) : 0);
       if (k) hits.push({ file: relative(dir, f), n: k });
     }
   };
