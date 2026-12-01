@@ -162,7 +162,9 @@ for (const lang of LANGS) {
   test(`V49-05 (D-424 A): the invite card has no on-device line; Daily keeps the place and method link; ${lang}`, async ({ browser }) => {
     let page = await open(browser, home(lang), { lang, prayer: null });
     const inv = page.locator('[data-pr-card="invite"]');
-    await expect(inv).toHaveText(t(lang, 'prayerInviteTitle'));
+    // Kit v50 (D-428 A): the title and the choose-your-city line (V50-01 checks it in full).
+    await expect(inv.locator('.jn-hk')).toHaveText(t(lang, 'prayerInviteTitle'));
+    await expect(inv.locator('[data-pr-invite-line]')).toHaveText(t(lang, 'prayerInviteChoose'));
     expect(await page.locator('main').innerText()).not.toContain(t(lang, 'prayerInviteLine'));
     await page.context().close();
     page = await open(browser, home(lang), { lang, prayer: '{bad' });
