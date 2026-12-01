@@ -17,6 +17,9 @@ export default function SavedDuas({ lang, items }: { lang: Lang; items: Record<n
     return () => { window.removeEventListener('storage', onStore); document.removeEventListener(DUAS_EVENT, read); };
   }, []);
   const ids = r?.ids ?? [];
+  // Drawn only once the device has been read, after the bookmark list above it (no layout shift,
+  // RQ-008 AC93): nothing in the static HTML.
+  if (!r) return null;
   return (
     <section className="home-sec du-saved" aria-labelledby="du-saved-h" data-du-saved>
       <h2 id="du-saved-h">{t(lang, 'hisnSavedHeading', { n: ids.length })}</h2>

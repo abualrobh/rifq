@@ -42,20 +42,20 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
   for (const a of an) byKind[a.kind] = (byKind[a.kind] ?? 0) + 1;
   // The mapping: Hamzeh's reviewed file, or the program's draft (every entry unconfirmed).
   let entries: MapEntry[];
-  let draft = true;
   let matches = new Map<number, Match>();
+  let mapRaw: string;
   if (o.mapping) {
-    const m = JSON.parse(readFileSync(o.mapping, 'utf8')) as { status?: string; items: MapEntry[] };
-    entries = m.items;
-    draft = m.status !== 'approved';
+    mapRaw = readFileSync(o.mapping, 'utf8');
+    entries = (JSON.parse(mapRaw) as { items: MapEntry[] }).items;
   } else {
     const forms = [quranWords(quran, 'uthmani'), quranWords(quran, 'emlaey')];
     matches = new Map(data.items.map((it) => [it.id, classify(it.ar, forms)]));
     entries = data.items.map((it) => { const x = matches.get(it.id) as Match; return { id: it.id, cls: x.cls, refs: x.refs.map(refText), confirmed: false }; });
+    mapRaw = JSON.stringify({ format: 'rifq-hisn-mapping', v: 1, status: 'draft', items: entries });
   }
   if (entries.length !== data.items.length || entries.some((e, i) => e.id !== data.items[i].id)) throw new Error('duas check failed: mapping-ids');
-  const overrides: TitleOverride[] = o.titles ? JSON.parse(readFileSync(o.titles, 'utf8')) : [];
-  const mapRaw = JSON.stringify(entries), titlesRaw = JSON.stringify(overrides);
+  const titlesRaw = o.titles ? readFileSync(o.titles, 'utf8') : '[]';
+  const overrides: TitleOverride[] = JSON.parse(titlesRaw);
   // AC8 (D-440 A): a release build only with an approval whose hashes equal what is built.
   const items: ViewItem[] = data.items.map((it, i) => {
     const e = entries[i];
@@ -72,18 +72,20 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
   // D-447 A: the pool is the shown Quranic items (Q and P), in id order.
   const pool = items.filter((x) => x.shown === 'quran').map((x) => x.id);
   const dataRaw = JSON.stringify(data);
+  // The mapping and title files are hashed by their bytes, as scripts/duas.ts --from-review prints them.
   const fingerprints = { data: sha(dataRaw), mapping: sha(mapRaw), pool: sha(JSON.stringify(pool)), titles: sha(titlesRaw) };
-  if (mode === 'release') {
-    let why = '';
-    if (!o.approval) why = 'no approval file (D-440 A: no release without an approved list)';
-    else {
-      const ap = JSON.parse(readFileSync(o.approval, 'utf8')) as Record<string, string>;
-      if (ap.data !== fingerprints.data || ap.mapping !== fingerprints.mapping || ap.pool !== fingerprints.pool || ap.titles !== fingerprints.titles) why = 'approval hashes differ';
-      else if (draft || entries.some((e) => !e.confirmed && !e.decision)) why = 'an item has no decision';
-      else if (!equal) why = 'the anomaly list differs from the recorded one';
-    }
-    if (why) { log({ step: 'duas', mode, left: 'out', reason: why }); return null; }
+  // Approved data (D-435 A): an approval file whose hashes equal these, every item decided, and the
+  // anomaly list equal to the recorded one. Anything else is draft data.
+  let why = '';
+  if (!o.approval) why = 'no approval file (D-440 A: no release without an approved list)';
+  else {
+    const ap = JSON.parse(readFileSync(o.approval, 'utf8')) as Record<string, string>;
+    if (ap.data !== fingerprints.data || ap.mapping !== fingerprints.mapping || ap.pool !== fingerprints.pool || ap.titles !== fingerprints.titles) why = 'approval hashes differ';
+    else if (entries.some((e) => !e.decision)) why = 'an item has no decision';
+    else if (!equal) why = 'the anomaly list differs from the recorded one';
   }
+  const draft = why !== '';
+  if (mode === 'release' && why) { log({ step: 'duas', mode, left: 'out', reason: why }); return null; }
   const chapters = data.chapters.map((c) => {
     const its = items.filter((x) => x.chapter === c.id);
     return { id: c.id, titleAr: titleFor(c, 'ar', overrides), titleEn: titleFor(c, 'en', overrides), items: c.items, shown: its.filter((x) => x.shown !== 'hidden').length, hidden: its.filter((x) => x.shown === 'hidden').length };

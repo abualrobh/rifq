@@ -164,3 +164,44 @@ test('V51-U08 (AC8, D-440 A): a release build shows the duas only with a matchin
   assert.deepEqual(draft.view.items.map((x) => x.shown), ['hidden', 'text', 'hidden', 'text', 'hidden', 'hidden', 'text']);
   assert.deepEqual(draft.view.pool, []);
 });
+
+test('V51-U09 (AC15, AC16, D-435 A, D-454 A): the review sheet has every row and no text; a completed sheet gives the final mapping, pool and title overrides, and their hashes approve a release', async () => {
+  const { writeOutputs, fromReview, parseCsv } = await import('../../scripts/duas.ts');
+  const d = loadHisn(fx.src, rec);
+  const forms = [quranWords(list, 'uthmani'), quranWords(list, 'emlaey')];
+  const m = new Map(d.items.map((it) => [it.id, classify(it.ar, forms)]));
+  const out = join(dir, 'review');
+  writeOutputs(d, m, anomalies(d), join(out, 'derived'), out);
+  const sheet = readFileSync(join(out, 'hisn-review-v1.csv'), 'utf8');
+  const rows = parseCsv(sheet);
+  assert.equal(rows.filter((r) => r.kind === 'item').length, 7);
+  assert.equal(rows.filter((r) => r.kind === 'title').length, 4);
+  assert.ok(![...sheet].some((c) => { const n = c.codePointAt(0) as number; return n >= 0x600 && n <= 0x6ff; }), 'no text in the sheet');
+  const draft = d.items.map((it) => ({ id: it.id, cls: m.get(it.id)!.cls, refs: m.get(it.id)!.refs.map((r) => (r.a === r.b ? `${r.s}:${r.a}` : `${r.s}:${r.a}-${r.b}`)), confirmed: false }));
+  // An incomplete sheet stops.
+  assert.throws(() => fromReview(sheet, d, draft, 'D-test'), /no decision \(id 1\)/);
+  // Hamzeh's decisions: OK for 1, 3 and 6; leave out 5; show 2, 4, 7 as they are; one title fix.
+  const typed = cp(0x62a, 0x633, 0x62a);
+  const filled = sheet.split('\n').map((line, i) => {
+    if (i === 0 || !line) return line;
+    const c = line.split(',');
+    if (c[0] === 'item') c[7] = c[1] === '5' ? 'leave out' : 'OK';
+    if (c[0] === 'title') { c[7] = c[1] === '2' ? 'fix' : 'OK'; c[9] = 'OK'; if (c[1] === '2') c[10] = typed; c[11] = '2026-12-02'; }
+    return c.join(',');
+  }).join('\n');
+  const r = fromReview(filled, d, draft, 'D-test');
+  assert.deepEqual(r.pool, [1, 3, 6]);
+  assert.equal(r.mapping.items.find((x: { id: number }) => x.id === 5)!.decision, 'leave-out');
+  assert.deepEqual(r.titles, [{ chapter: 2, lang: 'ar', text: typed, decision: 'D-test', date: '2026-12-02' }]);
+  const mp = join(out, 'mapping.json'), tt = join(out, 'titles.json');
+  writeFileSync(mp, JSON.stringify(r.mapping)); writeFileSync(tt, JSON.stringify(r.titles));
+  mkdirSync(join(out, 'v'), { recursive: true });
+  const v = makeDuasView({ src: fx.src, record: fx.record, mapping: mp, titles: tt }, list, 'development', join(out, 'v'), () => undefined)!;
+  assert.equal(v.view.draft, true, 'no approval file yet');
+  assert.equal(v.view.chapters[1].titleAr, typed, 'the recorded override is shown');
+  writeFileSync(join(out, 'approval.json'), JSON.stringify(v.view.fingerprints));
+  const rel = makeDuasView({ src: fx.src, record: fx.record, mapping: mp, titles: tt, approval: join(out, 'approval.json') }, list, 'release', join(out, 'v'), () => undefined);
+  assert.ok(rel && !rel.view.draft);
+  assert.deepEqual(rel!.view.pool, [1, 3, 6]);
+  assert.equal(rel!.view.items.find((x) => x.id === 5)!.shown, 'hidden');
+});

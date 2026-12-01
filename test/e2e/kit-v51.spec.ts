@@ -16,7 +16,7 @@ import type { DuasView } from '../../scripts/duas-build.ts';
 const VIEW_PATH = join(BUILD, 'duas-view.json');
 const view: DuasView | null = existsSync(VIEW_PATH) ? JSON.parse(readFileSync(VIEW_PATH, 'utf8')) : null;
 const REAL = !!view && view.draft && view.items.length === 267;
-const FIXTURE = !!view && !view.draft && view.items.length === 7;
+const FIXTURE = !!view && view.items.length === 7;
 const LANGS: Lang[] = ['ar', 'en'];
 const home = (l: Lang) => (l === 'ar' ? '/' : '/en/');
 const TIPS = () => { try { localStorage.setItem('rifq.tips', '1p'); } catch { /* blocked */ } };

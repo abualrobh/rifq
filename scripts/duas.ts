@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import { anomalies, anomalyKey, classify, convertHisn, quranWords, refText, type Anomaly, type HisnData, type Match } from '../src/core/duas.ts';
+import { anomalies, anomalyKey, classify, convertHisn, quranWords, refText, type Anomaly, type HisnData, type MapEntry, type Match } from '../src/core/duas.ts';
 import { loadSource } from '../src/core/source-adapter.ts';
 
 export type HisnRecord = { files: Record<string, string>; date: string; chapters: number; items: number; anomalies: string[] | null; name: string };
@@ -85,6 +85,53 @@ export function writeOutputs(d: HisnData, m: Map<number, Match>, an: Anomaly[], 
   }
 }
 
+// AC16 (D-435 A): from Hamzeh's completed review sheet, the final mapping (each item's decision),
+// the pool (the Q and P items marked OK, id order, D-447 A) and the title overrides (D-454 A: only
+// the titles he marked fix, with the text he typed). Stops on a row without a decision. Prints only
+// the SHA-256 values for the approving decision.
+export function parseCsv(text: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; continue; }
+    if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const [head, ...rest] = rows.filter((r) => r.some((x) => x.length));
+  return rest.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+}
+export function fromReview(csvText: string, d: HisnData, draft: MapEntry[], decision: string) {
+  const rows = parseCsv(csvText);
+  const items: MapEntry[] = [];
+  const titles: { chapter: number; lang: 'ar' | 'en'; text: string; decision: string; date: string }[] = [];
+  for (const it of d.items) {
+    const r = rows.find((x) => x.kind === 'item' && Number(x.id) === it.id);
+    const e = draft.find((x) => x.id === it.id);
+    if (!r || !e) throw new Error(`duas review: item row missing (id ${it.id})`);
+    const v = r.hamzeh_decision.trim().toLowerCase();
+    const ref = /^reference is (\d{1,3}:\d{1,3}(?:-\d{1,3})?)$/.exec(v);
+    if (v === 'ok') items.push({ ...e, confirmed: true, decision: 'ok' });
+    else if (v === 'leave out') items.push({ ...e, confirmed: false, decision: 'leave-out' });
+    else if (v === 'show as n') items.push({ ...e, cls: e.cls, confirmed: false, decision: 'as-n' });
+    else if (ref) items.push({ ...e, refs: [ref[1]], confirmed: true, decision: 'ok' });
+    else throw new Error(`duas review: no decision (id ${it.id})`);
+  }
+  for (const c of d.chapters) {
+    const r = rows.find((x) => x.kind === 'title' && Number(x.id) === c.id);
+    if (!r) throw new Error(`duas review: title row missing (id ${c.id})`);
+    const ar = r.hamzeh_decision.trim().toLowerCase(), en = r.hamzeh_en_title.trim().toLowerCase();
+    if (ar !== 'ok' && ar !== 'fix') throw new Error(`duas review: no title decision (id ${c.id})`);
+    if (en !== 'ok' && en !== 'fix') throw new Error(`duas review: no English title decision (id ${c.id})`);
+    if (ar === 'fix' || en === 'fix') {
+      if (!r.hamzeh_typed_title.trim()) throw new Error(`duas review: fix without typed title (id ${c.id})`);
+      titles.push({ chapter: c.id, lang: ar === 'fix' ? 'ar' : 'en', text: r.hamzeh_typed_title, decision, date: r.date });
+    }
+  }
+  const pool = items.filter((e) => (e.cls === 'Q' || e.cls === 'P') && e.confirmed && e.decision === 'ok').map((e) => e.id);
+  return { mapping: { format: 'rifq-hisn-mapping', v: 1, status: 'reviewed', decision, items }, pool, titles };
+}
+
 export function counts(m: Map<number, Match>) {
   const c: Record<string, number[]> = { Q: [], P: [], M: [], X: [], N: [] };
   for (const [id, x] of m) c[x.cls].push(id);
@@ -102,6 +149,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (process.argv.includes('--record-anomalies')) { writeFileSync(recPath, JSON.stringify({ ...rec, anomalies: keys }, null, 2) + '\n'); }
   const same = rec.anomalies ? JSON.stringify([...rec.anomalies].sort()) === JSON.stringify([...keys].sort()) : null;
   const m = classifyAll(d, quran);
+  const fr = arg('--from-review');
+  if (fr) {
+    const draft: MapEntry[] = d.items.map((it) => { const x = m.get(it.id) as Match; return { id: it.id, cls: x.cls, refs: x.refs.map(refText), confirmed: false }; });
+    const r = fromReview(readFileSync(fr, 'utf8'), d, draft, arg('--decision') ?? '');
+    const mp = JSON.stringify(r.mapping), pl = JSON.stringify(r.pool), tt = JSON.stringify(r.titles);
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, 'mapping.json'), mp); writeFileSync(join(out, 'pool.json'), pl); writeFileSync(join(out, 'title-overrides.json'), tt);
+    console.log(JSON.stringify({ reviewed: true, pool: r.pool.length, titleFixes: r.titles.length, sha256: { data: createHash('sha256').update(JSON.stringify(d)).digest('hex'), mapping: createHash('sha256').update(mp).digest('hex'), pool: createHash('sha256').update(pl).digest('hex'), titles: createHash('sha256').update(tt).digest('hex') } }));
+    process.exit(0);
+  }
   writeOutputs(d, m, an, out, arg('--review') ?? null);
   const c = counts(m);
   const byKind: Record<string, number> = {};
