@@ -4,7 +4,7 @@
 // island loads the early script's class (html.rifq-jn-*, P-14) keeps the card's room, so the go-to
 // box never moves and nothing below it jumps.
 import { useEffect, useState, type ReactNode } from 'react';
-import { dailyPath, journeyPath, t, type Lang } from '../../core/strings.ts';
+import { dailyPath, duasPath, journeyPath, t, type Lang } from '../../core/strings.ts';
 import PrayerCard, { WidgetReserve } from './PrayerCard.tsx';
 import { usePrayer } from './PrayerView.tsx';
 import HomeDate from './HomeDate.tsx';
@@ -15,6 +15,12 @@ import { JOURNEY_EVENT, readJourney, today, writeJourney, type Loaded } from '..
 import { onDeviceChange } from '../client/device-events.ts';
 import { Bar, DevNote } from './Journey.tsx';
 import { CongratsDialog, DateShown, N, congratsDue, fillNodes, markShown, plural } from './JourneyParts.tsx';
+
+// Kit v52 (D-466 A): in duas builds only (--duas), a link card to the duas hub after the prayer widget
+// and the journey card, before the Daily link; the Daily page keeps its own card. Its words are the
+// Daily card's (duasHubTitle); no new string. Left out of other builds (a define literal).
+declare const __RIFQ_DUAS__: boolean | undefined;
+const DUAS = typeof __RIFQ_DUAS__ !== 'undefined' && __RIFQ_DUAS__;
 
 // Kit v47 (D-396, QA v46 FIND-DZ): the room kept before the island loads holds the cards' real line
 // structure, with the same strings and sample numbers, for every journey state (html.rifq-jn-*), and
@@ -42,6 +48,7 @@ function Reserve({ lang }: { lang: Lang }) {
       <p className="jn-hcard jn-rs jn-rs-f"><a><span className="jn-hk">{t(lang, 'journeyTitle')}</span><span className="jn-hb">{t(lang, 'khatmaComplete')}</span><span>{fillNodes(lang, 'completedOn', { date: sampleDate(lang) })}</span></a></p>
       <p className="jn-hcard jn-rs jn-rs-p"><a>{top(true)}<span className="jn-hb">{fillNodes(lang, 'portionRange', { a: <N n={600} />, b: <N n={604} /> })}</span>{bar}</a></p>
       <p className="jn-hcard jn-rs jn-rs-n"><a>{top(false)}{bar}<span>{fillNodes(lang, 'pagesWeekLine', { w: <N n={604} /> })}</span></a></p>
+      {DUAS && <p className="jn-hcard du-hcard"><a><span className="jn-hk">{t(lang, 'duasHubTitle')}</span></a></p>}
       <p className="pry-daily"><a>{t(lang, 'dailyLink')}</a></p>
     </section>
   );
@@ -76,9 +83,10 @@ export default function HomeJourney({ lang }: { lang: Lang }) {
   if (!state || !pst) return <Reserve lang={lang} />;
   const prayer = <PrayerCard lang={lang} st={pst} />;
   const daily = <p className="pry-daily"><a href={dailyPath(lang)} data-pr-daily-link>{t(lang, 'dailyLink')}</a></p>;
+  const duasCard = DUAS ? <p className="jn-hcard du-hcard"><a href={duasPath(lang)} data-du-home-link><span className="jn-hk">{t(lang, 'duasHubTitle')}</span></a></p> : null;
   // AC56: with storage blocked the storageBlocked message above covers the journey; the Today section
   // keeps the prayer invite with prayerBlocked (RQ-013 AC38, AC2).
-  if (state.blocked) return <section className="home-sec jn-home" aria-labelledby="home-today-h" data-home-today><h2 id="home-today-h">{t(lang, 'todayHeading')}</h2>{prayer}{daily}<HomeDate lang={lang} /></section>;
+  if (state.blocked) return <section className="home-sec jn-home" aria-labelledby="home-today-h" data-home-today><h2 id="home-today-h">{t(lang, 'todayHeading')}</h2>{prayer}{duasCard}{daily}<HomeDate lang={lang} /></section>;
 
   let body: ReactNode;
   let kind: string;
@@ -108,6 +116,7 @@ export default function HomeJourney({ lang }: { lang: Lang }) {
       <h2 id="home-today-h">{t(lang, 'todayHeading')}</h2>
       {prayer}
       <p className="jn-hcard"><a href={href} data-jn-card={kind}>{body}</a></p>
+      {duasCard}
       {daily}
       <HomeDate lang={lang} />
       {full && <p className="msg" data-jn-full>{t(lang, 'journeyFull')}</p>}

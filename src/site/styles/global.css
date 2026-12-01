@@ -1178,4 +1178,7 @@ div.ap-more, .src-box { container-type: inline-size; }
 .du-check-text mark { background: var(--mark-bg); color: var(--mark-fg); outline: 2px solid var(--alert); }
 .du-check-ref { font-size: .8rem; color: var(--muted); }
 @media (forced-colors: active) { .du-item, .du-list a, .du-card a { border: 1px solid CanvasText; } .du-btn[aria-pressed="true"] { border: 2px solid Highlight; } .du-switch-track { border: 1px solid ButtonText; } }
+/* Kit v52 (D-466 A): Home's duas card has one line: its kept room is the card's own height, not the
+   taller journey card's room. */
+.jn-reserve-home .du-hcard a { min-height: 3.5rem; }
 /* @duas:end */
