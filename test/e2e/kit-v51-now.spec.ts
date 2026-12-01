@@ -35,6 +35,9 @@ async function open(browser: Browser, path: string, o: O, at: Date): Promise<Pag
   await page.clock.install({ time: at });
   await page.goto(path);
   await hydrated(page);
+  // The widget's island loads when the browser is idle: wait for it, so its minute timer is set
+  // before the clock is moved.
+  if (!path.includes('daily')) await page.locator('[data-pr-widget] li[data-pr-tile]').first().waitFor();
   return page;
 }
 // Moves the page's clock to `at` (it also runs on its own between steps), firing the timers on the way.
@@ -76,9 +79,9 @@ async function nowTile(page: Page, lang: Lang, k: PrayerName) {
 
 for (const lang of LANGS) for (const [w, dark] of [[390, false], [390, true], [300, false], [300, true]] as const) {
   test(`V51-15 (D-462 A): Fajr is "now" from its time to +9:59 on the minute clock, then Dhuhr (never Sunrise) with its countdown; no layout shift; ${lang} ${w} ${dark ? 'dark' : 'light'}`, async ({ browser }) => {
-    const page = await open(browser, home(lang), { lang, w, dark }, plus('fajr', -2000));
+    const page = await open(browser, home(lang), { lang, w, dark }, plus('fajr', -30000));
     expect(await page.evaluate(() => document.documentElement.classList.contains('rifq-pw-list')), 'grid at 390, list at 300 (D-418 A)').toBe(w < 320);
-    // Two seconds before Fajr: Fajr is next with "in 0:01".
+    // Half a minute before Fajr (room for a slow load): Fajr is next with "in 0:01".
     expect(await state(page)).toMatchObject({ next: 'fajr', now: null, countdown: true });
     const box0 = (await page.locator('[data-pr-widget]').boundingBox())!;
     const below0 = await page.evaluate(() => (document.querySelector('[data-pr-widget]')!.parentElement!.nextElementSibling as HTMLElement | null)?.getBoundingClientRect().top ?? 0);
@@ -124,7 +127,7 @@ for (const lang of LANGS) {
   });
 
   test(`V51-17 (D-462 A): Isha "now", then tomorrow's Fajr with its tag and countdown; a clock jump with no timer (sleep) is caught on resume; ${lang}`, async ({ browser }) => {
-    const page = await open(browser, home(lang), { lang }, plus('isha', -1000));
+    const page = await open(browser, home(lang), { lang }, plus('isha', -30000));
     await to(page, plus('isha', 100));
     await nowTile(page, lang, 'isha');
     // Asleep: the clock moves 20 minutes with no timer; on resume the widget is right at once.
