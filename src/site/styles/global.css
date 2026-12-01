@@ -1178,6 +1178,17 @@ div.ap-more, .src-box { container-type: inline-size; }
 .du-check-text mark { background: var(--mark-bg); color: var(--mark-fg); outline: 2px solid var(--alert); }
 .du-check-ref { font-size: .8rem; color: var(--muted); }
 @media (forced-colors: active) { .du-item, .du-list a, .du-card a { border: 1px solid CanvasText; } .du-btn[aria-pressed="true"] { border: 2px solid Highlight; } .du-switch-track { border: 1px solid ButtonText; } }
+/* Kit v52 (D-468 B): the review controls on /dev/duas-check/ (development page). */
+.du-rv-bar { margin: 1rem 0; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
+.du-rv-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0; }
+.du-rv-b, .du-rv-bar .btn { min-height: 2.75rem; }
+.du-rv-b[aria-pressed="true"] { outline: 3px solid var(--primary); outline-offset: 1px; font-weight: 700; }
+.du-rv-note { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.du-rv-note input { min-height: 2.75rem; min-width: 12rem; max-width: 100%; box-sizing: border-box; }
+.du-rv-out { width: 100%; box-sizing: border-box; font-family: monospace; }
+.du-rv-state { font-size: .875rem; }
+[data-du-summary] code { overflow-wrap: anywhere; } /* the file hashes wrap on a phone */
+body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 /* Kit v52 (D-466 A): Home's duas card has one line: its kept room is the card's own height, not the
    taller journey card's room. */
 .jn-reserve-home .du-hcard a { min-height: 3.5rem; }

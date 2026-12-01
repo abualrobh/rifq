@@ -5,9 +5,10 @@
 // and M RIFQ's ayat for each candidate beside it, with the matched words underlined on both sides; for
 // X both texts with the first differing word marked. A summary gives counts per class, anomaly counts
 // and the file fingerprints; one <details> per class shows one class at a time. The page records
-// nothing: decisions go on the review sheet. Texts are shown exactly as stored (underlines are markup
+// nothing by itself; kit v52 (D-468 B) adds the review island (choices on the device, export). Texts are shown exactly as stored (underlines are markup
 // around whole words, the characters are unchanged). Developer text in English only (not in B-09).
 import Layout from '../layouts/Layout.astro';
+import DuasReview from '../islands/DuasReview.tsx';
 import { matchWords, refText } from '../../core/duas.ts';
 import { duas, chapterById, type ViewItem } from '../lib/duas';
 import { surahs } from '../lib/data';
@@ -55,6 +56,10 @@ function quranSide(it: ViewItem, k: number) {
 }
 const covered = (it: ViewItem) => { const on = new Set<number>(); for (const r of it.runs) for (let i = 0; i < r.len; i++) on.add(r.from + i); return on; };
 const byClass = Object.fromEntries(CLASSES.map((c) => [c, v.items.filter((x) => x.cls === c)]));
+// Kit v52 (D-468 B): the review island's data: ids, classes, candidate references, held or not (no
+// text), the data file's SHA-256 and the commit the page was built from.
+const commit = process.env.RIFQ_COMMIT ?? ''; // set by scripts/build.ts
+const reviewItems = v.items.map((it) => ({ id: it.id, cls: it.cls, refs: it.refs.map(refText), held: it.held === 'd157' }));
 ---
 <Layout lang="en" title="DEVELOPMENT PAGE: duas-check - RIFQ" alt="/" inPlace={false}>
   <p class="banner" role="note" data-dev-page>DEVELOPMENT PAGE. Private, for Hamzeh only. Not part of RIFQ, not reviewed, not for release.</p>
@@ -67,11 +72,12 @@ const byClass = Object.fromEntries(CLASSES.map((c) => [c, v.items.filter((x) => 
     <p>Source: {v.source.name}, downloaded {v.source.date}. {Object.entries(v.source.files).map(([f, h]) => <><code>{f}</code> <code>{h}</code>; </>)}</p>
     <p>Fingerprints (SHA-256): data <code>{v.fingerprints.data}</code>, mapping <code>{v.fingerprints.mapping}</code>, pool <code>{v.fingerprints.pool}</code>, title overrides <code>{v.fingerprints.titles}</code>.</p>
   </section>
+  <DuasReview items={reviewItems} chapters={v.chapters.map((c) => c.id)} data={v.fingerprints.data} commit={commit} client:load />
   {CLASSES.map((c) => (
     <details class="du-check-class" data-du-class={c} open={c === 'X'}>
       <summary>Class {c} ({byClass[c].length})</summary>
       {byClass[c].map((it) => { const ch = chapterById(it.chapter)!; const on = covered(it); return (
-        it.held === 'd157' ? <article class="du-check" id={`i${it.id}`} data-du-check={it.id} data-du-held><h3>Item {it.id} · chapter {it.chapter}</h3><p>Held (D-157): its source text holds a whole ayah in bare letters, so it is not shown here or on any page. Class {it.cls} · candidates: {it.refs.map(refText).join('; ') || 'none'}. A decision is needed.</p></article> :
+        it.held === 'd157' ? <article class="du-check" id={`i${it.id}`} data-du-check={it.id} data-du-held><h3>Item {it.id} · chapter {it.chapter}</h3><p>Held (D-157): its source text holds a whole ayah in bare letters, so it is not shown here or on any page (the D-157 check covers this page too). Class {it.cls} · candidates: {it.refs.map(refText).join('; ') || 'none'}. To decide, see the book's text on hisnmuslim.com (item {it.id}, chapter {it.chapter}).</p><div class="du-rv-slot" data-rv-slot={it.id}></div></article> :
         <article class="du-check" id={`i${it.id}`} data-du-check={it.id}>
           <h3>Item {it.id} · chapter {it.chapter}: <span lang="ar" dir="rtl">{ch.titleAr}</span> · <span lang="en">{ch.titleEn}</span></h3>
           <p>Repeat {it.repeat} · class {it.cls} · shown: {it.shown}{it.shortRun ? ` · SHORT RUN: ${it.shortRun.words} of ${it.shortRun.ayahWords} words of its ayah (D-433 would show the whole ayah)` : ''}{(it.occurrences?.length ?? 0) > 1 ? ` · the same words occur ${it.occurrences!.length} times: ${it.occurrences!.map((o) => refText(o)).join('; ')}` : ''} · candidates: {it.refs.map(refText).join('; ') || 'none'}{it.flags.length ? ` · flags: ${it.flags.join(', ')}` : ''}{(v.titleFlags[it.chapter] ?? []).length && ch.items[0] === it.id ? ` · title flags: ${(v.titleFlags[it.chapter] ?? []).join(', ')}` : ''}</p>
@@ -82,7 +88,18 @@ const byClass = Object.fromEntries(CLASSES.map((c) => [c, v.items.filter((x) => 
               <><p class="du-check-h">RIFQ's text (aya_text), run {k + 1}{q.form === 'emlaey' ? ', matched in the plain spelling' : ''}</p>
               {q.ayat.map((a) => <p class="du-check-text" lang="ar" dir="rtl" data-du-ayah={a.ref}><span class="du-check-ref" dir="ltr">{a.ref}{a.aligned ? '' : ' (word counts differ between the two spellings: not underlined)'}</span> {a.toks.map((x) => (x.diff ? <mark>{x.text}</mark> : x.on ? <u>{x.text}</u> : x.text))}</p>)}</>); })}</div>}
           </div>
+          <div class="du-rv-slot" data-rv-slot={it.id}></div>
         </article>); })}
     </details>
   ))}
+  <details class="du-check-class" data-du-titles>
+    <summary>Chapter titles ({v.chapters.length})</summary>
+    {v.chapters.map((c) => (
+      <article class="du-check" id={`t${c.id}`} data-du-title={c.id}>
+        <h3>Chapter {c.id}: <span lang="ar" dir="rtl">{c.titleAr}</span> · <span lang="en">{c.titleEn}</span></h3>
+        {(v.titleFlags[c.id] ?? []).length > 0 && <p>Title flags: {(v.titleFlags[c.id] ?? []).join(', ')}</p>}
+        <div class="du-rv-slot" data-rv-title={c.id}></div>
+      </article>
+    ))}
+  </details>
 </Layout>
