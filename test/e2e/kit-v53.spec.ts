@@ -184,6 +184,8 @@ for (const lang of LANGS) for (const dark of [false, true]) {
   });
 }
 
+test.describe('tips not seen', () => {
+test.use({ tipsSeen: false });
 for (const lang of LANGS) {
   test(`V53-06 (D-482 A): the tips dialog title has no focus ring after a tap or on load; it has one after keyboard use; ${lang}`, async ({ browser }) => {
     const { page } = await open(browser, `${home(lang)}2/`, { lang, w: 390, tips: false });
@@ -200,7 +202,10 @@ for (const lang of LANGS) {
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-kbd'))).toBe(false);
     await page.context().close();
   });
+}
+});
 
+for (const lang of LANGS) {
   test(`V53-07 (D-482 A, D-477 A): the source details targets are 44 px; search and settings show no decision IDs; ${lang}`, async ({ browser }) => {
     const { page } = await open(browser, `${home(lang)}duas/`, { lang, w: 390 });
     const link = page.locator('a[data-du-sources-link]');
