@@ -43,7 +43,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
   const j = last && juzOk ? juzOfAyah(juz, last[0], last[1]) : 0;
 
   // Kit v53 (D-470 A, mockup P1): Home in one order: (the dua of the day, drawn by Home.astro) →
-  // Continue, or the start card (D-469 A) → recently read → «اليوم» (prayer widget, journey card,
+  // Continue, or the start card (D-469 A) → recently read → Today (todayHeading) (prayer widget, journey card,
   // duas card) → Saved as a list of up to 3 rows, only when something is saved (D-469 A) → Browse
   // (Home.astro, D-471 A). D-480 A: before the island loads the kept rooms show quiet static shapes
   // (no motion) and the region is aria-busy; the early script's classes (rifq-last, rifq-rc,
