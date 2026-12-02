@@ -19,7 +19,8 @@ import { TAGS, type Tag } from '../src/core/duas-review.ts';
 import { splitAyahNumber } from '../src/core/ayah-number.ts';
 import type { Ayah } from '../src/core/source-adapter.ts';
 import { t } from '../src/core/strings.ts';
-import { loadHisn, type HisnRecord } from './duas.ts';
+import { hisnAudio, loadHisn, type HisnRecord } from './duas.ts';
+import type { AudioLink } from '../src/core/duas-audio.ts';
 import { hitsIn, probesFrom } from './letters-scan.ts';
 
 export type DuasOpts = { src: string; record: string; mapping?: string; titles?: string; approval?: string; tags?: string };
@@ -39,6 +40,9 @@ export type DuasView = {
   tags: Record<number, Tag> | null;
   // D-499: the basmala shown above each surah of a surahs item: 1:1 from RIFQ's file without its number.
   basmala: string;
+  // Kit v54 (D-510 A): the audio links for /dev/duas-audio-check/, development builds only (null in a
+  // release build). URLs only.
+  audio: AudioLink[] | null;
 };
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
@@ -122,7 +126,7 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
   const basmala = b1 ? (splitAyahNumber(b1.aya_text)?.head ?? b1.aya_text) : '';
   // D-437 (kit v54): the pages get the dua-of-the-day pool only with approved data; a reviewed mapping
   // that is not yet approved (D-435) has a pool (hashed above) but no card on Home.
-  const view: DuasView = { draft, source: { name: rec.name, date: data.source.date, files: data.source.files }, chapters, items, pool: draft ? [] : pool, counts, anomalyCounts: byKind, anomaliesEqualRecord: equal, titleFlags, fingerprints, checkPage: mode !== 'release', tags, basmala };
+  const view: DuasView = { draft, source: { name: rec.name, date: data.source.date, files: data.source.files }, chapters, items, pool: draft ? [] : pool, counts, anomalyCounts: byKind, anomaliesEqualRecord: equal, titleFlags, fingerprints, checkPage: mode !== 'release', tags, basmala, audio: mode !== 'release' ? hisnAudio(o.src) : null };
   const path = join(outDir, 'duas-view.json');
   writeFileSync(path, JSON.stringify(view));
   log({ step: 'duas', mode, draft, chapters: chapters.length, items: items.length, classes: { Q: counts.Q, P: counts.P, M: counts.M, X: counts.X, N: counts.N }, shown: counts.shown, quran: counts.quran, hidden: counts.hidden, pool: pool.length, heldD157: held, surahs: items.filter((x) => x.surahs).map((x) => x.id), split: tags !== null, anomalies: byKind, anomaliesEqualRecord: equal, overrides: overrides.length, fingerprints });
@@ -189,10 +193,10 @@ export function checkDuasBuilt(view: DuasView, quran: Ayah[], slices: Buffer[], 
 
 // A build without the duas: no duas folder and none of their markers in any page, script or style.
 export function duasMarkers(): string[] {
-  return ['rifq.duas', 'data-du-', 'data-dod', 'rifq-du-', '.du-', 'hisnmuslim', t('ar', 'duasHubTitle'), t('en', 'duasHubTitle'), t('ar', 'duaOfDayTitle'), t('en', 'duaOfDayTitle')];
+  return ['rifq.duas', 'data-du-', 'data-dod', 'rifq-du-', '.du-', 'hisnmuslim', 'data-da-', 'duas-audio-check', '.da-', t('ar', 'duasHubTitle'), t('en', 'duasHubTitle'), t('ar', 'duaOfDayTitle'), t('en', 'duaOfDayTitle')];
 }
 export function duasCodeIn(site: string): { folders: string[]; hits: string[] } {
-  const folders = [join(site, 'duas'), join(site, 'en', 'duas'), join(site, 'dev', 'duas-check')].filter(existsSync).map((f) => relative(site, f));
+  const folders = [join(site, 'duas'), join(site, 'en', 'duas'), join(site, 'dev', 'duas-check'), join(site, 'dev', 'duas-audio-check')].filter(existsSync).map((f) => relative(site, f));
   const hits: string[] = [];
   const marks = duasMarkers();
   const walk = (d: string) => {

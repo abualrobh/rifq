@@ -199,3 +199,51 @@ test('V54-U10 (D-492 A): the two Home cards and the two hub lists are built only
   assert.match(hub, /g === 'dua' && quranCount > 0/, 'the Quranic duas page sits under the duas');
   for (const l of ['ar', 'en'] as const) for (const k of ['duasCardDuas', 'duasCardAdhkar'] as const) assert.ok(STRINGS[l][k]);
 });
+
+// ----- D-510 A: the duas audio link check (made-up URLs on a made-up host) -----
+import { parseAudioUrl, duplicates, audioOrigins, summary, buildExport, linkKey, fileKey, type AudioLink } from '../../src/core/duas-audio.ts';
+import { devMediaPolicy, devMediaRule } from '../../scripts/headers.ts';
+
+test('V54-U11 (D-510 A): audio URLs are split into scheme, host and path, with the https form of the same path', () => {
+  assert.deepEqual(parseAudioUrl('http://www.Example.test/audio/ar/1.mp3'), { scheme: 'http', host: 'www.example.test', path: '/audio/ar/1.mp3', https: 'https://www.example.test/audio/ar/1.mp3' });
+  assert.deepEqual(parseAudioUrl(' https://a.test/x.mp3?v=2 ')?.path, '/x.mp3?v=2');
+  assert.equal(parseAudioUrl('https://a.test')?.path, '/');
+  for (const bad of ['', 'ftp://a.test/x.mp3', '/x.mp3', 'http://', 'javascript:alert(1)', 'http://a b/x']) assert.equal(parseAudioUrl(bad), null, bad);
+});
+
+test('V54-U12 (D-510 A): duplicates are the same host and path (scheme ignored); counts, origins and the text-free export', () => {
+  const L: AudioLink[] = [
+    { kind: 'chapter', id: 90, url: 'http://h.test/a/90.mp3' },
+    { kind: 'chapter', id: 91, url: 'http://h.test/a/90.mp3' }, // a made-up repeat, like the known 091 case
+    { kind: 'chapter', id: 92, url: 'https://h.test/a/90.mp3' },
+    { kind: 'item', id: 1, url: 'http://h.test/i/1.mp3' },
+    { kind: 'item', id: 2, url: 'http://g.test/i/2.mp3' },
+  ];
+  assert.deepEqual(duplicates(L).map((g) => g.map(linkKey)), [['c90', 'c91', 'c92']]);
+  assert.equal(fileKey(L[0].url), fileKey(L[2].url));
+  assert.deepEqual(audioOrigins(L), ['http://g.test', 'https://g.test', 'http://h.test', 'https://h.test']);
+  const R = { c90: { play: 'ok' as const, https: 'ok' as const, duration: 12.5, type: 'audio/mpeg', size: 1000, at: 'x' }, i1: { play: 'error-4' as const, https: 'error-2' as const, duration: null, type: 'not readable', size: 'not readable' as const, at: 'x' } };
+  assert.deepEqual(summary(L, R), { links: 5, tried: 2, playOk: 1, failed: 1, httpsOk: 1, duplicates: 2, duplicateGroups: 1 });
+  const e = buildExport(L, R, { commit: 'c', data: 'd', created: 't', userAgent: 'u' });
+  assert.equal(e.format, 'rifq-duas-audio-check');
+  assert.deepEqual(e.links.map((x) => x.duplicateOf), [null, 'c90', 'c90', null, null]);
+  assert.deepEqual(Object.keys(e.links[0]).sort(), ['duplicateOf', 'host', 'id', 'kind', 'path', 'result', 'scheme', 'url']);
+});
+
+test('V54-U13 (D-510 A): only the audio check page gets the hosts in media-src and connect-src; the page and route are development only', () => {
+  const base = "default-src 'none'; connect-src 'self'; img-src 'self'";
+  const m = { path: '/dev/duas-audio-check/', origins: ['http://h.test', 'https://h.test'] };
+  assert.equal(devMediaPolicy(base, m), "default-src 'none'; connect-src 'self' http://h.test https://h.test; img-src 'self'; media-src http://h.test https://h.test");
+  assert.match(devMediaRule(base, m), /^\/dev\/duas-audio-check\/\*\n  ! Content-Security-Policy\n  Content-Security-Policy: /);
+  assert.match(src('astro.config.mjs'), /if \(process\.env\.RIFQ_MODE !== 'release'\) injectRoute\(\{ pattern: '\/dev\/duas-audio-check'/);
+  assert.match(src('scripts/build.ts'), /const devMedia = mode !== 'release' && duas\?\.view\.audio\?\.length/);
+  assert.match(src('src/worker/app.ts'), /const dm = cfg\.dev \? cfg\.devMedia : undefined;/);
+  assert.match(src('scripts/duas-build.ts'), /join\(site, 'dev', 'duas-audio-check'\)/);
+  assert.match(src('scripts/duas-build.ts'), /audio: mode !== 'release' \? hisnAudio\(o\.src\) : null/);
+});
+
+test('V54-U14 (D-478 A leftover): the journey invite line has no on-device clause', () => {
+  assert.equal(STRINGS.en.inviteLine, 'Follow your khatma and your reading progress.');
+  assert.ok(!STRINGS.ar.inviteLine.includes(cp(0x60c)), 'one clause, no Arabic comma');
+  for (const l of ['ar', 'en'] as const) assert.ok(!STRINGS[l].inviteLine.includes(STRINGS[l].bookmarksNote));
+});

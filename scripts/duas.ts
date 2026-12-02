@@ -10,7 +10,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import { anomalies, anomalyKey, classify, convertHisn, quranWords, refText, surahsCuts, surahsMatch, type Anomaly, type HisnData, type MapEntry, type Match, type QuranAyah, type SurahsShow } from '../src/core/duas.ts';
+import type { AudioLink } from '../src/core/duas-audio.ts';
+import { anomalies, anomalyKey, classify, convertHisn, stripBom, quranWords, refText, surahsCuts, surahsMatch, type Anomaly, type HisnData, type MapEntry, type Match, type QuranAyah, type SurahsShow } from '../src/core/duas.ts';
 import { loadSource } from '../src/core/source-adapter.ts';
 import { checkDecisions, sheetDecision, tagsOf, type Decisions, type ReviewItem, type Tag } from '../src/core/duas-review.ts';
 import { hitsIn, probesFrom } from './letters-scan.ts';
@@ -84,6 +85,22 @@ export function loadHisn(src: string, rec: HisnRecord): HisnData {
     return b.toString('utf8');
   };
   return convertHisn({ indexAr: read('husn_ar.json').toString('utf8'), indexEn: read('husn_en.json').toString('utf8'), chapter, date: rec.date, sha: shaOf }, { chapters: rec.chapters, items: rec.items });
+}
+
+// Kit v54 (D-510 A): the audio links only (URLs, no text): AUDIO_URL per chapter from husn_ar.json
+// and AUDIO per item from api/ar/N.json, read from the same files loadHisn has just checked against
+// the record. A missing or empty value is left out. Ids are the files' own.
+export function hisnAudio(src: string): AudioLink[] {
+  const one = (o: unknown): unknown[] => { const v = o && typeof o === 'object' ? Object.values(o as Record<string, unknown>) : []; return Array.isArray(v[0]) ? v[0] : []; };
+  const read = (f: string) => JSON.parse(stripBom(readFileSync(f, 'utf8')));
+  const out: AudioLink[] = [];
+  for (const c of one(read(join(src, 'husn_ar.json'))) as { ID?: unknown; AUDIO_URL?: unknown }[]) if (typeof c.AUDIO_URL === 'string' && c.AUDIO_URL.trim()) out.push({ kind: 'chapter', id: Number(c.ID), url: c.AUDIO_URL.trim() });
+  for (let n = 1; n <= 500; n++) {
+    const f = join(src, 'api', 'ar', `${n}.json`);
+    if (!existsSync(f)) continue;
+    for (const it of one(read(f)) as { ID?: unknown; AUDIO?: unknown }[]) if (typeof it.AUDIO === 'string' && it.AUDIO.trim()) out.push({ kind: 'item', id: Number(it.ID), url: it.AUDIO.trim() });
+  }
+  return out;
 }
 
 export function classifyAll(d: HisnData, quranRecord: string): Map<number, Match> {

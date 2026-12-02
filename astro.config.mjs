@@ -108,6 +108,8 @@ const duasRoutes = {
       injectRoute({ pattern: '/duas/[c]', entrypoint: './src/site/routes/duas-chapter-ar.astro' });
       injectRoute({ pattern: '/en/duas/[c]', entrypoint: './src/site/routes/duas-chapter-en.astro' });
       if (process.env.RIFQ_MODE !== 'release') injectRoute({ pattern: '/dev/duas-check', entrypoint: './src/site/routes/duas-check.astro' });
+      // Kit v54 (D-510 A): the audio link check page, development builds only.
+      if (process.env.RIFQ_MODE !== 'release') injectRoute({ pattern: '/dev/duas-audio-check', entrypoint: './src/site/routes/duas-audio-check.astro' });
     },
   },
 };

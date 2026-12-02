@@ -1252,6 +1252,10 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 .du-hub-sec + .du-hub-sec { margin-block-start: 1.5rem; }
 /* Kit v54 (QA run): the reference link under a Quranic dua is a 44 px target. */
 .du-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+/* Kit v54 (D-510 A): the audio link check table (development page). */
+.da-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.da-table th, .da-table td { padding: .25rem .4rem; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
+.da-url { overflow-wrap: anywhere; font-family: monospace; }
 /* @duas:end */
 
 /* Kit v53 (D-473 A, mockup P3): the reader header below 24rem: the meta line hidden visually (the

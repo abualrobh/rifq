@@ -1,0 +1,21 @@
+---
+// Kit v54 (D-510 A, D-125 C): /dev/duas-audio-check/, development builds with the duas only (never in a
+// release build; the build's leftover check looks for it), behind the password gate like
+// /dev/duas-check/. The audio links of the hisnmuslim.com files: AUDIO_URL per chapter and AUDIO per
+// item, URLs only (no dua text). The island tries each link in the browser after a tap and reports
+// the scheme, whether https works for the same path, whether it plays (loadedmetadata or the error
+// code), the duration, the type and size where CORS allows a HEAD request, and duplicates; with a
+// summary and a text-free export. This page alone allows the links' hosts in media-src and
+// connect-src (scripts/headers.ts, src/worker/app.ts). Developer text in English only (not in B-09).
+import Layout from '../layouts/Layout.astro';
+import DuasAudioCheck from '../islands/DuasAudioCheck.tsx';
+import { duas } from '../lib/duas';
+const v = duas!;
+const commit = process.env.RIFQ_COMMIT ?? '';
+---
+<Layout lang="en" title="DEVELOPMENT PAGE: duas-audio-check - RIFQ" alt="/" inPlace={false}>
+  <p class="banner" role="note" data-dev-page>DEVELOPMENT PAGE. Private, for Hamzeh only. Not part of RIFQ, not reviewed, not for release.</p>
+  <h1 class="surah-title">D-510 A: duas and adhkar audio links (D-125 C check)</h1>
+  <p>Every audio link in the hisnmuslim.com files: {v.audio?.filter((x) => x.kind === 'chapter').length ?? 0} chapter links (AUDIO_URL) and {v.audio?.filter((x) => x.kind === 'item').length ?? 0} item links (AUDIO). Links only; no text. Tap "Test all" (or one row's Test), wait, then Export and send the file. Nothing is saved on this device and nothing is sent anywhere by the page.</p>
+  <DuasAudioCheck links={v.audio ?? []} data={v.fingerprints.data} commit={commit} client:load />
+</Layout>

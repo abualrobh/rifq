@@ -19,6 +19,7 @@
 // Steps: source gate, search index, Astro pages, security headers, byte comparison of every ayah,
 // client JavaScript scan, then a local Worker config. Output goes to --out, which must be outside
 // this repository unless the record is synthetic test data. Logs show counts and hashes only.
+import { audioOrigins } from '../src/core/duas-audio.ts';
 import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
 import { pagesWithIds, stringsWithIds } from './decision-ids.ts';
 import { execFileSync } from 'node:child_process';
@@ -283,7 +284,10 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
 
   // 4. Security headers with hashes for every inline script and style.
   // Kit v47 (RQ-013 AC12, D-376 A): geolocation=(self) only in builds with prayer times (the journey's).
-  const hdr = writeHeaders(join(outDir, 'site'), { ...(au.on ? { audioOrigin: AUDIO_ORIGIN } : {}), geolocationSelf: journeyOn });
+  // Kit v54 (D-510 A): the duas audio link check page (development builds with the duas) may load
+  // the links' hosts; no other page changes.
+  const devMedia = mode !== 'release' && duas?.view.audio?.length ? { path: '/dev/duas-audio-check/', origins: audioOrigins(duas.view.audio) } : null;
+  const hdr = writeHeaders(join(outDir, 'site'), { ...(au.on ? { audioOrigin: AUDIO_ORIGIN } : {}), geolocationSelf: journeyOn, ...(devMedia ? { devMedia } : {}) });
   log({ step: 'headers', inlineScripts: hdr.scripts, inlineStyles: hdr.styles });
 
   // 5. Byte comparison of every ayah in both routes, and the client JavaScript scan.
@@ -378,6 +382,7 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // With the gate on, the Worker runs first for every path and sets the asset headers itself.
   const cfg = {
     dev: mode !== 'release', gate: gateOn,
+    ...(devMedia && gateOn ? { devMedia } : {}),
     record: { name: l.record.name, edition: l.record.edition, status: l.record.status },
     // The Worker gets the base policy and adds media-src itself to every page but /dev/ (AC39 v1.3).
     ...(gateOn ? { assetHeaders: { ...hdr.headers, 'Content-Security-Policy': hdr.basePolicy } } : {}),

@@ -31,7 +31,7 @@ import { CATALOGUE_PATH, SHAPE_PATH, makeTafseer, TAFSEER_LIMIT_PER_MINUTE, type
 
 // testMemoryLimits: unit tests only. It lets tests that pass no binding use per-isolate counters
 // (serverLimit, tafseerLimit). scripts/build.ts never sets it, so deployed builds have no fallback.
-export type WorkerCfg = PageCfg & TafseerCfg & { serverLimit?: number; gate?: boolean; assetHeaders?: Record<string, string>; tafseer?: boolean; tafseerLimit?: number; testMemoryLimits?: boolean; verifyHashes?: VerifyHashes | null; lettersQuran?: LettersQuran | null; audio?: boolean; audioLimit?: number; audioRecord?: AudioRecord | null };
+export type WorkerCfg = PageCfg & TafseerCfg & { serverLimit?: number; gate?: boolean; assetHeaders?: Record<string, string>; tafseer?: boolean; tafseerLimit?: number; testMemoryLimits?: boolean; verifyHashes?: VerifyHashes | null; lettersQuran?: LettersQuran | null; audio?: boolean; audioLimit?: number; audioRecord?: AudioRecord | null; devMedia?: { path: string; origins: string[] } };
 export type Env = GateEnv & TafseerEnv & { ASSETS?: { fetch(r: Request): Promise<Response> }; SEARCH_LIMIT?: RateLimit; AUTH_LIMIT?: RateLimit; TAFSEER_LIMIT?: RateLimit; AUDIO_LIMIT?: RateLimit };
 export type WorkerDeps = Parameters<typeof makeTafseer>[1];
 
@@ -279,6 +279,14 @@ export function makeWorker(indexBuf: ArrayBuffer, cfg: WorkerCfg, deps: WorkerDe
         if (!assetHeaders) return r;
         // Font check page (development builds only): the one page allowed to load the QPC Hafs font
         // from Quran Foundation's documented font address.
+        // Kit v54 (D-510 A): the duas audio link check page (development builds only) may load the
+        // audio links' hosts (media-src, and connect-src for its HEAD size check); nothing else changes.
+        const dm = cfg.dev ? cfg.devMedia : undefined;
+        if (dm && (pathname === dm.path || pathname === dm.path.slice(0, -1))) {
+          const o = dm.origins.join(' ');
+          const csp = `${(assetHeaders['Content-Security-Policy'] ?? '').replace("connect-src 'self'", `connect-src 'self' ${o}`)}; media-src ${o}`;
+          return withHeaders(r, { ...assetHeaders, 'Content-Security-Policy': csp });
+        }
         if (cfg.dev && (pathname === FONT_CHECK_PATH || pathname === FONT_CHECK_PATH.slice(0, -1))) {
           const csp = (assetHeaders['Content-Security-Policy'] ?? '').replace("font-src 'self'", `font-src 'self' ${QF_FONT_ORIGIN}`);
           return withHeaders(r, { ...assetHeaders, 'Content-Security-Policy': csp });

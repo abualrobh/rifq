@@ -264,3 +264,68 @@ test('V54-10 (D-504 B): the ayah panel button and the Saved heading say tadabbur
     await page.context().close();
   }
 });
+
+// ----- D-510 A: the audio link check page, with a made-up local audio fixture -----
+// No request leaves the test machine: every request to another host is answered here, a short
+// made-up WAV tone for even ids and 404 for odd ids. No real audio file is used or stored.
+function wav(seconds = 1, rate = 8000): Buffer {
+  const n = seconds * rate, b = Buffer.alloc(44 + n);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  for (let i = 0; i < n; i++) b[44 + i] = 128 + Math.round(40 * Math.sin(i / 4));
+  return b;
+}
+test('V54-11 (D-510 A): /dev/duas-audio-check/ tests links after a tap, a few at a time, reports play, https, duration, type and size, duplicates, and exports ids, URLs and results only', async ({ browser }) => {
+  test.skip(!view?.audio?.length, 'needs the duas with their audio links (development build)');
+  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 1280, height: 900 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  let outside = 0, inFlight = 0, maxFlight = 0;
+  const tone = wav();
+  await ctx.route((u) => !/^http:\/\/127\.0\.0\.1:/.test(u.href), async (route) => {
+    outside++;
+    const id = Number(/(\d+)\D*$/.exec(new URL(route.request().url()).pathname)?.[1] ?? 1);
+    const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-length, content-type' };
+    if (route.request().method() === 'HEAD') return route.fulfill({ status: id % 2 ? 404 : 200, headers: { ...cors, 'content-type': 'audio/wav', 'content-length': String(tone.length) } });
+    inFlight++; maxFlight = Math.max(maxFlight, inFlight);
+    await new Promise((r) => setTimeout(r, 150));
+    inFlight--;
+    return id % 2 ? route.fulfill({ status: 404, headers: cors, body: '' }) : route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'audio/wav' }, body: tone });
+  });
+  const page = await ctx.newPage();
+  const res = await page.goto('/dev/duas-audio-check/');
+  const csp = res!.headers()['content-security-policy'] ?? '';
+  const origins = [...new Set(view!.audio!.map((l) => new URL(l.url).host))];
+  for (const h of origins) { expect(csp).toContain(`media-src`); expect(csp).toContain(`http://${h}`); expect(csp).toContain(`https://${h}`); }
+  await hydrated(page);
+  expect(outside, 'nothing is requested before a tap').toBe(0);
+  await expect(page.locator('[data-da-n="links"]')).toHaveText(String(view!.audio!.length));
+  // Duplicates as the page counts them equal the data's (host and path; scheme ignored).
+  const keys = view!.audio!.map((l) => { const u = new URL(l.url); return u.host + u.pathname + u.search; });
+  await expect(page.locator('[data-da-n="duplicates"]')).toHaveText(String(keys.length - new Set(keys).size));
+  // Six chapter rows, one by one through Test.
+  await page.locator('[data-da-only]').selectOption('chapter');
+  const rows = page.locator('[data-da-row^="c"]');
+  for (let i = 0; i < 6; i++) await rows.nth(i).locator('[data-da-test]').click();
+  await expect.poll(() => page.locator('[data-da-n="tried"]').textContent(), { timeout: 30000 }).toBe('6');
+  expect(maxFlight, 'at most a few at a time').toBeLessThanOrEqual(3);
+  for (let i = 0; i < 6; i++) {
+    const row = rows.nth(i);
+    const id = Number((await row.getAttribute('data-da-row'))!.slice(1));
+    const link = view!.audio!.find((l) => l.kind === 'chapter' && l.id === id)!;
+    const fid = Number(/(\d+)\D*$/.exec(new URL(link.url).pathname)?.[1] ?? 1);
+    await expect(row.locator('[data-da-scheme]')).toHaveText(new URL(link.url).protocol.replace(':', ''));
+    if (fid % 2 === 0) { await expect(row.locator('[data-da-play] [data-r]')).toHaveAttribute('data-r', 'ok'); expect(Number(await row.locator('[data-da-duration]').textContent())).toBeCloseTo(1, 0); await expect(row.locator('[data-da-type]')).toContainText('audio/wav'); }
+    else await expect(row.locator('[data-da-play] [data-r]')).toHaveAttribute('data-r', /^error-|timeout/);
+  }
+  await page.locator('[data-da-export]').click();
+  const ex = JSON.parse(await page.locator('[data-da-out]').inputValue());
+  expect(ex.format).toBe('rifq-duas-audio-check');
+  expect(ex.links).toHaveLength(view!.audio!.length);
+  expect(ex.links.filter((x: { result: unknown }) => x.result).length).toBe(6);
+  expect(Object.keys(ex.links[0]).sort()).toEqual(['duplicateOf', 'host', 'id', 'kind', 'path', 'result', 'scheme', 'url']);
+  // The check page only: other pages keep their policy (no hisnmuslim host).
+  for (const p of ['/dev/duas-check/', '/', '/duas/']) {
+    const r = await page.request.get(p);
+    for (const h of origins) expect(r.headers()['content-security-policy'] ?? '', p).not.toContain(h);
+  }
+  await ctx.close();
+});

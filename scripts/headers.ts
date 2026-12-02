@@ -63,7 +63,14 @@ export function devRule(csp: string): string {
   return `/dev/*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp}\n`;
 }
 
-export function writeHeaders(siteDir: string, opts: { audioOrigin?: string; geolocationSelf?: boolean } = {}) {
+// Kit v54 (D-510 A): the one development page that may load audio from other hosts (the duas audio
+// link check): media-src and connect-src (for its HEAD size check) list those hosts, on that path only.
+export type DevMedia = { path: string; origins: string[] };
+export const devMediaPolicy = (csp: string, m: DevMedia) => `${csp.replace("connect-src 'self'", `connect-src 'self' ${m.origins.join(' ')}`)}; media-src ${m.origins.join(' ')}`;
+export function devMediaRule(csp: string, m: DevMedia): string {
+  return `${m.path}*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${devMediaPolicy(csp, m)}\n`;
+}
+export function writeHeaders(siteDir: string, opts: { audioOrigin?: string; geolocationSelf?: boolean; devMedia?: DevMedia } = {}) {
   const scripts = new Set<string>(), styles = new Set<string>();
   const problems: string[] = [];
   for (const f of htmlFiles(siteDir)) {
@@ -79,6 +86,7 @@ export function writeHeaders(siteDir: string, opts: { audioOrigin?: string; geol
   const headers = assetHeaderMap(page, !!opts.geolocationSelf);
   let body = '/*\n' + Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join('');
   if (opts.audioOrigin) body += devRule(csp);
+  if (opts.devMedia) body += devMediaRule(csp, opts.devMedia);
   writeFileSync(join(siteDir, '_headers'), body);
   // basePolicy: the policy without media-src, which the Worker gives /dev/ pages (gate on).
   return { csp: page, basePolicy: csp, headers, scripts: scripts.size, styles: styles.size };
