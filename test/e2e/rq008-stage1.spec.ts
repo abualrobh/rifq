@@ -196,10 +196,10 @@ for (const lang of LANGS) {
     await hydrated(page);
     await expect(page.locator('[data-continue]')).toBeVisible();
     await expect(page.locator('[data-recent]')).toBeVisible();
-    // AC9 order: title, continue card, mySaved row, juz grid, recently read. Kit v46 (D-356 A, replaces
-    // D-089): no Go to box on Home.
+    // AC9 order, kit v53 (D-470 A): continue card, recently read, mySaved rows, Browse (the brand
+    // heading first, for screen readers only, D-472 A). Kit v46 (D-356 A, replaces D-089): no Go to box.
     await expect(page.locator('[data-home-goto], [data-goto], #q')).toHaveCount(0);
-    const order = await page.evaluate(() => ['h1.home-title', '[data-continue]', '[data-my-saved]', '[data-home-juz]', '[data-recent]']
+    const order = await page.evaluate(() => ['[data-continue]', '[data-recent]', '[data-my-saved]', '[data-home-browse]']
       .map((s) => document.querySelector(s)!.getBoundingClientRect().top));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     // AC11: surah name in the interface language, ayah number and juz; opens the reader there.
@@ -216,21 +216,16 @@ for (const lang of LANGS) {
     expect(await cards.evaluateAll((as) => as.map((a) => a.getAttribute('data-bm-card')))).toEqual(['2:255', '18:10', '36:1']);
     expect(await cards.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual([P(lang, '2/#a255'), P(lang, '18/#a10'), P(lang, '36/#a1')]);
     await expect(cards.first()).toContainText(nameOf(lang, 2));
-    await expect(cards.first().locator('bdi[dir="ltr"]')).toHaveText('255');
+    await expect(cards.first().locator('bdi[dir="ltr"]')).toHaveText('2:255'); // kit v53 (D-470 A): rows with the reference
     await expect(page.locator('[data-view-all]')).toHaveAttribute('href', P(lang, 'saved/'));
     await expect(page.locator('[data-saved-note]')).toHaveText(t(lang, 'bookmarksNote'));
-    // AC17: 30 juz in order, 6 per row at 390 px, Latin digits, juzOf names, same targets as the index.
-    const jl = page.locator('[data-home-juz-link]');
-    await expect(jl).toHaveCount(30);
-    expect(await jl.allTextContents()).toEqual(Array.from({ length: 30 }, (_, i) => String(i + 1)));
-    expect(await jl.evaluateAll((as) => as.map((a) => a.getAttribute('aria-label')))).toEqual(Array.from({ length: 30 }, (_, i) => t(lang, 'juzOf', { n: i + 1 })));
-    expect(await jl.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(juz.map((x) => P(lang, `${x.s}/#a${x.a}`)));
-    const tops = await jl.evaluateAll((as) => as.slice(0, 7).map((a) => Math.round(a.getBoundingClientRect().top)));
-    expect(new Set(tops.slice(0, 6)).size).toBe(1);
-    expect(tops[6]).toBeGreaterThan(tops[0]);
+    // AC17, kit v53 (D-471 A): no 30-tile grid; one juz row opens the index page's juz list (D-106).
+    await expect(page.locator('[data-home-juz-link]')).toHaveCount(0);
+    await expect(page.locator('a[data-home-juz-row]')).toHaveAttribute('href', P(lang, 'surahs/#juz-h'));
+    await expect(page.locator('a[data-home-juz-row] .br-n')).toHaveText(String(juz.length));
     // AC18: All surahs opens the index.
     await expect(page.locator('[data-all-surahs]')).toHaveAttribute('href', P(lang, 'surahs/'));
-    await expect(page.locator('[data-all-surahs]')).toHaveText(t(lang, 'allSurahs'));
+    await expect(page.locator('[data-all-surahs]')).toContainText(t(lang, 'allSurahs'));
     // AC19: recently read, most recent first, each at its first ayah.
     await expect(page.locator('#recent-h')).toHaveText(t(lang, 'recentTitle'));
     const chips = page.locator('[data-recent-chip]');
@@ -246,12 +241,13 @@ for (const lang of LANGS) {
     await expect(page.locator('#a255')).toBeInViewport();
   });
 
-  test(`R8-07 (AC12, AC15): no data: no card, the noBookmarks line, no recent row; a saved position not in the source shows badRef, ${lang}`, async ({ page, context }) => {
+  test(`R8-07 (AC12, AC15): no data: no continue card (the start card, D-469 A), no Saved preview, no recent row; a saved position not in the source shows badRef, ${lang}`, async ({ page, context }) => {
     await page.goto(home(lang));
     await hydrated(page);
     await expect(page.locator('[data-continue]')).toHaveCount(0);
-    await expect(page.locator('#my-saved-h')).toBeVisible();
-    await expect(page.locator('[data-my-saved] [data-empty]')).toHaveText(t(lang, 'noBookmarks'));
+    await expect(page.locator('[data-home-start]')).toBeVisible();
+    // Kit v53 (D-469 A): the empty Saved preview is not on Home (the Saved tab keeps its empty state).
+    await expect(page.locator('[data-my-saved]')).toHaveCount(0);
     await expect(page.locator('[data-recent]')).toHaveCount(0);
     await expect(page.locator('[data-storage-blocked]')).toHaveCount(0);
     const p2 = await context.newPage();
@@ -261,7 +257,7 @@ for (const lang of LANGS) {
     await expect(p2.locator('[data-bad-last]')).toHaveText(t(lang, 'badRef', { s: 2, a: counts[2] + 1 }));
     await expect(p2.locator('[data-continue]')).toHaveCount(0);
     await expect(p2.locator('[data-bm-card]')).toHaveCount(0);
-    await expect(p2.locator('[data-my-saved] [data-empty]')).toHaveText(t(lang, 'noBookmarks'));
+    await expect(p2.locator('[data-my-saved]')).toHaveCount(0);
   });
 }
 

@@ -37,7 +37,9 @@ for (const lang of LANGS) {
     await expect(b).toHaveAttribute('aria-haspopup', 'dialog');
     await expect(b).toHaveAttribute('aria-expanded', 'false');
     const name = lang === 'ar' ? surahs[1].ar : surahs[1].en;
-    await expect(b).toHaveAttribute('aria-label', t(lang, 'surahSwitchName', { s: 2, name }));
+    // Kit v53 (D-473 A): the name also carries the meta line (hidden visually below 24rem).
+    const meta = (await b.locator('[data-reader-meta]').textContent())!.trim();
+    await expect(b).toHaveAttribute('aria-label', t(lang, 'surahSwitchName', { s: 2, name }).replace(`${name}. `, `${name}. ${meta}. `));
     await expect(page.locator('h1 button[data-surah-switch]')).toHaveCount(1);
     await expect(b.locator('[data-reader-meta]')).toHaveCount(1);
     await expect(b.locator('svg.rh-chev')).toHaveAttribute('aria-hidden', 'true');

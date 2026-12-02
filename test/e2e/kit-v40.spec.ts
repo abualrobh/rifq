@@ -333,7 +333,7 @@ test.describe('tips', () => {
       await expect(dlg(page)).toHaveCount(0);
       // The next reader page, reached in place (no last position yet, so through the index).
       await page.locator('nav[data-tabbar]:visible a[data-tab="home"]').click();
-      await page.locator('[data-home-juz-link="1"]').click();
+      await page.locator('[data-start-link]').click(); // kit v53 (D-469 A): the start card opens surah 1
       await expect(page).toHaveURL(new RegExp(`${P(lang, '1/')}`));
       await expect(dlg(page)).toHaveJSProperty('open', true);
       await expect(dlg(page).locator('[data-tip-count]')).toHaveText(t(lang, 'tipOf', { n: 1, m: 3 }));

@@ -93,7 +93,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
         <section className={ready ? 'home-sec home-saved-sec' : 'home-sec home-saved-sec reserve-bm-sec'} aria-labelledby="my-saved-h" data-my-saved aria-hidden={ready ? undefined : 'true'}>
           <div className="home-sec-head">
             <h2 id={ready ? 'my-saved-h' : undefined}>{t(lang, 'mySaved')}</h2>
-            {ready && <a href={savedPath(lang)} data-view-all>{t(lang, 'viewAll')}</a>}
+            {ready ? <a href={savedPath(lang)} data-view-all>{t(lang, 'viewAll')}</a> : <a>{t(lang, 'viewAll')}</a>}
           </div>
           {ready && <p className="hint" data-saved-note>{t(lang, 'bookmarksNote')}</p>}
           {!ready && <p className="hint">{t(lang, 'bookmarksNote')}</p>}

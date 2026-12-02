@@ -480,19 +480,23 @@ div.ap-more, .src-box { container-type: inline-size; }
 :root.rifq-last .reserve-last { display: block; }
 .reserve-last a { min-height: 6.5rem; border-radius: 1rem; }
 :root.rifq-last .home-saved[aria-busy] .home-start { display: none; }
-.reserve-rc { display: none; }
-:root.rifq-rc .reserve-rc { display: block; }
+.home-recent.reserve-rc { display: none; }
+:root.rifq-rc .home-recent.reserve-rc { display: flex; }
 .reserve-bm-sec { display: none; }
 :root.rifq-bm .reserve-bm-sec { display: block; }
-.reserve-bm-sec .home-sec-head h2, .reserve-bm-sec .hint { visibility: hidden; }
+.reserve-bm-sec .home-sec-head > *, .reserve-bm-sec .hint { visibility: hidden; }
 .reserve-bm-sec .bm-rows li { display: none; }
 .reserve-bm-sec .bm-rows li:nth-child(1), :root:is([data-bmn="2"], [data-bmn="3"]) .reserve-bm-sec .bm-rows li:nth-child(2), :root[data-bmn="3"] .reserve-bm-sec .bm-rows li:nth-child(3) { display: block; }
 /* Kit v53 (D-469 A, mockup P2): the start card in Continue's place, and its two chips. */
 .home-start-chips { margin-top: .6rem; }
-/* Kit v53 (D-470 A): recently read right under Continue: one quiet line. */
-.home-recent { margin-block: .6rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
-.home-recent h2 { font-size: .95rem; font-weight: 500; color: var(--muted); margin: 0; }
-.home-recent .chips { margin: 0; }
+/* Kit v53 (D-470 A): recently read right under Continue: one line, the label then the chips; the
+   chips scroll sideways inside the line rather than wrap, so the line is the same height before and
+   after the island loads (its kept room). */
+.home-recent { margin-block: .6rem 1rem; display: flex; flex-wrap: nowrap; align-items: center; gap: .75rem; }
+.home-recent h2 { flex: none; white-space: nowrap; font-size: .95rem; font-weight: 500; color: var(--muted); margin: 0; }
+.home-recent .chips { flex: 1 1 auto; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 3px; }
+.home-recent .chips::-webkit-scrollbar { display: none; }
+.home-recent .chips li { flex: none; }
 /* Kit v53 (D-470 A): Saved as up to 3 rows in one box: name, then the reference, then a bookmark mark. */
 .bm-rows { list-style: none; padding: 0; margin: .5rem 0; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); overflow: hidden; }
 .bm-rows li + li { border-top: 1px solid var(--line); }

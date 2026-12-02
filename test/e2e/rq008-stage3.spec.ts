@@ -81,8 +81,9 @@ for (const lang of LANGS) {
     await expect(page).toHaveURL(new RegExp(`${P(lang, '2/').replace(/\//g, '\\/')}$`));
     await page.goto(P(lang, ''));
     await hydrated(page);
-    await page.locator(`a[data-home-juz-link="1"]`).click();
-    await expect(page).toHaveURL(/\/1\/#a1$/);
+    // Kit v53 (D-471 A): no juz grid on Home: the continue or start card opens the reader.
+    await page.locator('a[data-continue], a[data-start-link]').first().click();
+    await expect(page).toHaveURL(/\/\d+\/(#a\d+)?$/);
     await hydrated(page);
     await page.locator('header [data-reader-back]').click();
     await expect(page).toHaveURL(new RegExp(`${home(lang).replace(/\//g, '\\/')}$`));
