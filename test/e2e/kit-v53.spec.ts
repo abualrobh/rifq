@@ -12,7 +12,18 @@ const home = (l: Lang) => (l === 'ar' ? '/' : '/en/');
 const PRAYER = JSON.stringify({ v: 1, p: { k: 'l', lat: 24.71, lon: 46.68, tz: 'Asia/Riyadh' }, m: 'UmmAlQura', h: false, r: true, f: 12 });
 const SAVES = JSON.stringify({ v: 1, b: [[2, 255], [18, 10], [36, 1]], l: [2, 25] });
 const RECENT = JSON.stringify({ v: 1, s: [2, 18, 36] });
-const CLS = () => { (window as unknown as { __cls: number }).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); };
+// CLS, and what moved (for the report when a test fails): element, before and after boxes.
+const CLS = () => {
+  const w = window as unknown as { __cls: number; __shifts: string[] };
+  w.__cls = 0; w.__shifts = [];
+  new PerformanceObserver((l) => {
+    for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean; startTime: number; sources?: { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] }[]) {
+      if (e.hadRecentInput) continue;
+      w.__cls += e.value;
+      w.__shifts.push(`${e.value.toFixed(4)}@${Math.round(e.startTime)}: ${(e.sources ?? []).map((s) => { const n = s.node as Element | undefined; const r = (x: DOMRectReadOnly) => `${Math.round(x.y)}+${Math.round(x.height)}`; return `${n && n.nodeType === 1 ? `${n.tagName}.${n.className}` : n ? '#text' : '?'} ${r(s.previousRect)}->${r(s.currentRect)}`; }).join(' | ')}`);
+    }
+  }).observe({ type: 'layout-shift', buffered: true });
+};
 const SIZES = [[390, false, false], [320, false, true], [1280, false, false], [390, true, true]] as const;
 const label = (w: number, big: boolean, dark: boolean) => `${w}px${big ? ' 200%' : ''} ${dark ? 'dark' : 'light'}`;
 type O = { lang: Lang; w: number; big?: boolean; dark?: boolean; items?: [string, string][]; tips?: boolean; hold?: boolean };
@@ -35,7 +46,11 @@ async function open(browser: Browser, path: string, o: O): Promise<{ page: Page;
   if (!o.hold) await hydrated(page);
   return { page, release };
 }
-const cls = (page: Page) => page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+const cls = async (page: Page) => {
+  const r = await page.evaluate(() => { const w = window as unknown as { __cls: number; __shifts: string[] }; return { v: w.__cls, s: w.__shifts }; });
+  if (r.s.length) test.info().annotations.push({ type: 'shifts', description: r.s.join(' || ') });
+  return r.v;
+};
 // The Home blocks in document order, by their markers.
 const order = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.home [data-du-dod], .home [data-continue], .home [data-home-start], .home [data-recent], .home [data-home-today], .home [data-my-saved], .home [data-home-browse]')]
   .filter((e) => (e as HTMLElement).offsetParent !== null && !e.closest('[aria-hidden="true"]'))

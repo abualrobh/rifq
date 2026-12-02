@@ -11,10 +11,12 @@ import { onDeviceChange } from '../client/device-events.ts';
 type Props = { lang: Lang; counts: number[]; names: [string, string][] };
 
 export default function HomeRecent({ lang, counts, names }: Props) {
-  const [list, setList] = useState<number[]>([]);
+  // Kit v53 (D-470 A): drawn inside the Home island once it has read the device, so the list is read
+  // at the first draw too (no frame without the row, which moved everything below it).
+  const get = () => loadRecent(getStorage(window)).list.filter((s) => s >= 1 && s < counts.length && counts[s] >= 1);
+  const [list, setList] = useState<number[]>(() => (typeof window === 'undefined' ? [] : get()));
   useEffect(() => {
-    const st = getStorage(window);
-    const read = () => setList(loadRecent(st).list.filter((s) => s >= 1 && s < counts.length && counts[s] >= 1));
+    const read = () => setList(get());
     read();
     return onDeviceChange(read);
   }, [counts]);
