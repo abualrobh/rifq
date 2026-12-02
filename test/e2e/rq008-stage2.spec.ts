@@ -107,7 +107,7 @@ for (const lang of LANGS) {
     const note = names.includes('data-act-note-btn');
     expect(names).toEqual(['data-act-play-from', 'data-act-tafseer', 'data-act-play-ayah', 'data-act-bookmark', ...(note ? ['data-act-note-btn'] : []), 'data-act-copy']);
     await expect(d.locator('[data-act-list] button')).toHaveText([t(lang, 'playFromHere'), t(lang, 'tafseerTitle'), t(lang, 'audioPlayAyah', { a: 255 }), t(lang, 'addBookmark'), ...(note ? [t(lang, 'noteAdd')] : []), t(lang, 'copyRef', { s: 2, a: 255 })]);
-    await expect(d.locator('[data-act-note]')).toHaveText(t(lang, 'bookmarkDeviceOnly'));
+    await expect(d.locator('[data-act-note]')).toHaveCount(0); // kit v54 (D-478 A): no privacy sentence in the panel
     // Bookmark: added on the device, announced, the panel stays open; the reader marks the ayah.
     const bm = d.locator('[data-act-bookmark]');
     await expect(bm).toHaveAttribute('aria-pressed', 'false');

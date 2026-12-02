@@ -1237,6 +1237,19 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 /* Kit v53 (D-482 A): Source details (duasSourcesLink) as a 44 px target (duas footer link, Settings disclosure). */
 .du-foot a[data-du-sources-link] { display: inline-flex; align-items: center; min-height: 2.75rem; }
 [data-src-duas-files] > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
+/* Kit v54 (D-498 to D-502): an item shown as whole surahs: each surah under its title, the basmala
+   above it in the Quran font, centred; the cut source text in the interface font (.du-text). */
+.du-surahs { display: flex; flex-direction: column; gap: .75rem; }
+.du-surah { display: flex; flex-direction: column; gap: .25rem; padding-block-start: .5rem; border-block-start: 1px solid var(--line); }
+.du-surah-h { margin: 0; font-weight: 700; text-align: center; }
+.du-basmala { margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; text-align: center; }
+/* Kit v54 (D-492, D-494): with the chapter tags, Home's two duas cards side by side as two equal
+   cards; one under the other below 20rem and at large text. */
+.du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.du-hpair > .jn-hcard { margin: 0; }
+@media (max-width: 20rem) { .du-hpair { grid-template-columns: 1fr; } }
+:root.rifq-big .du-hpair { grid-template-columns: 1fr; }
+.du-hub-sec + .du-hub-sec { margin-block-start: 1.5rem; }
 /* @duas:end */
 
 /* Kit v53 (D-473 A, mockup P3): the reader header below 24rem: the meta line hidden visually (the
@@ -1298,4 +1311,8 @@ main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected
    fit the room kept before the island loads; the full name stays in the link. */
 :root.rifq-big .home-saved-sec .bm-rows a { flex-wrap: nowrap; }
 :root.rifq-big .home-saved-sec .bm-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
+/* Kit v54 (D-493 to D-497): the Home icons, line drawings in the text colour (currentColor), 1.5rem,
+   kept from screen readers by the markup. The negative block margins keep a line from
+   growing taller than its text; the kept rooms hold the same icon, so nothing moves on load. */
+.hi { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; vertical-align: middle; margin-block: -.25rem; margin-inline-end: .4rem; }
+.browse-rows .hi { margin: 0; }

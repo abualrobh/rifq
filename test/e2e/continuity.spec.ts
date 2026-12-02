@@ -544,7 +544,7 @@ test('CN-08 (AC70, R-9): settings, search, bookmarks, index filter, Tafseer and 
   // Kit v37 (RQ-008 AC71): night mode on the Settings screen, reached in place; Back to the reader.
   await hop(page, () => page.click('nav[data-tabbar]:visible a[data-tab="settings"]'), '/settings/');
   await hydrated(page);
-  await page.click('[data-night-switch]');
+  await page.check('[data-set-theme="dark"]'); // kit v54 (D-475 A): the Colours choice Dark
   await hop(page, () => page.goBack(), '/2/');
   if (await page.locator('[data-display-toggle]').isVisible()) await page.click('[data-display-toggle]');
   await page.click('[data-larger]');

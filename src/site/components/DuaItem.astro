@@ -9,7 +9,7 @@
 // data, never from strings.ts (AC49).
 import { splitAyahNumber } from '../../core/ayah-number.ts';
 import { t, ayahPath, duasChapterPath, type Lang } from '../../core/strings.ts';
-import { ayatOf, surahName, surahCount, chapterById, type ViewItem } from '../lib/duas';
+import { ayatOf, surahName, surahCount, chapterById, duas, type ViewItem } from '../lib/duas';
 import { record } from '../lib/data';
 interface Props { lang: Lang; item: ViewItem; n: number; total: number; audio: boolean; chapterLink?: boolean; home?: boolean }
 const { lang, item, n, total, audio, chapterLink = false, home = false } = Astro.props;
@@ -26,10 +26,32 @@ const line2 = quran ? t(lang, 'shareQuranRef', { surah: name, ref: r ? (r.a === 
 const line3 = quran ? t(lang, 'shareQuranSource', { quranSource: record.name }) : t(lang, 'shareHisnSource');
 const shareName = quran ? t(lang, 'duaShare', { ref: refText }) : t(lang, 'duaShare', { ref: num });
 const confirmedLinks = item.shown === 'text' && item.cls === 'M' && item.confirmed ? item.refs : [];
+// Kit v54 (D-498 to D-502): an item shown as whole surahs: its source text above (item 99), then each
+// surah under its title (the name from the Quran file, as in the reader) with the basmala above it
+// (1:1 from RIFQ's file without its number, D-499) and its ayat as the reader renders them, then its
+// source text below (D-500, D-502), the cuts in the interface font. Not in the pool (D-501).
+const sx = item.shown === 'surahs' ? item.surahs ?? null : null;
+const ayahP = (a: { sora: number; aya_no: number; aya_text: string }) => { const x = splitAyahNumber(a.aya_text); return x
+  ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
+  : <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>; };
 ---
-<article class={home ? 'du-item du-home-item' : 'du-item'} id={home ? undefined : `h${item.id}`} aria-label={t(lang, 'duaItemLabel', { n, total })} data-du-item={item.id} data-du-kind={quran ? 'quran' : 'text'}>
+<article class={home ? 'du-item du-home-item' : 'du-item'} id={home ? undefined : `h${item.id}`} aria-label={t(lang, 'duaItemLabel', { n, total })} data-du-item={item.id} data-du-kind={quran ? 'quran' : sx ? 'surahs' : 'text'}>
   <p class="du-num"><bdi dir="ltr">{num}</bdi>{chapterLink && ch && <> · <a href={`${duasChapterPath(lang, item.chapter)}#h${item.id}`} data-du-chapter-link>{t(lang, 'inChapter', { chapter: chTitle })}</a></>}</p>
-  {quran
+  {sx
+    ? <div class="du-surahs" data-du-surahs>
+        {sx.before !== null && <div class="du-body" role="group" aria-label={t(lang, 'hisnTextLabel')}><p class="du-text" lang="ar" dir="rtl" data-du-cut={`${item.id}:before`}>{sx.before}</p></div>}
+        {sx.list.map((s) => { const n2 = surahName(lang, s), cnt = surahCount(s), rt = t(lang, 'duaRefRange', { surah: n2, a: 1, b: cnt }); return (
+          <section class="du-surah" aria-label={n2} data-du-surah={s}>
+            <p class="du-surah-h" lang={lang === 'ar' ? 'ar' : 'en'} data-du-surah-title>{n2}</p>
+            <blockquote class="du-q" lang="ar" dir="rtl" translate="no" aria-label={t(lang, 'duaTextLabelMany')} data-du-q>
+              <p class="du-basmala" lang="ar" dir="rtl" data-du-basmala>{duas?.basmala ?? ''}</p>
+              {ayatOf(s, 1, cnt).map(ayahP)}
+            </blockquote>
+            <p class="du-ref"><a href={ayahPath(lang, s, 1)} aria-label={t(lang, 'duaOpen', { ref: rt })} data-du-ref>{rt}</a></p>
+          </section>); })}
+        {sx.after !== null && <div class="du-body" role="group" aria-label={t(lang, 'hisnTextLabel')}><p class="du-text" lang="ar" dir="rtl" data-du-cut={`${item.id}:after`}>{sx.after}</p></div>}
+      </div>
+    : quran
     ? <>
         <blockquote class="du-q" lang="ar" dir="rtl" translate="no" aria-label={t(lang, r && r.b > r.a ? 'duaTextLabelMany' : 'duaTextLabel')} data-du-q>
           {ayat.map((a) => { const x = splitAyahNumber(a.aya_text); return x

@@ -263,6 +263,8 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   if (!duasOpts) log({ step: 'duas', left: 'out', reason: 'no --duas' });
   process.env.RIFQ_DUAS = duas ? 'on' : 'off';
   process.env.RIFQ_DUAS_VIEW = duas ? duas.path : '';
+  // Kit v54 (D-492): the two Home duas cards and hub lists only with a tags file that tags every chapter.
+  process.env.RIFQ_DUAS_SPLIT = duas?.view.tags ? 'on' : 'off';
   // Kit v52 (D-468 B): the commit the build is made from, for the review page's decisions file (git
   // gets a small environment: this process's holds the build data, too large for a child).
   try { process.env.RIFQ_COMMIT = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: dirname(fileURLToPath(import.meta.url)), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }).trim(); }
@@ -466,7 +468,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Kit v51 (RQ-014 AC1): --duas <download folder> --duas-record <record> [--duas-mapping <file>]
   // [--duas-titles <file>] [--duas-approval <file>].
   const opt = (k: string) => { const j = process.argv.indexOf(k); return j >= 0 ? process.argv[j + 1] : undefined; };
-  const du: DuasOpts | null = opt('--duas') ? { src: opt('--duas') as string, record: opt('--duas-record') ?? '', mapping: opt('--duas-mapping'), titles: opt('--duas-titles'), approval: opt('--duas-approval') } : null;
+  const du: DuasOpts | null = opt('--duas') ? { src: opt('--duas') as string, record: opt('--duas-record') ?? '', mapping: opt('--duas-mapping'), titles: opt('--duas-titles'), approval: opt('--duas-approval'), tags: opt('--duas-tags') } : null;
   if (du && !du.record) throw new Error('--duas needs --duas-record');
   build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null, du).catch((e) => {
     console.error(JSON.stringify({ error: (e as Error).message }));

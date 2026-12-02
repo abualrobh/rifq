@@ -107,7 +107,7 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
           {saves.b.map(([s, a]) => { const k = `${s}:${a}`; const open = menu === k; return (
             <li key={k} data-bm={k}>
               {refExists(counts, [s, a])
-                ? <a href={ayahPath(lang, s, a)} data-bm-link><span className="bm-row-title"><bdi lang={lang === 'ar' ? 'ar' : 'en'}>{name(s)}</bdi></span><bdi dir="ltr" className="bm-row-ref" data-bm-ref>{s}:{a}</bdi></a>
+                ? <a href={ayahPath(lang, s, a)} data-bm-link><span className="bm-row-title"><bdi lang={lang === 'ar' ? 'ar' : 'en'}>{name(s)}</bdi></span>{' '}<bdi dir="ltr" className="bm-row-ref" data-bm-ref>{s}:{a}</bdi></a>
                 : <span className="msg alert" data-bad-bm>{t(lang, 'badRef', { s, a })}</span>}
               <button type="button" className="btn icon-btn bm-more" aria-label={t(lang, 'bmMenu', { name: name(s) || String(s), a })} aria-expanded={open} aria-controls={`bm-menu-${s}-${a}`} onClick={() => setMenu(open ? '' : k)} data-bm-more>
                 <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="5.5" r="1.7" fill="currentColor" /><circle cx="12" cy="12" r="1.7" fill="currentColor" /><circle cx="12" cy="18.5" r="1.7" fill="currentColor" /></svg>

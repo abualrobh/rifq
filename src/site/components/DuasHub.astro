@@ -16,6 +16,12 @@ const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const list = (duas?.chapters ?? []).filter((c) => c.shown > 0);
 const quranCount = duas?.counts.quran ?? 0;
+const tags = duas?.tags ?? null;
+const row = (c: (typeof list)[number]) => (
+  <li data-du-ch={c.id} data-du-match={foldName(titleMatchForm(lang === 'ar' ? c.titleAr : c.titleEn))} data-du-match-other={foldName(titleMatchForm(lang === 'ar' ? c.titleEn : c.titleAr))}>
+    <a href={duasChapterPath(lang, c.id)} data-du-ch-link><span class="du-ch-title" lang={lang === 'ar' ? 'ar' : 'en'}>{lang === 'ar' ? c.titleAr : c.titleEn}</span><span class="du-ch-count"><bdi dir="ltr">{t(lang, 'chapterItemsCount', { n: c.shown })}</bdi></span></a>
+  </li>
+);
 ---
 <Layout lang={lang} title={`${t(lang, 'duasHubTitle')} - ${t(lang, 'siteName')}`} alt={duasPath(other)} tab="home" duasFooter>
   <div class="du-page" data-du-hub>
@@ -25,17 +31,25 @@ const quranCount = duas?.counts.quran ?? 0;
       <h1 class="home-title jn-title" tabindex="-1" data-du-h>{t(lang, 'duasHubTitle')}</h1>
     </div>
     {lang === 'en' && <p class="du-en-note" data-du-en-note>{t(lang, 'duasEnNote')}</p>}
-    {quranCount > 0 && <p class="du-card"><a href={duasQuranPath(lang)} data-du-quran-link>{t(lang, 'duasQuranTitle')}</a></p>}
-    <section class="du-chapters" aria-labelledby="du-ch-h">
-      <h2 id="du-ch-h">{t(lang, 'duasChaptersHeading')}</h2>
-      <DuasHubFilter lang={lang} total={list.length} client:idle />
-      <ol class="du-list" aria-label={`${t(lang, 'duasChaptersHeading')} (${list.length})`} data-du-list>
-        {list.map((c) => (
-          <li data-du-ch={c.id} data-du-match={foldName(titleMatchForm(lang === 'ar' ? c.titleAr : c.titleEn))} data-du-match-other={foldName(titleMatchForm(lang === 'ar' ? c.titleEn : c.titleAr))}>
-            <a href={duasChapterPath(lang, c.id)} data-du-ch-link><span class="du-ch-title" lang={lang === 'ar' ? 'ar' : 'en'}>{lang === 'ar' ? c.titleAr : c.titleEn}</span><span class="du-ch-count"><bdi dir="ltr">{t(lang, 'chapterItemsCount', { n: c.shown })}</bdi></span></a>
-          </li>
-        ))}
-      </ol>
-    </section>
+    {/* Kit v54 (D-492 A): with Hamzeh's chapter tags, two lists: the duas (with the Quranic duas card
+        first) and the adhkar, each under its own heading, one filter for both. Without tags, one list. */}
+    {tags
+      ? <>
+          <DuasHubFilter lang={lang} total={list.length} client:idle />
+          {(['dua', 'dhikr'] as const).map((g) => { const sub = list.filter((c) => tags[c.id] === g); const hk = g === 'dua' ? 'duasCardDuas' : 'duasCardAdhkar'; const hid = g === 'dua' ? 'du-duas-h' : 'du-adhkar-h'; return (
+            <section class="du-chapters du-hub-sec" aria-labelledby={hid} data-du-tag={g}>
+              <h2 id={hid} tabindex="-1">{t(lang, hk)}</h2>
+              {g === 'dua' && quranCount > 0 && <p class="du-card"><a href={duasQuranPath(lang)} data-du-quran-link>{t(lang, 'duasQuranTitle')}</a></p>}
+              <ol class="du-list" aria-label={`${t(lang, hk)} (${sub.length})`} data-du-list>{sub.map(row)}</ol>
+            </section>); })}
+        </>
+      : <>
+          {quranCount > 0 && <p class="du-card"><a href={duasQuranPath(lang)} data-du-quran-link>{t(lang, 'duasQuranTitle')}</a></p>}
+          <section class="du-chapters" aria-labelledby="du-ch-h">
+            <h2 id="du-ch-h">{t(lang, 'duasChaptersHeading')}</h2>
+            <DuasHubFilter lang={lang} total={list.length} client:idle />
+            <ol class="du-list" aria-label={`${t(lang, 'duasChaptersHeading')} (${list.length})`} data-du-list>{list.map(row)}</ol>
+          </section>
+        </>}
   </div>
 </Layout>

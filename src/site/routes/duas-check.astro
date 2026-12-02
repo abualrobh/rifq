@@ -9,6 +9,7 @@
 // around whole words, the characters are unchanged). Developer text in English only (not in B-09).
 import Layout from '../layouts/Layout.astro';
 import DuasReview from '../islands/DuasReview.tsx';
+import { overriddenIds } from '../../../scripts/duas.ts';
 import { matchWords, refText } from '../../core/duas.ts';
 import { duas, chapterById, type ViewItem } from '../lib/duas';
 import { surahs } from '../lib/data';
@@ -72,11 +73,12 @@ const reviewItems = v.items.map((it) => ({ id: it.id, cls: it.cls, refs: it.refs
     <p>Source: {v.source.name}, downloaded {v.source.date}. {Object.entries(v.source.files).map(([f, h]) => <><code>{f}</code> <code>{h}</code>; </>)}</p>
     <p>Fingerprints (SHA-256): data <code>{v.fingerprints.data}</code>, mapping <code>{v.fingerprints.mapping}</code>, pool <code>{v.fingerprints.pool}</code>, title overrides <code>{v.fingerprints.titles}</code>.</p>
   </section>
-  <DuasReview items={reviewItems} chapters={v.chapters.map((c) => c.id)} data={v.fingerprints.data} commit={commit} client:load />
+  <DuasReview items={reviewItems} chapters={v.chapters.map((c) => c.id)} data={v.fingerprints.data} commit={commit} overridden={overriddenIds()} client:load />
   {CLASSES.map((c) => (
     <details class="du-check-class" data-du-class={c} open={c === 'X'}>
       <summary>Class {c} ({byClass[c].length})</summary>
       {byClass[c].map((it) => { const ch = chapterById(it.chapter)!; const on = covered(it); return (
+        it.surahs ? <article class="du-check" id={`i${it.id}`} data-du-check={it.id} data-du-surahs-item><h3>Item {it.id} · chapter {it.chapter}</h3><p>Shown as surahs {it.surahs.list.join(', ')} by {it.surahs.decision} (kit v54): its source text holds whole ayat in bare letters, so it is not shown on this page; the item pages show RIFQ's ayat with the cut text{it.surahs.before !== null ? ' above' : ''}{it.surahs.before !== null && it.surahs.after !== null ? ' and' : ''}{it.surahs.after !== null ? ' below' : ''}. No choice needed.</p></article> :
         it.held === 'd157' ? <article class="du-check" id={`i${it.id}`} data-du-check={it.id} data-du-held><h3>Item {it.id} · chapter {it.chapter}</h3><p>Held (D-157): its source text holds a whole ayah in bare letters, so it is not shown here or on any page (the D-157 check covers this page too). Class {it.cls} · candidates: {it.refs.map(refText).join('; ') || 'none'}. To decide, see the book's text on hisnmuslim.com (item {it.id}, chapter {it.chapter}).</p><div class="du-rv-slot" data-rv-slot={it.id}></div></article> :
         <article class="du-check" id={`i${it.id}`} data-du-check={it.id}>
           <h3>Item {it.id} · chapter {it.chapter}: <span lang="ar" dir="rtl">{ch.titleAr}</span> · <span lang="en">{ch.titleEn}</span></h3>
@@ -93,7 +95,8 @@ const reviewItems = v.items.map((it) => ({ id: it.id, cls: it.cls, refs: it.refs
     </details>
   ))}
   <details class="du-check-class" data-du-titles>
-    <summary>Chapter titles ({v.chapters.length})</summary>
+    <summary>Chapter titles and tags ({v.chapters.length})</summary>
+    <p>Kit v54 (D-492 A): tag each chapter as duas or adhkar; the tags go into the decisions file (chapter ids and tags only). Home shows two cards only after every chapter is tagged and the tags are built.</p>
     {v.chapters.map((c) => (
       <article class="du-check" id={`t${c.id}`} data-du-title={c.id}>
         <h3>Chapter {c.id}: <span lang="ar" dir="rtl">{c.titleAr}</span> · <span lang="en">{c.titleEn}</span></h3>

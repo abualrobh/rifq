@@ -192,12 +192,16 @@ for (const lang of LANGS) {
       expect(await page.locator('footer.site-footer').innerText(), p).not.toContain(t(lang, 'quranTextSource'));
       if (p !== 'settings/') await expect(page.locator('[data-source-details]'), p).toHaveCount(0);
     }
+    // Kit v54 (D-476 A): Sources is a sub-page of Settings (Settings keeps a link card to it); the
+    // Quran text's technical record is behind Technical details, closed by default.
     await page.goto(`${home(lang)}settings/`);
-    const sec = page.locator('section[data-set-sources]');
-    await expect(sec).toHaveCount(1);
-    await expect(sec.locator('h2')).toHaveText(t(lang, 'sourcesTitle'));
-    await expect(sec).toHaveAttribute('aria-labelledby', 'set-sources-h');
-    await expect(sec.locator('h3').first()).toHaveText(t(lang, 'quranTextSource'));
+    await expect(page.locator('section[data-set-sources]')).toHaveCount(0);
+    await expect(page.locator('a[data-set-sources-link]')).toHaveAttribute('href', `${home(lang)}settings/sources/`);
+    await page.goto(`${home(lang)}settings/sources/`);
+    await expect(page.locator('h1')).toHaveText(t(lang, 'sourcesTitle'));
+    const sec = page.locator('main');
+    await expect(page.locator('section[data-set-sources] h2')).toHaveText(t(lang, 'quranTextSource'));
+    await expect(page.locator('[data-src-tech]')).not.toHaveAttribute('open', '');
     for (const k of ['sourceName', 'sourceEdition', 'sourceStatus'] as Key[]) await expect(sec.locator('dl dt', { hasText: t(lang, k) })).toHaveCount(1);
     await expect(sec.locator('[data-source-sha] code')).toHaveText(/^[0-9a-f]{64}$/);
     await expect(sec.locator('[data-src-qf-tafseer]')).toHaveText(t(lang, 'tafseerCredit'));
@@ -332,8 +336,8 @@ test('V49-SHOTS: screenshots of the widget, the note sheet with the keyboard, Se
     await page.context().close();
   }
   for (const lang of LANGS) {
-    let page = await open(browser, `${home(lang)}settings/`, { lang });
-    await page.locator('section[data-set-sources]').screenshot({ path: `${dir}/sources-${lang}.png` });
+    let page = await open(browser, `${home(lang)}settings/sources/`, { lang });
+    await page.locator('main').screenshot({ path: `${dir}/sources-${lang}.png` });
     await page.context().close();
     page = await open(browser, home(lang), { lang, prayer: null });
     await page.locator('[data-pr-card="invite"]').screenshot({ path: `${dir}/invite-${lang}.png` });

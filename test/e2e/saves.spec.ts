@@ -111,7 +111,8 @@ test('TP3-08: removing one bookmark through the product removes only that one', 
   await seed(context, { v: 1, b: [[1, 1], [2, 2], [3, 3]], l: null });
   await page.goto('/saved/');
   await hydrated(page);
-  await page.click('[data-bm="2:2"] button');
+  await page.click('[data-bm="2:2"] [data-bm-more]'); // kit v54 (D-479 A): Remove is under the options button
+  await page.click('[data-bm="2:2"] [data-bm-remove]');
   logRemoval('TP3-08', 'removed bookmark 2:2 through the Saved screen, disposable profile');
   await expect(page.locator('[data-saved-status]')).toHaveText(t('ar', 'removed'));
   await page.reload();

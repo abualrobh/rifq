@@ -195,7 +195,7 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
         <h3 id="set-appearance-h">{t(lang, 'themeLabel')}</h3>
         <div className="set-choices set-radios" role="radiogroup" aria-labelledby="set-appearance-h" aria-describedby="set-theme-help">
           {THEMES.map((v) => (
-            <label key={v} className="ap-choice set-radio"><input type="radio" name="set-theme" value={v} checked={s.theme === v} disabled={!ready} onChange={() => change({ ...s, theme: v })} data-set-theme={v} /> {t(lang, v === 'auto' ? 'themeAuto' : v === 'light' ? 'themeLight' : 'themeDark')}</label>
+            <label key={v} className="ap-choice set-radio"><input type="radio" name="set-theme" value={v} checked={ready && s.theme === v} disabled={!ready} onChange={() => change({ ...s, theme: v })} data-set-theme={v} /> {t(lang, v === 'auto' ? 'themeAuto' : v === 'light' ? 'themeLight' : 'themeDark')}</label>
           ))}
         </div>
         <p className="hint" id="set-theme-help">{t(lang, 'themeAutoHelp')}</p>

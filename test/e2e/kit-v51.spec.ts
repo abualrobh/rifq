@@ -59,7 +59,7 @@ for (const lang of LANGS) for (const [w, big, dark] of [[390, false, false], [32
       await expect(row.locator('.du-ch-count')).toHaveText(t(lang, 'chapterItemsCount', { n: chapter(c).shown }));
     }
     await expect(page.locator('footer [data-du-footer]')).toContainText(t(lang, 'duasFooterSource'));
-    await expect(page.locator('footer [data-du-sources-link]')).toHaveAttribute('href', `${home(lang)}settings/#set-sources-h`);
+    await expect(page.locator('footer [data-du-sources-link]')).toHaveAttribute('href', `${home(lang)}settings/sources/`); // kit v54 (D-476 A)
     await noOverflow(page);
     await page.context().close();
   });
@@ -324,8 +324,8 @@ test('V51-10 (AC54, AC57): the dua of the day switch in Settings turns the card 
   // Changing the theme keeps the switch's value (every writer of rifq.settings keeps dod).
   await page.goto('/en/settings/');
   await hydrated(page);
-  await page.locator('[data-night-switch]').click();
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings') ?? '{}').dark)).toBe(true);
+  await page.locator('[data-set-theme="dark"]').check(); // kit v54 (D-475 A)
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings') ?? '{}').theme)).toBe('dark');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings') ?? '{}').dod)).toBe(false);
   await page.context().close();
   page = await open(browser, '/en/', { lang: 'en', js: false });

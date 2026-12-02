@@ -1,5 +1,6 @@
 // RQ-001 browser tests against the local build. Test IDs from qa-test-plans.md.
 import { test, expect, src, surahs, N, MOBILE, DESKTOP, hydrated, noOverflow, topAyah, pageAyat, sha, NET4G, openSearch, setNight } from './helpers.ts';
+import { withoutDecisionIds } from '../../src/core/decision-ids.ts';
 import { t, ACCOUNT_WORDS } from '../../src/core/strings.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -99,10 +100,13 @@ test('TP1-08: backward walk with previous surah: exact reverse of the source ord
 for (const [lang, vp] of [['ar', DESKTOP], ['en', DESKTOP], ['ar', MOBILE], ['en', MOBILE]] as const) {
   test(`TP1-17: source details show the record name and edition, ${lang}, ${vp.width}px`, async ({ page }) => {
     await page.setViewportSize(vp);
-    // Kit v49 (D-426): the source details are in the Settings page's Sources section, open.
-    await page.goto(lang === 'ar' ? '/settings/' : '/en/settings/');
+    // Kit v49 (D-426): the source details are in the Settings page's Sources section, open. Kit v54
+    // (D-476 A, D-487 A): on the Sources sub-page, behind Technical details; the edition note without
+    // decision IDs.
+    await page.goto(lang === 'ar' ? '/settings/sources/' : '/en/settings/sources/');
+    await page.locator('[data-src-tech] > summary').click();
     await expect(page.locator('[data-source-name]')).toHaveText(record.name);
-    await expect(page.locator('[data-source-edition]')).toHaveText(record.edition);
+    await expect(page.locator('[data-source-edition]')).toHaveText(withoutDecisionIds(record.edition));
     await expect(page.locator('[data-source-status]')).toHaveText(record.status);
     await expect(page.locator('[data-source-sha]')).toHaveText(src.sha256!);
     await noOverflow(page);
@@ -140,9 +144,9 @@ for (const lang of ['ar', 'en'] as const) {
     for (const dark of [true, false]) {
       await page.locator('nav[data-tabbar]:visible a[data-tab="settings"]').click();
       await hydrated(page);
-      const sw = page.locator('[data-night-switch]');
-      await sw.click();
-      await expect(sw).toHaveAttribute('aria-checked', String(dark));
+      const sw = page.locator(`[data-set-theme="${dark ? 'dark' : 'light'}"]`); // kit v54 (D-475 A)
+      await sw.check();
+      await expect(sw).toBeChecked();
       await page.goBack();
       await expect(page.locator('#a150')).toBeAttached();
       if (dark) await expect(page.locator('html')).toHaveClass(/dark/); else await expect(page.locator('html')).not.toHaveClass(/dark/);
@@ -248,7 +252,7 @@ test('TP1-29: reading, settings and language change send no personal data and no
   // Kit v37: night mode and language are on the Settings screen (RQ-008 AC71, D-181 C).
   await page.click('nav[data-tabbar]:visible a[data-tab="settings"]');
   await hydrated(page);
-  await page.click('[data-night-switch]');
+  await page.check('[data-set-theme="dark"]');
   await page.click('[data-set-lang-link="en"]');
   await hydrated(page);
   expect(seen.length).toBeGreaterThan(0);

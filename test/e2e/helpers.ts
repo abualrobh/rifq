@@ -230,9 +230,11 @@ export async function setNight(page: Page, on: boolean) {
     await expect(page).toHaveURL(/\/settings\/$/);
   }
   await hydrated(page);
-  const sw = page.locator('[data-night-switch]');
-  if ((await sw.getAttribute('aria-checked')) !== String(on)) await sw.click();
-  await expect(sw).toHaveAttribute('aria-checked', String(on));
+  // Kit v54 (D-475 A): the night switch became the Colours choices; on is Dark, off is Light.
+  const r = page.locator(`[data-set-theme="${on ? 'dark' : 'light'}"]`);
+  await r.check();
+  await expect(r).toBeChecked();
+  if (on) await expect(page.locator('html')).toHaveClass(/dark/); else await expect(page.locator('html')).not.toHaveClass(/dark/);
   if (!onSettings) {
     await page.goBack();
     await expect(page).toHaveURL(back);

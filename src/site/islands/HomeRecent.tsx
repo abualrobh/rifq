@@ -3,6 +3,7 @@
 // number not in this build's source is dropped. Not shown when there is nothing to show, or when
 // storage is blocked (AC13; HomeSaved shows the storageBlocked message once).
 import { useEffect, useState } from 'react';
+import { Icon } from './Icon.tsx';
 import { getStorage } from '../../core/store.ts';
 import { loadRecent } from '../../core/recent.ts';
 import { ayahPath, t, type Lang } from '../../core/strings.ts';
@@ -24,7 +25,7 @@ export default function HomeRecent({ lang, counts, names }: Props) {
   const nameLang = lang === 'ar' ? 'ar' : 'en';
   return (
     <section className="home-sec home-recent" aria-labelledby="recent-h" data-recent>
-      <h2 id="recent-h">{t(lang, 'recentTitle')}</h2>
+      <h2 id="recent-h"><Icon name="recent" />{t(lang, 'recentTitle')}</h2>
       <ul className="chips">
         {list.map((s) => (
           <li key={s}><a href={ayahPath(lang, s, 1)} data-recent-chip={s}><bdi lang={nameLang}>{names[s - 1]?.[lang === 'ar' ? 0 : 1] ?? ''}</bdi></a></li>

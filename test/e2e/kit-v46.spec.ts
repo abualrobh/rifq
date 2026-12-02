@@ -134,8 +134,8 @@ for (const lang of LANGS) for (const dark of [false, true]) {
     if (dark) await page.addInitScript(DARK);
     await page.goto(`${home(lang)}settings/`);
     await hydrated(page);
-    const night = await look(page, '[data-night-switch]');
-    expect(night).toEqual({ end: dark, filled: dark, checked: String(dark) });
+    // Kit v54 (D-475 A): the night switch is now the Colours choice; it shows Dark or Automatic.
+    await expect(page.locator(`[data-set-theme="${dark ? 'dark' : 'auto'}"]`)).toBeChecked();
     const sw = page.locator('[data-journey-switch]');
     test.skip((await sw.count()) === 0, 'no journey in this build');
     await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -146,7 +146,7 @@ for (const lang of LANGS) for (const dark of [false, true]) {
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     expect(await look(page, '[data-journey-switch]')).toEqual({ end: false, filled: false, checked: 'false' });
-    expect(await look(page, '[data-night-switch]')).toEqual({ end: dark, filled: dark, checked: String(dark) });
+    await expect(page.locator(`[data-set-theme="${dark ? 'dark' : 'auto'}"]`)).toBeChecked();
   });
 
   test(`V46-05 (D-355): before the Settings island loads, the night switch follows night mode (no flash); ${dark ? 'dark' : 'light'}, ${lang}`, async ({ page }) => {
@@ -157,9 +157,10 @@ for (const lang of LANGS) for (const dark of [false, true]) {
     await page.addInitScript(() => { customElements.define('astro-island', class extends HTMLElement {}); });
     await page.goto(`${home(lang)}settings/`);
     await page.waitForTimeout(800);
-    await expect(page.locator('[data-night-switch]')).toBeDisabled();
-    const r = await look(page, '[data-night-switch]');
-    expect([r.end, r.filled]).toEqual([dark, dark]);
+    // Kit v54 (D-475 A): the Colours choices are disabled and none is shown chosen before the island
+    // loads (no wrong state); the page itself is already in its colours.
+    for (const v of ['auto', 'light', 'dark']) { await expect(page.locator(`[data-set-theme="${v}"]`)).toBeDisabled(); await expect(page.locator(`[data-set-theme="${v}"]`)).not.toBeChecked(); }
+    expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(dark);
   });
 }
 

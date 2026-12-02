@@ -225,8 +225,7 @@ for (const lang of LANGS) {
     const { page } = await open(browser, `${home(lang)}duas/`, { lang, w: 390 });
     const link = page.locator('a[data-du-sources-link]');
     if (await link.count()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await page.goto(`${home(lang)}settings/`);
-    await hydrated(page);
+    await page.goto(`${home(lang)}settings/sources/`); // kit v54 (D-476 A)
     const sum = page.locator('[data-src-duas-files] > summary');
     if (await sum.count()) expect((await sum.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const noIds = async () => page.evaluate(() => {
