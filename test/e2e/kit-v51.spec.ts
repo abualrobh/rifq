@@ -240,13 +240,14 @@ for (const lang of LANGS) {
     await hydrated(page);
     await expect(page.locator('a[data-du-daily-link]')).toHaveAttribute('href', `${home(lang)}duas/`);
     await expect(page.locator('a[data-du-daily-link]')).toHaveText(t(lang, 'duasHubTitle'));
-    await page.goto(`${home(lang)}settings/`);
+    await page.goto(`${home(lang)}settings/sources/`); // kit v54 (D-476 A): the Sources sub-page
     const src = page.locator('[data-src-duas]');
     await expect(src.locator('[data-src-duas-item]')).toHaveText(t(lang, 'duasSourceItem', { date: '2026-12-01' }));
     await expect(src.locator('details')).not.toHaveAttribute('open', '');
     for (const f of ['husn_ar.json', 'husn_en.json', 'hisn-api.zip']) await expect(src.locator('dt', { hasText: f })).toHaveCount(1);
     await expect(src.locator('dd code').first()).toHaveText(/^[0-9a-f]{64}$/);
     // No dua of the day switch while there is no pool.
+    await page.goto(`${home(lang)}settings/`);
     await expect(page.locator('[data-du-dod-switch]')).toHaveCount(0);
     await page.goto(`${home(lang)}privacy/`);
     await expect(page.locator('[data-pv-item="duas"]')).toHaveAttribute('data-pv-draft', '');

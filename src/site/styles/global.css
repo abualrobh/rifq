@@ -1298,7 +1298,7 @@ main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected
 .saved-manage > h2 { font-size: 1.1rem; }
 /* Kit v54 (D-476 A, mockup P5): Settings in five groups, with a line of links at the top. */
 .set-jump { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-block: .25rem 1rem; }
-.set-jump a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.set-jump a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; padding-inline: .25rem; }
 .set-group-h { margin-block: 1.75rem .25rem; font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .set-group-h:focus { outline: none; }
 .settings-screen .set-sec > h3 { margin-block: .6rem .25rem; font-size: 1.05rem; }

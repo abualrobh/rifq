@@ -500,7 +500,7 @@ for (const mode of ['light', 'dark'] as const) for (const lang of LANGS) {
         if (!r.width || getComputedStyle(e).visibility === 'hidden') return false;
         if (e.closest('.hint, p.msg, .footer-links')) return false;
         return r.height < 43.5 || r.width < 43.5;
-      }).map((e) => (e.getAttribute('data-tab') ?? e.className) || e.tagName));
+      }).map((e) => ((e.getAttribute('data-tab') ?? e.className) || e.tagName) + ` [${[...e.attributes].map((x) => x.name).join(' ')}] ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
       expect(small, `${path} targets under 44 px`).toEqual([]);
       // Text contrast of the new parts against their own box.
       const pairs = await page.$$eval('nav[data-tabbar="bottom"] a, [data-continue] span:not(.cc-go), [data-bm-card] span, [data-home-juz-link], [data-recent-chip], .settings-screen h2, .switch-label, [data-set-lang-link], .set-link, [data-view-all], [data-all-surahs]', (els) => els.map((e) => {

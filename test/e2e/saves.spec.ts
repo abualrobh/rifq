@@ -99,6 +99,9 @@ for (const [lang, vp] of [['ar', DESKTOP], ['en', DESKTOP], ['ar', MOBILE], ['en
     await page.goto(`${base(lang)}settings/`);
     await hydrated(page);
     await page.click(`[data-set-lang-link="${lang === 'ar' ? 'en' : 'ar'}"]`);
+    // Kit v54: wait for the other language's Settings page before tapping Saved (the old page was
+    // already hydrated, so the tap could land on it while the in-place change was still loading).
+    await expect(page).toHaveURL(new RegExp(`${base(lang === 'ar' ? 'en' : 'ar')}settings/$`));
     await hydrated(page);
     await page.click('nav[data-tabbar]:visible a[data-tab="saved"]');
     await hydrated(page);
