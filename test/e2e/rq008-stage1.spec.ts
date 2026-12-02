@@ -484,6 +484,8 @@ for (const mode of ['light', 'dark'] as const) for (const lang of LANGS) {
     for (const path of ['', 'saved/', 'settings/', 'search/']) {
       await page.goto(P(lang, path));
       await hydrated(page);
+      // Kit v53 (D-480 A): Home's kept rooms (placeholders, aria-busy) are not controls: wait for the island.
+      if (!path) await expect(page.locator('[data-home-saved][aria-busy]')).toHaveCount(0);
       await noOverflow(page);
       const small = await page.$$eval('main a, main button, nav[data-tabbar] a', (els) => els.filter((e) => {
         const r = e.getBoundingClientRect();

@@ -39,6 +39,17 @@ test('V53-SHOTS: Home, reader header, Saved and Settings', async ({ browser }) =
   await shot(browser, 'home-firstrun-ar-320-dark', '/', { w: 320, dark: true });
   await shot(browser, 'reader-header-2-ar-320-light', '/2/', { w: 320, clip: 420 });
   await shot(browser, 'reader-header-2-ar-320-dark', '/2/', { w: 320, dark: true, clip: 420 });
+  // Home while its island is held back (the kept rooms, D-480 A).
+  {
+    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar', timezoneId: 'Asia/Riyadh' });
+    await ctx.addInitScript((it) => { try { for (const [k, v] of it) localStorage.setItem(k, v); } catch { /* blocked */ } }, [['rifq.tips', '1p'], ...RETURNING]);
+    await ctx.route(/\/_astro\/HomeSaved\.[^/]+\.js$/, () => new Promise(() => { /* held */ }));
+    const page = await ctx.newPage();
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${DIR}/home-loading-ar-390-light.png` });
+    await ctx.close();
+  }
   await shot(browser, 'saved-ar-390-light', '/saved/', { w: 390, items: RETURNING });
   await shot(browser, 'settings-ar-390-light', '/settings/', { w: 390, items: RETURNING });
 });
