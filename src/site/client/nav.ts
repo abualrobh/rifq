@@ -191,6 +191,19 @@ function onAfterSwap() {
     row.focus({ preventScroll: true });
     return;
   }
+  // Kit v53.1 (QA v53 FIND-FV, D-471 A): a link to a named place on another page (for example Home's
+  // juz row to /surahs/#juz-h) lands there, as a full load would: the place is scrolled to the top
+  // (under the sticky header, by its scroll margin) and takes focus, so the next Tab starts there.
+  // Back and Forward keep their own restored place (above).
+  const hash = lastType !== 'traverse' && /^#[A-Za-z][\w-]{0,63}$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+  if (hash && hash.getClientRects().length) {
+    const go = () => hash.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
+    go();
+    requestAnimationFrame(go);
+    if (!hash.hasAttribute('tabindex') && !hash.matches('a[href], button, input, select, textarea, summary')) hash.setAttribute('tabindex', '-1');
+    hash.focus({ preventScroll: true });
+    return;
+  }
   document.getElementById('content')?.focus({ preventScroll: true });
   // AC69: any other new page opens at the top. Set again on the next frame, in case a smooth
   // scroll begun on the page just left was still being applied (seen once in three test runs).

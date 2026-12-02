@@ -872,6 +872,10 @@ div.ap-more, .src-box { container-type: inline-size; }
 .rh-switch:hover { background: var(--selected); }
 .rh-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .rh-sw-name { display: flex; align-items: center; gap: .3rem; max-width: 100%; min-width: 0; }
+/* Kit v53.1 (QA v53 FIND-FV): a heading reached by a link (#id) sits under the sticky header, not behind it. */
+main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
+/* Kit v53.1 (QA v53 FIND-FW): the surah number and its full stop never part. */
+.rh-sw-name > [data-sn] { flex: none; white-space: nowrap; }
 .rh-sw-name > [data-sw-name] { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .rh-chev { flex: none; display: block; }
 .rh-switch .rh-meta { display: block; line-height: 1.2; font-size: .75rem; }
@@ -1241,6 +1245,12 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 @media (max-width: 23.99rem) {
   .reader-head .rh-switch .rh-meta { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .reader-head .rh-sw-name > [data-sw-name] { display: block; white-space: nowrap; text-overflow: ellipsis; -webkit-line-clamp: none; }
+  /* Kit v53.1 (QA v53 FIND-FW): more room for the name: no gaps between the 44 px header controls,
+     a narrower side padding, a slightly smaller name and tighter insides of the switch. */
+  .reader-head { column-gap: 0; padding-inline: .25rem; }
+  .site-header.reader-head .rh-title { font-size: 1rem; }
+  .reader-head .rh-switch { padding-inline: .15rem; }
+  .reader-head .rh-sw-name { gap: .2rem; }
   .display-toggle { min-width: 44px; min-height: 44px; justify-content: center; padding-inline: .5rem; }
   .display-toggle .dt-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .display-toggle::before { content: "Aa"; font-weight: 700; letter-spacing: .02em; }
