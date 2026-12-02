@@ -106,7 +106,7 @@ for (const lang of LANGS) {
     const rows = page.locator('[data-bookmarks] > li');
     await expect(rows).toHaveCount(3);
     await expect(rows.first().locator('a[data-bm-link]')).toHaveAttribute('href', `${home(lang)}2/#a255`);
-    await expect(page.locator('[data-bm-remove]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-bm-remove]').locator('visible=true')).toHaveCount(0);
     const more = rows.first().locator('[data-bm-more]');
     await expect(more).toHaveAttribute('aria-expanded', 'false');
     expect((await more.boundingBox())!.width).toBeGreaterThanOrEqual(44);
@@ -153,7 +153,7 @@ for (const lang of LANGS) {
 
   test(`V54-07 (D-493 to D-497): Home icons: 1.5rem line icons in the text colour, kept from screen readers, on the cards; none on Saved; ${lang}`, async ({ browser }) => {
     const page = await open(browser, home(lang), { lang, items: [['rifq.saves', SAVES], ['rifq.recent', RECENT]] });
-    const icons = page.locator('.home svg.hi:visible');
+    const icons = page.locator('.home svg.hi').locator('visible=true');
     expect(await icons.count()).toBeGreaterThanOrEqual(5);
     for (const ic of await icons.all()) {
       await expect(ic).toHaveAttribute('aria-hidden', 'true');
@@ -174,7 +174,7 @@ for (const lang of LANGS) {
       await expect(page.locator('[data-du-home-link] svg.hi-duas')).toHaveCount(1);
       await expect(page.locator('.home svg.hi-adhkar')).toHaveCount(0);
     }
-    if (await page.locator('[data-du-dod]:visible').count()) await expect(page.locator('#du-dod-h svg.hi-duas')).toHaveCount(1);
+    if (await page.locator('[data-du-dod]').locator('visible=true').count()) await expect(page.locator('#du-dod-h svg.hi-duas')).toHaveCount(1);
     // The start card (nothing saved) carries the same icon.
     await page.evaluate(() => { localStorage.removeItem('rifq.saves'); });
     await page.reload();
