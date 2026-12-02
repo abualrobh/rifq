@@ -401,7 +401,8 @@ test('strings: the six RQ-007 strings in both tables, exactly as drafted', () =>
   assert.equal(STRINGS.en.tfAbridgement, 'Abridgement');
   assert.equal(STRINGS.en.tfOriginal, 'Original work');
   assert.equal(STRINGS.en.langEnglish, 'English');
-  assert.equal(STRINGS.en.tafseerEnNotConfigured, 'The English Tafseer work is not set on this site yet (D-136), so no English Tafseer is shown.');
+  // Kit v53 (D-477 A): no decision ID in the reader-facing text.
+  assert.equal(STRINGS.en.tafseerEnNotConfigured, 'The English Tafseer work is not set on this site yet, so no English Tafseer is shown.');
   for (const k of ['tafseerEnNote', 'tfTranslator', 'tfAbridgement', 'tfOriginal', 'langEnglish', 'tafseerEnNotConfigured'] as const) assert.ok(STRINGS.ar[k].length > 0 && STRINGS.ar[k] !== STRINGS.en[k], k);
 });
 

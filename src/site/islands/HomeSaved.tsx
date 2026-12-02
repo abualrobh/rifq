@@ -6,7 +6,8 @@
 import { useEffect, useState } from 'react';
 import { getStorage, load, refExists, type Saves } from '../../core/store.ts';
 import { juzOfAyah } from '../../core/recent.ts';
-import { ayahPath, savedPath, t, type Lang } from '../../core/strings.ts';
+import { ayahPath, indexPath, savedPath, searchPath, surahPath, t, type Lang } from '../../core/strings.ts';
+import HomeRecent from './HomeRecent.tsx';
 import { onDeviceChange } from '../client/device-events.ts';
 import HomeJourney from './HomeJourney.tsx';
 import { JOURNEY_BUILT } from '../client/flags.ts';
@@ -41,8 +42,30 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
   const cards = saves.b.filter((r) => refExists(counts, r)).slice(0, HOME_BOOKMARKS);
   const j = last && juzOk ? juzOfAyah(juz, last[0], last[1]) : 0;
 
+  // Kit v53 (D-470 A, mockup P1): Home in one order: (the dua of the day, drawn by Home.astro) →
+  // Continue, or the start card (D-469 A) → recently read → «اليوم» (prayer widget, journey card,
+  // duas card) → Saved as a list of up to 3 rows, only when something is saved (D-469 A) → Browse
+  // (Home.astro, D-471 A). D-480 A: before the island loads the kept rooms show quiet static shapes
+  // (no motion) and the region is aria-busy; the early script's classes (rifq-last, rifq-rc,
+  // rifq-bm) say which rooms to keep.
+  const startCard = (
+    <div className="home-start" data-home-start>
+      <p className="continue home-continue home-start-card">
+        <a data-start-link href={surahPath(lang, 1)}>
+          <span className="cc-kicker">{t(lang, 'startKicker')}</span>
+          <span className="cc-name"><bdi lang={nameLang} data-start-name>{t(lang, 'pageSurahTitle', { name: name(1) })}</bdi></span>
+          <span className="cc-sub">{t(lang, 'startOr')}</span>
+          <span className="cc-go" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" focusable="false"><path className="cc-arrow" d="M9 6l6 6-6 6" fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+        </a>
+      </p>
+      <ul className="chips home-start-chips">
+        <li><a href={indexPath(lang)} data-start-index>{t(lang, 'surahIndex')}</a></li>
+        <li><a href={searchPath(lang)} data-start-goto>{t(lang, 'goToAyahChip')}</a></li>
+      </ul>
+    </div>
+  );
   return (
-    <div className="home-saved" data-home-saved>
+    <div className="home-saved" data-home-saved aria-busy={ready ? undefined : 'true'}>
       {ready && !ok && <p className="msg alert" data-storage-blocked>{t(lang, 'storageBlocked')}</p>}
       {ready && ok && last && (refExists(counts, last)
         ? <p className="continue home-continue">
@@ -55,33 +78,41 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
           </p>
         : <p className="msg alert" data-bad-last>{t(lang, 'badRef', { s: last[0], a: last[1] })}</p>)}
       {/* AC93 (P-4): before the island loads, room for the card when the early script saw a saved
-          position (html.rifq-last); hidden, no text. */}
-      {!ready && <p className="continue home-continue reserve-last" aria-hidden="true"><a><span className="cc-kicker">{'\u00a0'}</span><span className="cc-name">{'\u00a0'}</span><span className="cc-sub">{'\u00a0'}</span><span className="cc-go" /></a></p>}
-      {/* RQ-011 AC58 (kit v45): the "Today" section, after the continue card, before mySaved. */}
+          position (html.rifq-last), drawn as a quiet shape (D-480 A); no text. */}
+      {!ready && <p className="continue home-continue reserve-last ph" aria-hidden="true"><a><span className="cc-kicker">{'\u00a0'}</span><span className="cc-name">{'\u00a0'}</span><span className="cc-sub">{'\u00a0'}</span><span className="cc-go" /></a></p>}
+      {/* D-469 A: with no last position, the start card in Continue's place. It is static, so it is in
+          the first paint too (hidden there by CSS when html.rifq-last says a position is saved). */}
+      {(!ready || !last) && startCard}
+      {/* D-470 A: recently read, under Continue. Room kept (html.rifq-rc) before the island loads. */}
+      {ready ? <HomeRecent lang={lang} counts={counts} names={names} /> : <section className="home-sec home-recent reserve-rc ph" aria-hidden="true"><h2>{t(lang, 'recentTitle')}</h2><ul className="chips"><li><a>{'\u00a0'}</a></li></ul></section>}
+      {/* RQ-011 AC58 (kit v45): the "Today" section. */}
       {JOURNEY_BUILT && journey && <HomeJourney lang={lang} />}
-      <section className="home-sec" aria-labelledby="my-saved-h" data-my-saved>
-        <div className="home-sec-head">
-          <h2 id="my-saved-h">{t(lang, 'mySaved')}</h2>
-          <a href={savedPath(lang)} data-view-all>{t(lang, 'viewAll')}</a>
-        </div>
-        <p className="hint" data-saved-note>{t(lang, 'bookmarksNote')}</p>
-        {ready && ok && cards.length === 0 && <p data-empty>{t(lang, 'noBookmarks')}</p>}
-        {/* Before the island loads, the empty line keeps its space (hidden), as on today's home. */}
-        {!ready && <p className="reserve reserve-empty" aria-hidden="true">{t(lang, 'noBookmarks')}</p>}
-        {!ready && <ul className="bm-cards reserve-bm" aria-hidden="true"><li><a><span className="bm-card-title">{'\u00a0'}</span><span className="bm-card-kind">{'\u00a0'}</span></a></li></ul>}
-        {ready && ok && cards.length > 0 && (
-          <ul className="bm-cards" data-bm-cards>
-            {cards.map(([s, a]) => (
-              <li key={`${s}:${a}`}>
-                <a href={ayahPath(lang, s, a)} data-bm-card={`${s}:${a}`}>
-                  <span className="bm-card-title"><bdi lang={nameLang}>{name(s)}</bdi>{' '}<bdi dir="ltr">{a}</bdi></span>
-                  <span className="bm-card-kind">{t(lang, 'bookmarkKind')}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* D-470 A, D-469 A: Saved as up to 3 rows, only when something is saved; the Saved tab keeps
+          its empty state. Room kept (html.rifq-bm) before the island loads. */}
+      {(ready ? ok && cards.length > 0 : true) && (
+        <section className={ready ? 'home-sec home-saved-sec' : 'home-sec home-saved-sec reserve-bm-sec'} aria-labelledby="my-saved-h" data-my-saved aria-hidden={ready ? undefined : 'true'}>
+          <div className="home-sec-head">
+            <h2 id={ready ? 'my-saved-h' : undefined}>{t(lang, 'mySaved')}</h2>
+            {ready && <a href={savedPath(lang)} data-view-all>{t(lang, 'viewAll')}</a>}
+          </div>
+          {ready && <p className="hint" data-saved-note>{t(lang, 'bookmarksNote')}</p>}
+          {!ready && <p className="hint">{t(lang, 'bookmarksNote')}</p>}
+          {ready
+            ? <ul className="bm-rows" data-bm-cards>
+                {cards.map(([s, a]) => (
+                  <li key={`${s}:${a}`}>
+                    <a href={ayahPath(lang, s, a)} data-bm-card={`${s}:${a}`}>
+                      <span className="bm-row-title"><bdi lang={nameLang}>{name(s)}</bdi></span>
+                      <bdi dir="ltr" className="bm-row-ref">{`${s}:${a}`}</bdi>
+                      <span className="sr-only">{t(lang, 'bookmarkKind')}</span>
+                      <svg className="bm-row-ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v16l-5-4-5 4z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" /></svg>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            : <ul className="bm-rows ph" aria-hidden="true"><li><a>{'\u00a0'}</a></li><li><a>{'\u00a0'}</a></li><li><a>{'\u00a0'}</a></li></ul>}
+        </section>
+      )}
       {/* Kit v51 (RQ-014 AC51): the buttons of the dua of the day card (drawn by Home.astro). */}
       {DUAS && dod && <DuasActions lang={lang} />}
     </div>

@@ -470,32 +470,53 @@ div.ap-more, .src-box { container-type: inline-size; }
 :root.dark .cc-go { color: var(--on-primary); }
 .cc-go svg { display: block; stroke: currentColor; }
 [dir="rtl"] .cc-go svg { transform: scaleX(-1); }
-/* AC93 (P-4): room kept before the home island loads (the early script sets rifq-last, rifq-bm). */
-.reserve-last, .reserve-bm { display: none; }
-:root.rifq-last .reserve-last { display: block; visibility: hidden; }
-:root.rifq-bm .reserve-bm { display: grid; visibility: hidden; }
-/* Kit v46 (D-356 A): .bm-cards below sets display: grid, which showed the bookmark room before the
-   island loaded even with no bookmarks (html without rifq-bm); seen as a jump at the top of Home. */
-.bm-cards.reserve-bm { display: none; }
-:root.rifq-bm .bm-cards.reserve-bm { display: grid; }
-:root.rifq-bm .reserve-empty { display: none; }
-/* mySaved row (AC14): up to 3 bookmark cards. */
-.bm-cards { list-style: none; padding: 0; margin: .5rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .6rem; }
-.bm-cards a { display: flex; flex-direction: column; gap: .1rem; min-height: 3.5rem; box-sizing: border-box; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
-.bm-cards a:hover { background: var(--selected); }
-.bm-card-title { font-weight: 700; }
-.bm-card-kind { font-size: .8rem; color: var(--muted); }
-/* Juz grid (AC17): 6 per row at 390 px; 44 px targets, so 5 per row on the narrowest phones. */
-.juz-grid { list-style: none; padding: 0; margin: .5rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(2.75rem, calc((100% - 2.5rem) / 6)), 1fr)); gap: .5rem; }
-.juz-grid a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; box-sizing: border-box; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); color: var(--primary); font-weight: 700; text-decoration: none; }
-:root.dark .juz-grid a { color: var(--link); }
-.juz-grid a:hover { background: var(--selected); text-decoration: underline; }
+/* AC93 (P-4): room kept before the home island loads (the early script sets rifq-last, rifq-rc,
+   rifq-bm and data-bmn). Kit v53 (D-480 A, mockup P7): the kept rooms show quiet static shapes in
+   the page's own tint (no motion, no text; the region is aria-busy), not a blank band. */
+:root { --ph: color-mix(in srgb, var(--fg) 7%, var(--bg)); }
+.ph a, .ph > li > a { background: var(--ph) !important; border-color: transparent !important; color: transparent !important; box-shadow: none !important; }
+.ph a > *, .ph h2 { visibility: hidden; }
+.reserve-last { display: none; }
+:root.rifq-last .reserve-last { display: block; }
+.reserve-last a { min-height: 6.5rem; border-radius: 1rem; }
+:root.rifq-last .home-saved[aria-busy] .home-start { display: none; }
+.reserve-rc { display: none; }
+:root.rifq-rc .reserve-rc { display: block; }
+.reserve-bm-sec { display: none; }
+:root.rifq-bm .reserve-bm-sec { display: block; }
+.reserve-bm-sec .home-sec-head h2, .reserve-bm-sec .hint { visibility: hidden; }
+.reserve-bm-sec .bm-rows li { display: none; }
+.reserve-bm-sec .bm-rows li:nth-child(1), :root:is([data-bmn="2"], [data-bmn="3"]) .reserve-bm-sec .bm-rows li:nth-child(2), :root[data-bmn="3"] .reserve-bm-sec .bm-rows li:nth-child(3) { display: block; }
+/* Kit v53 (D-469 A, mockup P2): the start card in Continue's place, and its two chips. */
+.home-start-chips { margin-top: .6rem; }
+/* Kit v53 (D-470 A): recently read right under Continue: one quiet line. */
+.home-recent { margin-block: .6rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.home-recent h2 { font-size: .95rem; font-weight: 500; color: var(--muted); margin: 0; }
+.home-recent .chips { margin: 0; }
+/* Kit v53 (D-470 A): Saved as up to 3 rows in one box: name, then the reference, then a bookmark mark. */
+.bm-rows { list-style: none; padding: 0; margin: .5rem 0; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); overflow: hidden; }
+.bm-rows li + li { border-top: 1px solid var(--line); }
+.bm-rows a { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; box-sizing: border-box; padding: .5rem 1rem; color: var(--fg); text-decoration: none; }
+.bm-rows a:hover { background: var(--selected); }
+.bm-row-title { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.bm-row-ref { color: var(--muted); font-size: .9rem; }
+.bm-row-ic { margin-inline-start: auto; flex: none; color: var(--primary); }
+:root.dark .bm-row-ic { color: var(--link); }
+/* Kit v53 (D-471 A, D-470 A): Browse: «كل السور» and «الأجزاء» as two rows in one box. */
+.browse-rows { list-style: none; padding: 0; margin: .5rem 0; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); overflow: hidden; }
+.browse-rows li + li { border-top: 1px solid var(--line); }
+.browse-rows a { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; box-sizing: border-box; padding: .5rem 1rem; color: var(--fg); font-weight: 700; text-decoration: none; }
+.browse-rows a:hover { background: var(--selected); }
+.br-n { margin-inline-start: auto; color: var(--muted); font-weight: 400; }
+.br-chev { flex: none; color: var(--muted); }
+[dir="rtl"] .br-chev { transform: scaleX(-1); }
+@media (forced-colors: active) { .bm-rows, .browse-rows { border: 1px solid CanvasText; } .ph a { background: Canvas !important; } }
 /* Recently read (AC19): chips. */
 .chips { list-style: none; padding: 0; margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .chips a { display: inline-flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; padding: .25rem 1rem; border-radius: 1.5rem; background: var(--selected); color: var(--primary); text-decoration: none; overflow-wrap: anywhere; }
 :root.dark .chips a { color: var(--link); }
 .chips a:hover { text-decoration: underline; }
-@media (forced-colors: active) { .chips a, .bm-cards a, .juz-grid a { border: 1px solid LinkText; } }
+@media (forced-colors: active) { .chips a { border: 1px solid LinkText; } }
 
 /* Settings (AC70 to AC78). */
 .set-sec { margin-block: 1rem; padding: .25rem 1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
@@ -930,6 +951,12 @@ div.ap-more, .src-box { container-type: inline-size; }
 .jn-reserve-home .jn-rs { display: none; }
 .jn-reserve-home .jn-rs-x, :root.rifq-jn-i .jn-reserve-home .jn-rs-i, :root.rifq-jn-u .jn-reserve-home .jn-rs-u, :root.rifq-jn-o .jn-reserve-home .jn-rs-o { display: block; }
 :root:is(.rifq-jn-i, .rifq-jn-u, .rifq-jn-o) .jn-reserve-home .jn-rs-x { display: none; }
+/* Kit v53 (D-480 A): the Today room shows its heading and quiet shapes for the cards, not a blank
+   band (the same boxes, so the same heights; no text inside them is shown). */
+.jn-reserve-home { visibility: visible; }
+.jn-reserve-home > :not(h2) { visibility: hidden; }
+.jn-reserve-home .jn-hcard a, .jn-reserve-home .pw-card { visibility: visible; background: var(--ph); border-color: transparent; color: transparent; }
+.jn-reserve-home .jn-hcard a *, .jn-reserve-home .pw-card * { visibility: hidden; }
 @media (max-width: 51.99rem) { :root.rifq-one-row .jn-juz-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (forced-colors: active) { .jn-bar { border: 1px solid CanvasText; } .jn-fill { background: Highlight; } .jn-cell > span { border: 1px solid CanvasText; } .jn-cell.on > span { background: Highlight; color: HighlightText; } .jn-hcard a { border: 1px solid LinkText; } .jn-dlg { border: 2px solid CanvasText; } }
 /* @feature:end */
@@ -1192,4 +1219,28 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 /* Kit v52 (D-466 A): Home's duas card has one line: its kept room is the card's own height, not the
    taller journey card's room. */
 .jn-reserve-home .du-hcard a { min-height: 3.5rem; }
+/* Kit v53 (D-482 A): «تفاصيل المصدر» as a 44 px target (duas footer link, Settings disclosure). */
+.du-foot a[data-du-sources-link] { display: inline-flex; align-items: center; min-height: 2.75rem; }
+[data-src-duas-files] > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
 /* @duas:end */
+
+/* Kit v53 (D-473 A, mockup P3): the reader header below 24rem: the meta line hidden visually (the
+   switch's name keeps it), the surah name on one line (ellipsis only as a last resort), and the text
+   size button as a 44 px «Aa» mark (its name stays textSize). */
+@media (max-width: 23.99rem) {
+  .reader-head .rh-switch .rh-meta { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .reader-head .rh-sw-name > [data-sw-name] { display: block; white-space: nowrap; text-overflow: ellipsis; -webkit-line-clamp: none; }
+  .display-toggle { min-width: 44px; min-height: 44px; justify-content: center; padding-inline: .5rem; }
+  .display-toggle .dt-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .display-toggle::before { content: "Aa"; font-weight: 700; letter-spacing: .02em; }
+}
+/* Kit v53 (D-481 A): «تشغيل السورة» on the reading page is an outlined pill at its 44 px height and
+   in its place (not the mini-player's button). */
+main .ap-main[data-play-surah] { flex: 0 1 auto; min-height: 2.75rem; padding-inline: 1.1rem; background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected); }
+:root.dark main .ap-main[data-play-surah] { color: var(--link); border-color: var(--link); }
+:root.dark main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected); }
+/* Kit v53 (D-482 A): headings focused by script (dialogs, sheets, pages) show the focus ring only
+   after the reader used the keyboard (client/tabbar.ts sets html[data-kbd] on a key press and clears
+   it on a pointer press); keyboard focus on controls is unchanged. Fixes the tips dialog title box. */
+:root:not([data-kbd]) :is(h1, h2, h3)[tabindex="-1"]:focus-visible { outline: none; }

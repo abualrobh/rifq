@@ -113,7 +113,9 @@ export default function Settings({ lang, size = false }: { lang: Lang; size?: bo
   if (!size) return null;
   return (
     <div className="settings" role="group" aria-label={t(lang, 'settingsLabel')}>
-      <button type="button" className="btn display-toggle" data-display-toggle aria-expanded={open} aria-controls="display-panel" onClick={() => setOpen(!open)}>{t(lang, 'textSize')}</button>
+      {/* Kit v53 (D-473 A): below 24rem the button shows the «Aa» mark (CSS) with its words kept for
+          screen readers; its name is the same textSize at every width. */}
+      <button type="button" className="btn display-toggle" data-display-toggle aria-label={t(lang, 'textSize')} aria-expanded={open} aria-controls="display-panel" onClick={() => setOpen(!open)}><span className="dt-label">{t(lang, 'textSize')}</span></button>
       <div id="display-panel" className={open ? 'display-panel open' : 'display-panel'} data-display-panel>
       <button type="button" className="btn" data-smaller aria-label={t(lang, 'smaller')} disabled={i <= 0} onClick={() => change({ ...s, size: SIZES[Math.max(0, i - 1)] })}><bdi dir="ltr">A-</bdi></button>
       <span className="size-label" data-size-label>{t(lang, 'fontSize', { n: i + 1, m: SIZES.length })}</span>

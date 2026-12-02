@@ -21,7 +21,7 @@ export default function HomeRecent({ lang, counts, names }: Props) {
   if (!list.length) return null;
   const nameLang = lang === 'ar' ? 'ar' : 'en';
   return (
-    <section className="home-sec" aria-labelledby="recent-h" data-recent>
+    <section className="home-sec home-recent" aria-labelledby="recent-h" data-recent>
       <h2 id="recent-h">{t(lang, 'recentTitle')}</h2>
       <ul className="chips">
         {list.map((s) => (

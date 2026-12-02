@@ -70,6 +70,10 @@ if (typeof document !== 'undefined' && !w.__rifqTabs) {
   // Kit v51.1 (V50-H1): a page restored from the back/forward cache runs no script and gets no
   // astro:page-load, so the classes are measured again here.
   window.addEventListener('pageshow', tallText);
+  // Kit v53 (D-482 A): which input was used last, for the focus ring on headings focused by script
+  // (global.css): html[data-kbd] after a key press, none after a pointer press. Nothing is stored.
+  document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) document.documentElement.setAttribute('data-kbd', ''); }, true);
+  document.addEventListener('pointerdown', () => document.documentElement.removeAttribute('data-kbd'), true);
   // The router replaces the html element's classes on each in-place change: set it again at once.
   document.addEventListener('astro:after-swap', tallText);
   window.addEventListener('storage', update);
