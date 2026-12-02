@@ -5,7 +5,6 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { loadSource, readRecord, surahsOf } from '../../src/core/source-adapter.ts';
-import { bannerKey } from '../../src/core/strings.ts';
 
 const RECORD = process.env.RIFQ_RECORD;
 if (!RECORD) throw new Error('RIFQ_RECORD must name the source record used for the build');
@@ -14,7 +13,7 @@ export const surahs = surahsOf(src.list);
 // Kit v45 (D-339 A): the banner's key for this record, and whether page numbers come from the
 // development copy (the page note shows only then: RQ-009 AC50, RQ-011 AC6).
 const REC = readRecord(RECORD).record;
-export const BANNER = bannerKey(REC.status);
+// Kit v54 (D-491 A): no development banner on any page (the BANNER helper is gone).
 export const PAGES_DEV = !(REC.status === 'approved' && (REC.fields?.fromOfficial ?? []).includes('page'));
 export const N = surahs.length;
 export const BUILD = resolve(process.env.RIFQ_BUILD ?? '.out/synthetic');

@@ -72,6 +72,11 @@ if (typeof document !== 'undefined' && !w.__rifqTabs) {
   // Kit v51.1 (V50-H1): a page restored from the back/forward cache runs no script and gets no
   // astro:page-load, so the classes are measured again here.
   window.addEventListener('pageshow', tallText);
+  // Kit v54 (D-475 A): with the automatic colours, follow the phone when it changes light or dark.
+  try {
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', () => { const r = document.documentElement; if ((r.getAttribute('data-theme') ?? 'auto') === 'auto') r.classList.toggle('dark', mq.matches); });
+  } catch { /* an old browser: the theme is set on the next page */ }
   // Kit v53 (D-482 A): which input was used last, for the focus ring on headings focused by script
   // (global.css): html[data-kbd] after a key press, none after a pointer press. Nothing is stored.
   document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) document.documentElement.setAttribute('data-kbd', ''); }, true);

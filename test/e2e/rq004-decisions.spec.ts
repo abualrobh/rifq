@@ -1,7 +1,7 @@
 // RQ-004 decisions D-090 D, D-091 B, D-092 B and D-094 B, and the bidi fix for decision IDs inside
 // Arabic text (iPhone Safari report on the Tafseer dev notice). Expected names, juz and starts are
 // read from the source named by RIFQ_RECORD at run time; no Quran text or name is in this file.
-import { test, expect, src, surahs, N, MOBILE, hydrated, noOverflow, topAyah, BANNER } from './helpers.ts';
+import { test, expect, src, surahs, N, MOBILE, hydrated, noOverflow, topAyah } from './helpers.ts';
 import { t } from '../../src/core/strings.ts';
 import { afterArticle, enKeys, foldName } from '../../src/core/surah-match.ts';
 
@@ -133,8 +133,7 @@ test('BIDI-01: decision IDs in Arabic text are isolated left to right and keep t
   for (let i = 1; i < runs.length; i++) if (tops[i] === tops[i - 1]) expect(runs[i][1] as number).toBeLessThan(runs[i - 1][1] as number);
   // The same isolation everywhere an Arabic string carries an ID or a Latin name.
   await page.goto('/');
-  await expect(page.locator('[data-dev-banner]')).toHaveText(t('ar', BANNER));
-  await expect(page.locator('[data-dev-banner] bdi[dir="ltr"]')).toHaveText(BANNER === 'devBannerOfficial' ? 'D-336' : 'D-045');
+  await expect(page.locator('[data-dev-banner]')).toHaveCount(0); // kit v54 (D-491 A)
   // Kit v46 (D-356 A): the Go to box's hint is on the Search tab (Home has no box).
   await page.goto('/search/');
   await hydrated(page);
@@ -147,7 +146,7 @@ test('BIDI-01: decision IDs in Arabic text are isolated left to right and keep t
   // The Worker's no-JavaScript results page.
   const r = await request.post('/api/search', { form: { q: String.fromCodePoint(0x628, 0x633, 0x645), lang: 'ar' } });
   const html = await r.text();
-  expect(html).toContain(`<bdi dir="ltr">${BANNER === 'devBannerOfficial' ? 'D-336' : 'D-045'}</bdi>`);
+  expect(html).not.toContain('class="banner"'); // kit v54 (D-491 A)
   expect(html).not.toContain('D-027'); // kit v53 (D-477 A)
   expect(html).toContain(t('ar', 'searchPlaceholderForm'));
 });

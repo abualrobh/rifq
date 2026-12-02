@@ -26,8 +26,8 @@ import { currentView, pagesOn, writeView, type View } from '../client/view.ts';
 import { useEffect, useRef, useState } from 'react';
 import { clearLast, getStorage, load, refExists, type Saves, type StorageLike } from '../../core/store.ts';
 import { clearRecent, loadRecent } from '../../core/recent.ts';
-import { savedPath, settingsPath, t, type Lang } from '../../core/strings.ts';
-import { apply, read, SIZES, type SettingsValue } from './Settings.tsx';
+import { savedPath, settingsPath, sourcesPath, t, type Lang } from '../../core/strings.ts';
+import { apply, read, SIZES, THEMES, type SettingsValue } from './Settings.tsx';
 import { useRecitation } from '../client/use-recitation.ts';
 import { creditNode } from '../client/credit.ts';
 import { fill } from '../client/fill.ts';
@@ -57,7 +57,7 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
     else setTipsOpen(true);
   }
   const [ready, setReady] = useState(false);
-  const [s, setS] = useState<SettingsValue>({ size: 1.5, dark: false });
+  const [s, setS] = useState<SettingsValue>({ size: 1.5, theme: 'auto' });
   const [setMsg, setSetMsg] = useState('');
   // Kit v43 (RQ-009 AC1, AC4, AC119): the reading view, on the device only; page mode builds only.
   const [view, setViewState] = useState<View>('scroll');
@@ -143,23 +143,17 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
 
   return (
     <div className="settings-screen" data-settings-screen>
-      <section className="set-sec" aria-labelledby="set-appearance-h">
-        <h2 id="set-appearance-h">{t(lang, 'appearance')}</h2>
-        {/* Kit v46 (D-355): the track follows aria-checked once this island is ready; until then (the
-            switch is disabled) it follows the html .dark class, set before paint by the layout's early
-            script, so it shows the right state before this island loads (global.css, .switch). */}
-        <button type="button" role="switch" className="switch" aria-checked={s.dark} data-night-switch
-          disabled={!ready} onClick={() => change({ ...s, dark: !s.dark })}>
-          <span className="switch-label">{t(lang, 'night')}</span>
-          <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
-        </button>
-      </section>
-      {/* RQ-011 AC100, P-19 (kit v45): Dates, after Appearance (journey builds only). */}
-      {JOURNEY_BUILT && journey && <DatesPart lang={lang} />}
-      {/* Kit v47 (RQ-013 AC39, P-12): Prayer times, after Dates (journey builds only). */}
-      {JOURNEY_BUILT && journey && <PrayerPart lang={lang} />}
+      {/* Kit v54 (D-476 A, mockup P5): five groups, with a line of links to them at the top. */}
+      <nav className="set-jump" aria-label={t(lang, 'tabSettings')} data-set-jump>
+        <a href="#set-g-reading">{t(lang, 'groupReading')}</a>
+        <a href="#set-g-appearance">{t(lang, 'appearance')}</a>
+        {JOURNEY_BUILT && journey && <a href="#set-prayer-h">{t(lang, 'prayerTimesTitle')}</a>}
+        <a href="#set-g-data">{t(lang, 'groupData')}</a>
+        <a href="#set-g-sources">{t(lang, 'sourcesTitle')}</a>
+      </nav>
+      <h2 className="set-group-h" id="set-g-reading" tabIndex={-1}>{t(lang, 'groupReading')}</h2>
       <section className="set-sec" aria-labelledby="set-size-h">
-        <h2 id="set-size-h">{t(lang, 'textSize')}</h2>
+        <h3 id="set-size-h">{t(lang, 'textSize')}</h3>
         <div className="set-size" role="group" aria-labelledby="set-size-h">
           <button type="button" className="btn" data-set-smaller aria-label={t(lang, 'smaller')} disabled={!ready || i <= 0} onClick={() => change({ ...s, size: SIZES[Math.max(0, i - 1)] })}><bdi dir="ltr">A-</bdi></button>
           <span className="size-label" data-set-size-label>{t(lang, 'fontSize', { n: i + 1, m: SIZES.length })}</span>
@@ -169,7 +163,7 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
       </section>
       {pagesOn() && (
         <section className="set-sec" aria-labelledby="set-view-h" data-set-view>
-          <h2 id="set-view-h">{t(lang, 'readingView')}</h2>
+          <h3 id="set-view-h">{t(lang, 'readingView')}</h3>
           <div className="set-choices set-radios" role="radiogroup" aria-labelledby="set-view-h" aria-describedby="set-view-help">
             {(['scroll', 'pages'] as const).map((v) => (
               <label key={v} className="ap-choice set-radio"><input type="radio" name="set-view" value={v} checked={view === v} onChange={() => chooseView(v)} data-set-view-opt={v} /> {t(lang, v === 'scroll' ? 'viewScroll' : 'viewPages')}</label>
@@ -179,22 +173,9 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
           <p className="msg alert" role="status" aria-live="polite" data-set-view-status>{viewMsg}</p>
         </section>
       )}
-      <section className="set-sec" aria-labelledby="set-lang-h">
-        <h2 id="set-lang-h">{t(lang, 'interfaceLanguage')}</h2>
-        <ul className="set-choices" data-set-lang>
-          {(['ar', 'en'] as const).map((l) => (
-            <li key={l}>
-              <a href={settingsPath(l)} hrefLang={l} data-set-lang-link={l} aria-current={l === lang ? 'true' : undefined}>
-                <span className="set-check" aria-hidden="true">{l === lang ? '✓' : ''}</span>
-                {t(lang, l === 'ar' ? 'langArabic' : 'langEnglish')}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
       {audio && (
         <section className="set-sec" aria-labelledby="set-reciter-h" data-set-reciter>
-          <h2 id="set-reciter-h">{t(lang, 'audioReciter')}</h2>
+          <h3 id="set-reciter-h">{t(lang, 'audioReciter')}</h3>
           <p className="set-reciter-now" data-set-reciter-now>{reciter ? fill(lang, 'reciterChip', { name: <bdi lang={nameLang(reciter.name)} data-set-reciter-name>{reciter.name}</bdi> }) : null}</p>
           <details className="ap-more" data-set-reciter-more onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void engine?.loadReciters(lang); }}>
             <summary className="ap-summary">
@@ -208,12 +189,35 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
                 ))}
               </fieldset>
             )}
-          </details>
-          {/* Kit v41 (D-254): the credit names the reciter and Quran Foundation. */}
-          <p className="ap-credit" data-set-credit data-credit-named={reciter ? '1' : '0'}>{creditNode(lang, reciter?.name)}</p>
-          <p className="msg alert" role="status" aria-live="polite" data-set-reciter-status>{recMsg}</p>
-        </section>
-      )}
+      <h2 className="set-group-h" id="set-g-appearance" tabIndex={-1}>{t(lang, 'appearance')}</h2>
+      <section className="set-sec" aria-labelledby="set-appearance-h" data-set-theme-sec>
+        {/* Kit v54 (D-475 A): the colours, three choices; automatic (the default) follows the phone. */}
+        <h3 id="set-appearance-h">{t(lang, 'themeLabel')}</h3>
+        <div className="set-choices set-radios" role="radiogroup" aria-labelledby="set-appearance-h" aria-describedby="set-theme-help">
+          {THEMES.map((v) => (
+            <label key={v} className="ap-choice set-radio"><input type="radio" name="set-theme" value={v} checked={s.theme === v} disabled={!ready} onChange={() => change({ ...s, theme: v })} data-set-theme={v} /> {t(lang, v === 'auto' ? 'themeAuto' : v === 'light' ? 'themeLight' : 'themeDark')}</label>
+          ))}
+        </div>
+        <p className="hint" id="set-theme-help">{t(lang, 'themeAutoHelp')}</p>
+      </section>
+      <section className="set-sec" aria-labelledby="set-lang-h">
+        <h3 id="set-lang-h">{t(lang, 'interfaceLanguage')}</h3>
+        <ul className="set-choices" data-set-lang>
+          {(['ar', 'en'] as const).map((l) => (
+            <li key={l}>
+              <a href={settingsPath(l)} hrefLang={l} data-set-lang-link={l} aria-current={l === lang ? 'true' : undefined}>
+                <span className="set-check" aria-hidden="true">{l === lang ? '✓' : ''}</span>
+                {t(lang, l === 'ar' ? 'langArabic' : 'langEnglish')}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {/* RQ-011 AC100, P-19 (kit v45): Dates, after Appearance (journey builds only). */}
+      {JOURNEY_BUILT && journey && <DatesPart lang={lang} />}
+      {/* Kit v47 (RQ-013 AC39, P-12): Prayer times, after Dates (journey builds only). */}
+      {JOURNEY_BUILT && journey && <PrayerPart lang={lang} />}
+      <h2 className="set-group-h" id="set-g-data" tabIndex={-1}>{t(lang, 'groupData')}</h2>
       {/* RQ-008's table has no "Tips" heading string, so this part has the button only. */}
       <section className="set-sec" data-set-tips>
         <p><button type="button" className="btn" data-set-tips-again disabled={!ready} onClick={tipsAgain}>{t(lang, 'tipsAgain')}</button></p>
@@ -221,8 +225,9 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
         {tipsOpen && <TipsDialog lang={lang} ids={tipList(audio, tafseer)} onEnd={() => setTipsOpen(false)} />}
       </section>
       <section className="set-sec" aria-labelledby="set-data-h" data-set-data>
-        <h2 id="set-data-h" ref={dataHeading} tabIndex={-1}>{t(lang, 'deviceData')}</h2>
-        <p className="hint">{t(lang, 'bookmarksNote')}</p>
+        <h3 id="set-data-h" ref={dataHeading} tabIndex={-1}>{t(lang, 'deviceData')}</h3>
+        {/* D-478 A: the privacy sentence once on this page, where the data is managed. */}
+        <p className="hint" data-set-privacy>{t(lang, 'bookmarksNote')}</p>
         {/* RQ-011 AC3, AC62 (kit v45): the journey switch and Clear journey data. */}
         {JOURNEY_BUILT && journey && <JourneyData lang={lang} />}
         {/* Kit v47 (RQ-012 AC42; RQ-013 AC55, AC78): notes, then Clear prayer times data. */}
@@ -254,6 +259,14 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
       </section>
       {/* Kit v51 (RQ-014 AC42, AC57): the dua of the day switch, the saved count and Clear. */}
       {DUAS && duasPool !== undefined && <DuasSettings lang={lang} pool={duasPool} />}
+      <h2 className="set-group-h" id="set-g-sources" tabIndex={-1}>{t(lang, 'sourcesTitle')}</h2>
+      <p className="jn-hcard set-src-card"><a href={sourcesPath(lang)} data-set-sources-link><span className="jn-hk">{t(lang, 'sourcesLink')}</span></a></p>
+          </details>
+          {/* Kit v41 (D-254): the credit names the reciter and Quran Foundation. */}
+          <p className="ap-credit" data-set-credit data-credit-named={reciter ? '1' : '0'}>{creditNode(lang, reciter?.name)}</p>
+          <p className="msg alert" role="status" aria-live="polite" data-set-reciter-status>{recMsg}</p>
+        </section>
+      )}
     </div>
   );
 }

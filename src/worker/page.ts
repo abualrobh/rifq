@@ -4,7 +4,7 @@
 import type { ApiOut, SearchOk } from '../core/api.ts';
 import { escapeHtml, segment } from '../core/highlight.ts';
 import { PAGE } from '../core/search-core.ts';
-import { ayahPath, bannerKey, homePath, privacyPath, surahPath, t, type Lang } from '../core/strings.ts';
+import { ayahPath, homePath, privacyPath, surahPath, t, type Lang } from '../core/strings.ts';
 import { bidiHtml } from '../core/bidi.ts';
 
 export type PageCfg = { dev: boolean; record: { name: string; edition: string; status: string } };
@@ -59,7 +59,7 @@ export function renderPage(lang: Lang, q: string, out: ApiOut, cfg: PageCfg, wai
       parts.push('</nav>');
     }
   }
-  const banner = cfg.dev ? `<p class="banner" role="note">${bidiHtml(t(lang, bannerKey(cfg.record.status)), lang === 'ar', h)}</p>` : '';
+  const banner = ''; // kit v54 (D-491 A): no development banner on any page
   return `<!doctype html>
 <html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${h(t(lang, 'searchButton'))} - ${h(t(lang, 'siteName'))}</title><link rel="stylesheet" href="/rifq-basic.css"></head>
 <body>${banner}<main>

@@ -301,10 +301,10 @@ for (const lang of LANGS) {
     await page.addInitScript(BOTH_TIPS);
     for (const path of [home(lang), `${home(lang)}2/`, PG(lang, 50), '/dev/text-check/']) {
       await page.goto(path);
-      await expect(page.locator('[data-dev-banner]')).toHaveText(t(path.startsWith('/dev/') ? 'en' : lang, approved ? 'devBannerOfficial' : 'devBanner'));
+      await expect(page.locator('[data-dev-banner]')).toHaveCount(0); // kit v54 (D-491 A): no banner on any page
     }
-    // Kit v49 (D-426): the record's status is in the Settings page's Sources section, not the footer.
-    await page.goto(`${home(lang)}settings/`);
+    // Kit v54 (D-476 A): the record's status is on the Settings › Sources sub-page.
+    await page.goto(`${home(lang)}settings/sources/`);
     await expect(page.locator('[data-set-sources] [data-source-status]')).toHaveText(record.status);
     await page.goto(PG(lang, 50));
     await expect(page.locator('[data-page-dev]')).toHaveCount(approved ? 0 : 1);

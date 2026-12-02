@@ -76,23 +76,61 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
   const lastOk = last ? refExists(counts, last) : false;
   useEffect(() => { if (!last) setConfirmLast(false); }, [last]);
 
+  // Kit v54 (D-479 A, D-478 A, mockup P6): the privacy sentence once, at the top; Continue; each
+  // bookmark row is one link to its ayah with a 44 px button for its options (Remove); the two clear
+  // actions are at the end of the page, in "Manage data".
+  const [menu, setMenu] = useState('');
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest?.(`[data-bm="${menu}"]`)) setMenu(''); };
+    document.addEventListener('keydown', close); document.addEventListener('pointerdown', close);
+    return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', close); };
+  }, [menu]);
+  const manage = ready && ok && (last || saves.b.length > 0);
   return (<>
     <section className="saved" aria-labelledby="saved-h" data-saved>
+      <p className="hint" data-saved-privacy>{t(lang, 'bookmarksNote')}</p>
       {ready && !ok && <p className="msg alert" data-storage-blocked>{t(lang, 'storageBlocked')}</p>}
       {ready && last && (lastOk
         ? <p className="continue"><a data-continue href={ayahPath(lang, last[0], last[1])}>{t(lang, 'continueReading', { name: name(last[0]), a: last[1] })}</a></p>
         : <p className="msg alert" data-bad-last>{t(lang, 'badRef', { s: last[0], a: last[1] })}</p>)}
-      {/* RQ-008 P-17 (kit v38, QA v37 FIND-BO): before the island loads, the continue link and the
-          clear-last button keep their room when the early script saw a saved position (html.rifq-
-          last), so the heading and list below do not move when they appear. Hidden, no text. */}
-      {!ready && <div className="reserve-last" aria-hidden="true"><p className="continue"><a>{'\u00a0'}</a></p><span className="btn saved-reserve-btn">{'\u00a0'}</span></div>}
-      {/* AC14: shown only when a last position is saved (AC19: not when storage is blocked, since
-          nothing can be read then). AC23: a reference not in the source keeps the button, with the
-          plain button text as its name. */}
+      {/* RQ-008 P-17 (kit v38, QA v37 FIND-BO): before the island loads, the continue link keeps its
+          room when the early script saw a saved position (html.rifq-last). Hidden, no text. */}
+      {!ready && <div className="reserve-last" aria-hidden="true"><p className="continue"><a>{'\u00a0'}</a></p></div>}
+      <h2 id="saved-h" ref={heading} tabIndex={-1}>{t(lang, 'bookmarks')}</h2>
+      {ready && ok && saves.b.length === 0 && <p data-empty>{t(lang, 'noBookmarks')}</p>}
+      {/* Before the island loads, the empty-state line keeps its space (hidden), so the surah list
+          below does not move when it appears and a tap during loading opens the surah under it. */}
+      {!ready && <p className="reserve" aria-hidden="true">{t(lang, 'noBookmarks')}</p>}
+      {ready && saves.b.length > 0 && (
+        <ul className="bookmarks bm-rows" data-bookmarks>
+          {saves.b.map(([s, a]) => { const k = `${s}:${a}`; const open = menu === k; return (
+            <li key={k} data-bm={k}>
+              {refExists(counts, [s, a])
+                ? <a href={ayahPath(lang, s, a)} data-bm-link><span className="bm-row-title"><bdi lang={lang === 'ar' ? 'ar' : 'en'}>{name(s)}</bdi></span><bdi dir="ltr" className="bm-row-ref" data-bm-ref>{s}:{a}</bdi></a>
+                : <span className="msg alert" data-bad-bm>{t(lang, 'badRef', { s, a })}</span>}
+              <button type="button" className="btn icon-btn bm-more" aria-label={t(lang, 'bmMenu', { name: name(s) || String(s), a })} aria-expanded={open} aria-controls={`bm-menu-${s}-${a}`} onClick={() => setMenu(open ? '' : k)} data-bm-more>
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="5.5" r="1.7" fill="currentColor" /><circle cx="12" cy="12" r="1.7" fill="currentColor" /><circle cx="12" cy="18.5" r="1.7" fill="currentColor" /></svg>
+              </button>
+              <div className="bm-menu" id={`bm-menu-${s}-${a}`} hidden={!open} data-bm-menu>
+                <button type="button" className="btn" aria-label={t(lang, 'removeBookmark', { name: name(s) || String(s), a })} onClick={() => { setMenu(''); remove(s, a); }} data-bm-remove>{t(lang, 'remove')}</button>
+              </div>
+            </li>); })}
+        </ul>
+      )}
+      {/* Kit v47 (RQ-012 AC17, P-4): My notes after the bookmarks (journey builds only). */}
+      {JOURNEY_BUILT && <SavedNotes lang={lang} counts={counts} names={names} />}
+    </section>
+    {/* Kit v51 (RQ-014 AC41): saved duas and adhkar. */}
+    {DUAS && duasItems && <SavedDuas lang={lang} items={duasItems} />}
+    <section className="set-sec saved-manage" aria-labelledby="saved-manage-h" data-saved-manage hidden={!manage}>
+      <h2 id="saved-manage-h">{t(lang, 'dataManage')}</h2>
+      {/* AC14: shown only when a last position is saved. AC23: a reference not in the source keeps the
+          button, with the plain button text as its name. */}
       {ready && ok && last && (!confirmLast
-        ? <button type="button" className="btn" data-clear-last ref={lastBtn}
+        ? <p><button type="button" className="btn" data-clear-last ref={lastBtn}
             aria-label={lastOk ? t(lang, 'clearLastName', { name: name(last[0]), a: last[1] }) : undefined}
-            onClick={() => { setConfirmLast(true); setFocusTo('confirm'); }}>{t(lang, 'clearLast')}</button>
+            onClick={() => { setConfirmLast(true); setFocusTo('confirm'); }}>{t(lang, 'clearLast')}</button></p>
         : <div className="confirm-step" data-clear-last-step>
             <p className="hint" data-clear-last-note>{t(lang, 'clearLastNote')}</p>
             <p className="confirm">
@@ -100,35 +138,13 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
               <button type="button" className="btn" data-clear-last-cancel onClick={() => { setConfirmLast(false); setFocusTo('button'); }}>{t(lang, 'cancel')}</button>
             </p>
           </div>)}
-      <h2 id="saved-h" ref={heading} tabIndex={-1}>{t(lang, 'bookmarks')}</h2>
-      <p className="hint">{t(lang, 'bookmarksNote')}</p>
-      {ready && ok && saves.b.length === 0 && <p data-empty>{t(lang, 'noBookmarks')}</p>}
-      {/* Before the island loads, the empty-state line keeps its space (hidden), so the surah list
-          below does not move when it appears and a tap during loading opens the surah under it. */}
-      {!ready && <p className="reserve" aria-hidden="true">{t(lang, 'noBookmarks')}</p>}
-      {ready && saves.b.length > 0 && (
-        <ul className="bookmarks" data-bookmarks>
-          {saves.b.map(([s, a]) => (
-            <li key={`${s}:${a}`} data-bm={`${s}:${a}`}>
-              {refExists(counts, [s, a])
-                ? <a href={ayahPath(lang, s, a)} data-bm-link><bdi lang={lang === 'ar' ? 'ar' : 'en'}>{name(s)}</bdi>{' '}<bdi dir="ltr" data-bm-ref>{s}:{a}</bdi></a>
-                : <span className="msg alert" data-bad-bm>{t(lang, 'badRef', { s, a })}</span>}
-              <button type="button" className="btn" aria-label={t(lang, 'removeBookmark', { name: name(s) || String(s), a })} onClick={() => remove(s, a)}>{t(lang, 'remove')}</button>
-            </li>
-          ))}
-        </ul>
-      )}
       {ready && saves.b.length > 0 && (!confirm
-        ? <button type="button" className="btn" data-clear onClick={() => setConfirm(true)}>{t(lang, 'clearAll')}</button>
+        ? <p><button type="button" className="btn" data-clear onClick={() => setConfirm(true)}>{t(lang, 'clearAll')}</button></p>
         : <p className="confirm">
             <button type="button" className="btn danger" data-clear-confirm onClick={clear}>{t(lang, 'clearConfirm')}</button>
             <button type="button" className="btn" data-clear-cancel onClick={() => setConfirm(false)}>{t(lang, 'cancel')}</button>
           </p>)}
-      <p role="status" aria-live="polite" className="msg" data-saved-status>{msg}</p>
-      {/* Kit v47 (RQ-012 AC17, P-4): My notes after the bookmarks (journey builds only). */}
-      {JOURNEY_BUILT && <SavedNotes lang={lang} counts={counts} names={names} />}
     </section>
-    {/* Kit v51 (RQ-014 AC41): saved duas and adhkar. */}
-    {DUAS && duasItems && <SavedDuas lang={lang} items={duasItems} />}
+    <p role="status" aria-live="polite" className="msg" data-saved-status>{msg}</p>
   </>);
 }

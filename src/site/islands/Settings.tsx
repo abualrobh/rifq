@@ -11,14 +11,25 @@ import { viewField } from '../client/view.ts';
 
 export const SETTINGS_KEY = 'rifq.settings';
 export const SIZES = [1.25, 1.5, 1.75, 2, 2.5];
-type S = { size: number; dark: boolean };
-const DEFAULT: S = { size: 1.5, dark: false };
+// Kit v54 (D-475 A): the colours are a choice of three, automatic (follows the phone's light or dark
+// setting, prefers-color-scheme; the default), light or dark, stored as `theme`. A reader who had
+// turned night mode on before (dark: true, no theme) keeps dark; anything else reads as automatic.
+export type Theme = 'auto' | 'light' | 'dark';
+export const THEMES: readonly Theme[] = ['auto', 'light', 'dark'];
+type S = { size: number; theme: Theme };
+const DEFAULT: S = { size: 1.5, theme: 'auto' };
+export function themeOf(v: unknown): Theme {
+  const o = (v && typeof v === 'object' ? v : {}) as { theme?: unknown; dark?: unknown };
+  return THEMES.includes(o.theme as Theme) ? (o.theme as Theme) : o.dark === true ? 'dark' : 'auto';
+}
+export const systemDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch { return false; } };
+export const isDark = (t: Theme) => t === 'dark' || (t === 'auto' && systemDark());
 
 export type { S as SettingsValue };
 export function read(): S {
   try {
     const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
-    return { size: SIZES.includes(v?.size) ? v.size : DEFAULT.size, dark: v?.dark === true };
+    return { size: SIZES.includes(v?.size) ? v.size : DEFAULT.size, theme: themeOf(v) };
   } catch { return DEFAULT; }
 }
 
@@ -60,7 +71,7 @@ export function writeReciter(id: number): boolean {
     const v = rawSettings();
     const keep: Record<string, unknown> = {};
     if (SIZES.includes(v.size as number)) keep.size = v.size;
-    if (v.dark === true || v.dark === false) keep.dark = v.dark;
+    if (THEMES.includes(v.theme as Theme)) keep.theme = v.theme; else if (v.dark === true) keep.dark = true; // kit v54 (D-475 A)
     if (v.view === 'pages') keep.view = 'pages'; // kit v43 (RQ-009 AC4): the reading view is kept
     Object.assign(keep, dateFields(), dodField()); // kit v45 (RQ-011 AC100, AC103): the date settings are kept; kit v51 the dua of the day switch
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...keep, reciter: id }));
@@ -76,12 +87,13 @@ export function apply(s: S): boolean {
   const anchor = topRow();
   const d = document.documentElement;
   d.style.setProperty('--ayah-size', s.size + 'rem');
-  d.classList.toggle('dark', s.dark);
+  d.classList.toggle('dark', isDark(s.theme));
+  d.setAttribute('data-theme', s.theme);
   if (anchor) window.scrollBy({ top: anchor.el.getBoundingClientRect().top - anchor.top, behavior: 'instant' as ScrollBehavior });
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, ...reciterField(), ...viewField(), ...dateFields(), ...dodField() }));
     const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
-    return v?.size === s.size && v?.dark === s.dark;
+    return v?.size === s.size && v?.theme === s.theme;
   } catch { return false; /* reading continues without saved settings */ }
 }
 

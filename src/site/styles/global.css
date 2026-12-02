@@ -1265,3 +1265,37 @@ main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected
    after the reader used the keyboard (client/tabbar.ts sets html[data-kbd] on a key press and clears
    it on a pointer press); keyboard focus on controls is unchanged. Fixes the tips dialog title box. */
 :root:not([data-kbd]) :is(h1, h2, h3)[tabindex="-1"]:focus-visible { outline: none; }
+
+/* Kit v54 (D-479 A, mockup P6): Saved rows are one link each, with an options button (44 px) whose
+   small menu holds Remove; the clear actions are in "Manage data" at the end of the page. */
+.bookmarks.bm-rows { padding-inline: 0; overflow: visible; }
+.bookmarks.bm-rows li { position: relative; flex-wrap: nowrap; gap: 0; padding-block: 0; }
+.bookmarks.bm-rows li > a { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .5rem 1rem; color: var(--fg); text-decoration: none; }
+.bookmarks.bm-rows li > a:hover { background: var(--selected); }
+.bm-more { flex: none; color: var(--muted); }
+.bm-menu { position: absolute; inset-inline-end: .5rem; top: calc(100% - .25rem); z-index: 5; padding: .5rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / .12); }
+.bm-menu[hidden] { display: none; }
+.saved-manage[hidden] { display: none; }
+.saved-manage > h2 { font-size: 1.1rem; }
+/* Kit v54 (D-476 A, mockup P5): Settings in five groups, with a line of links at the top. */
+.set-jump { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-block: .25rem 1rem; }
+.set-jump a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.set-group-h { margin-block: 1.75rem .25rem; font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
+.set-group-h:focus { outline: none; }
+.settings-screen .set-sec > h3 { margin-block: .6rem .25rem; font-size: 1.05rem; }
+.set-src-card { margin-block: .5rem 1rem; }
+.src-back a { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.75rem; }
+[dir="ltr"] .src-back .br-chev { transform: scaleX(-1); }
+.src-tech > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--link); }
+/* Kit v54 (D-474 A, mockup P4): the ayah an open panel acts on: the selected tint and a 3 px start
+   edge (not colour alone). */
+.ayah-chosen { background: var(--selected); box-shadow: inset 3px 0 0 var(--primary); border-radius: .5rem; }
+[dir="rtl"] .ayah-chosen { box-shadow: inset -3px 0 0 var(--primary); }
+:root.dark .ayah-chosen { box-shadow: inset 3px 0 0 var(--link); }
+:root.dark[dir="rtl"] .ayah-chosen, [dir="rtl"] :root.dark .ayah-chosen { box-shadow: inset -3px 0 0 var(--link); }
+@media (forced-colors: active) { .ayah-chosen { outline: 3px solid Highlight; } }
+/* QA v53 FIND-FZ: at large text Home's Saved rows keep one line each (ellipsis for long names), so they
+   fit the room kept before the island loads; the full name stays in the link. */
+:root.rifq-big .home-saved-sec .bm-rows a { flex-wrap: nowrap; }
+:root.rifq-big .home-saved-sec .bm-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+

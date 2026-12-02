@@ -152,6 +152,10 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
     // The ayat on screen now start their 3 seconds again (after the tab was hidden, or a panel closed).
     function reseed(journeyOnly = false) {
       const now = performance.now();
+      // Kit v54 (QA v53.1 FIND-GC): start from empty, so a row seen before the pause (an observer entry
+      // that came after the last clearing tick) cannot keep an older start time and be saved early.
+      if (!journeyOnly) since.clear();
+      jsince.clear();
       // Kit v43: on a Mushaf page whose card scrolls inside itself, only the card's part on screen.
       const sc = innerScroller()?.getBoundingClientRect();
       const top = Math.max(headerH(), sc?.top ?? 0), bottom = Math.min(innerHeight, sc?.bottom ?? innerHeight);

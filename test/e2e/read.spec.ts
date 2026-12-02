@@ -1,5 +1,5 @@
 // RQ-001 browser tests against the local build. Test IDs from qa-test-plans.md.
-import { test, expect, src, surahs, N, MOBILE, DESKTOP, hydrated, noOverflow, topAyah, pageAyat, sha, NET4G, openSearch, setNight, BANNER } from './helpers.ts';
+import { test, expect, src, surahs, N, MOBILE, DESKTOP, hydrated, noOverflow, topAyah, pageAyat, sha, NET4G, openSearch, setNight } from './helpers.ts';
 import { t, ACCOUNT_WORDS } from '../../src/core/strings.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +14,7 @@ test('TP1-01: first visit, Arabic default, RTL, no sign-in wall or pop-up', asyn
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   expect(await page.locator('dialog[open], [role=dialog], input[type=password]').count()).toBe(0);
   expect(ACCOUNT_WORDS.test(await page.locator('body').innerText())).toBe(false);
-  await expect(page.locator('[data-dev-banner]')).toHaveText(t('ar', BANNER));
+  await expect(page.locator('[data-dev-banner], .banner')).toHaveCount(0); // kit v54 (D-491 A)
 });
 
 for (const lang of ['ar', 'en'] as const) {

@@ -246,7 +246,7 @@ test('V47-U16 (RQ-013 AC3 to AC5, AC9, P-3): city search folding, order and limi
 test('V47-U17 (strings): every RQ-012 and RQ-013 key exists in both languages, plus D-393 notesHeadingPlain; ar and en key sets equal', () => {
   for (const k of ['noteAdd', 'notesHeading', 'notesHeadingPlain', 'notesSomeUnreadable', 'prayerFajr', 'hoursN_few', 'minutesN_two', 'retry', 'geonamesCredit', 'mNorthAmerica'] as const) { assert.ok(STRINGS.ar[k]); assert.ok(STRINGS.en[k]); }
   assert.deepEqual(Object.keys(STRINGS.ar), Object.keys(STRINGS.en));
-  assert.equal(STRINGS.en.notesHeadingPlain, 'My notes');
+  assert.equal(STRINGS.en.notesHeadingPlain, 'Reflections');
 });
 
 test('V47-U18 (D-397, QA v46 FIND-EA): the build check scans .css files for the journey, notes and prayer classes', () => {

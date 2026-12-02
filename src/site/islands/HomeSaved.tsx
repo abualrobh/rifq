@@ -95,8 +95,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
             <h2 id={ready ? 'my-saved-h' : undefined}>{t(lang, 'mySaved')}</h2>
             {ready ? <a href={savedPath(lang)} data-view-all>{t(lang, 'viewAll')}</a> : <a>{t(lang, 'viewAll')}</a>}
           </div>
-          {ready && <p className="hint" data-saved-note>{t(lang, 'bookmarksNote')}</p>}
-          {!ready && <p className="hint">{t(lang, 'bookmarksNote')}</p>}
+          {/* Kit v54 (D-478 A): no privacy sentence on Home (it is on Saved and Settings). */}
           {ready
             ? <ul className="bm-rows" data-bm-cards>
                 {cards.map(([s, a]) => (

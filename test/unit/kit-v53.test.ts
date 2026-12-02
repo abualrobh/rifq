@@ -11,24 +11,24 @@ const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 
 test('V53-U01 (D-477 A): no reader-facing string holds a decision ID; only the development strings may', () => {
   assert.deepEqual(stringsWithIds(), []);
-  assert.deepEqual([...DEV_ONLY_KEYS], ['devBanner', 'devBannerOfficial', 'tafseerDevNote']);
+  assert.deepEqual([...DEV_ONLY_KEYS], ['tafseerDevNote']); // kit v54 (D-491 A): the banner strings are gone
   for (const k of ['searchPlaceholderForm', 'tafseerNotConfigured', 'tafseerEnNotConfigured'] as const) for (const l of ['ar', 'en'] as const) assert.doesNotMatch(STRINGS[l][k], DECISION_ID, `${l}.${k}`);
   // A made-up table with an ID is caught, by language and key.
-  assert.deepEqual(stringsWithIds({ ar: { a: 'x D-123 y', devBanner: 'D-045' }, en: { b: 'D-12 is not one', c: 'AD-123' } }), ['ar.a']);
+  assert.deepEqual(stringsWithIds({ ar: { a: 'x D-123 y', tafseerDevNote: 'D-045' }, en: { b: 'D-12 is not one', c: 'AD-123' } }), ['ar.a']);
 });
 
-test('V53-U02 (D-477 A): the page check reads rendered text, skips /dev/, the development strings and the record edition note', () => {
+test('V53-U02 (D-477 A; kit v54 D-487 A, FIND-FY): the page check reads rendered text and the aria-label, title, placeholder and alt attributes, skips /dev/ and the development strings; the record edition note is no longer exempt', () => {
   const dir = join(process.cwd(), '.synthetic', `kit-v53-${process.pid}`, 'site');
   mkdirSync(join(dir, 'dev', 'x'), { recursive: true });
   mkdirSync(join(dir, 'search'), { recursive: true });
   mkdirSync(join(dir, 'settings'), { recursive: true });
-  writeFileSync(join(dir, 'index.html'), `<p>${STRINGS.en.devBanner}</p><p data-x="D-999">fine</p><script>var a="D-888"</script>`);
+  writeFileSync(join(dir, 'index.html'), `<p>${STRINGS.en.tafseerDevNote}</p><p data-x="D-999">fine</p><script>var a="D-888"</script>`);
   writeFileSync(join(dir, 'dev', 'x', 'index.html'), '<h1>D-285: development page</h1>');
   writeFileSync(join(dir, 'settings', 'index.html'), '<dl><dt>Edition</dt><dd data-source-edition>from the D-045 file (D-285 A)</dd></dl>');
-  writeFileSync(join(dir, 'search', 'index.html'), '<p>Search applies the D-027 rules</p>');
+  writeFileSync(join(dir, 'search', 'index.html'), '<p>Search applies the D-027 rules</p><button aria-label="Close D-321">x</button><input placeholder="D\u2011400"><img alt="D-401" src="a.png">');
   const r = pagesWithIds(dir);
   assert.equal(r.files, 3, 'the /dev/ page is not read');
-  assert.deepEqual(r.hits, ['search/index.html: D-027']);
+  assert.deepEqual(r.hits, ['search/index.html: D-027 D-321 D\u2011400 D-401', 'settings/index.html: D-045 D-285']);
 });
 
 test('V53-U03 (D-469 A, D-470 A, D-471 A): the new Home strings exist in both languages (drafts for B-09); reused strings are used', () => {

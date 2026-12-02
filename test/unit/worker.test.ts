@@ -56,7 +56,7 @@ test('form POST (search sent before the island loads) returns a script-free page
   assert.ok(!html.includes('<script'));
   assert.match(r.headers.get('content-security-policy')!, /default-src 'none'/);
   assert.ok(html.includes('data-res="'));
-  assert.ok(html.includes('Unverified data, development only'));
+  assert.ok(!html.includes('Unverified data, development only'), 'D-491: no dev banner');
 });
 
 test('TP2-36: payloads are escaped in the server page', async () => {
