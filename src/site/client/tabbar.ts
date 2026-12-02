@@ -56,6 +56,8 @@ function tallText() {
   // Kit v50 (QA v49 FIND-FD): only in builds with prayer times (a define literal: left out of release).
   // Kit v51.1 (V50-H1): large text for the widget is the root font size (PW_LIST_FONT_PX), not `tall`,
   // which follows the screen's height and read wrong during an iPhone pull-to-refresh.
+  // Kit v53 (D-480 A): large text (root font 150% or more), for Home's Continue card (global.css).
+  root.classList.toggle('rifq-big', rem >= PW_LIST_FONT_PX);
   if (typeof __RIFQ_JOURNEY__ !== 'undefined' && __RIFQ_JOURNEY__) root.classList.toggle('rifq-pw-list', root.clientWidth < PW_LIST_REM * rem || rem >= PW_LIST_FONT_PX);
 }
 export const PW_LIST_REM = 20;

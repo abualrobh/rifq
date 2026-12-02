@@ -489,6 +489,13 @@ div.ap-more, .src-box { container-type: inline-size; }
 .reserve-bm-sec .bm-rows li:nth-child(1), :root:is([data-bmn="2"], [data-bmn="3"]) .reserve-bm-sec .bm-rows li:nth-child(2), :root[data-bmn="3"] .reserve-bm-sec .bm-rows li:nth-child(3) { display: block; }
 /* Kit v53 (D-469 A, mockup P2): the start card in Continue's place, and its two chips. */
 .home-start-chips { margin-top: .6rem; }
+/* Kit v53 (D-480 A): at large text (html.rifq-big, root font 150% or more) the Continue and start
+   cards stack the arrow under the words and keep each line on one line (ellipsis only for the longest
+   names), so the card is as tall as its kept room before the island loads (the name is not known
+   then). The full words stay in the link's name. */
+:root.rifq-big .home-continue a { grid-template-columns: minmax(0, 1fr); }
+:root.rifq-big .home-continue :is(.cc-kicker, .cc-name, .cc-sub) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root.rifq-big .home-continue .cc-go { grid-column: 1; grid-row: auto; justify-self: end; }
 /* Kit v53 (D-470 A): recently read right under Continue: one line, the label then the chips; the
    chips scroll sideways inside the line rather than wrap, so the line is the same height before and
    after the island loads (its kept room). */
