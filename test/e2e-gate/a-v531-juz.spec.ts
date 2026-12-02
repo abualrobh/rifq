@@ -1,6 +1,7 @@
 // Kit v53.1 (QA v53 FIND-FV, D-471 A) on the gate-on build (the kit): Home's juz row lands on the
 // index page's juz list, in place, with the heading under the header and focused; ar and en, 390 px
-// and 200%. No Arabic in this file.
+// and 200%. No Arabic in this file. The file name starts with "a-" so it runs before gate.spec.ts,
+// whose failed sign-in tests trip the real config's sign-in limit (the kit's wrangler.jsonc).
 import { test, expect, hydrated, ROOT_200 } from '../e2e/helpers.ts';
 
 for (const lang of ['ar', 'en'] as const) for (const big of [false, true]) {
