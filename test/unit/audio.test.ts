@@ -466,3 +466,19 @@ test('D-134: the mini-player region name in Arabic is the reviewed text (the vis
   assert.equal(STRINGS.en.miniRegion, 'Now playing');
   assert.equal(STRINGS.en.miniNowPlaying, 'Now playing:');
 });
+
+test('Kit v54 (D-510 A): the Worker gives the duas audio check page alone media-src and connect-src for its hosts', async () => {
+  const assets = { fetch: async () => new Response('<p>x</p>', { headers: { 'content-type': 'text/html' } }) };
+  const csp = "default-src 'none'; script-src 'self'; font-src 'self'; connect-src 'self'";
+  const devMedia = { path: '/dev/duas-audio-check/', origins: ['http://h.test', 'https://h.test'] };
+  const env = { SITE_USER: 'u', SITE_PASSWORD: 'p', AUTH_LIMIT: { limit: async () => ({ success: true }) }, ASSETS: assets };
+  const mk = (dev: boolean) => makeWorker(ab, { dev, audio: true, gate: true, record: { name: 'S', edition: 'e', status: 's' }, counts, assetHeaders: { 'Content-Security-Policy': csp }, devMedia });
+  const get = (w: ReturnType<typeof mk>, p: string) => w.fetch(new Request('http://127.0.0.1' + p, { headers: { authorization: 'Basic ' + Buffer.from('u:p').toString('base64') } }), env as never);
+  const w = mk(true);
+  const want = "default-src 'none'; script-src 'self'; font-src 'self'; connect-src 'self' http://h.test https://h.test; media-src http://h.test https://h.test";
+  for (const p of ['/dev/duas-audio-check/', '/dev/duas-audio-check']) assert.equal((await get(w, p)).headers.get('content-security-policy'), want, p);
+  assert.equal((await get(w, '/dev/duas-check/')).headers.get('content-security-policy'), csp);
+  assert.equal((await get(w, '/2/')).headers.get('content-security-policy'), `${csp}; media-src https://download.quranicaudio.com`);
+  // A release Worker (dev false) never applies it, even if a config named it.
+  assert.equal((await get(mk(false), '/dev/duas-audio-check/')).headers.get('content-security-policy'), csp);
+});
