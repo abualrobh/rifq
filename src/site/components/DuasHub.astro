@@ -7,9 +7,8 @@
 // search folding), never shown. The source line is in the footer (D-439).
 import Layout from '../layouts/Layout.astro';
 import DuasHubFilter from '../islands/DuasHub.tsx';
-import { t, homePath, duasPath, duasQuranPath, duasChapterPath, type Lang } from '../../core/strings.ts';
-import { titleMatchForm } from '../../core/duas-match.ts';
-import { foldName } from '../../core/surah-match.ts';
+import DuasHubRow from './DuasHubRow.astro';
+import { t, homePath, duasPath, duasQuranPath, type Lang } from '../../core/strings.ts';
 import { duas } from '../lib/duas';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -17,11 +16,6 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const list = (duas?.chapters ?? []).filter((c) => c.shown > 0);
 const quranCount = duas?.counts.quran ?? 0;
 const tags = duas?.tags ?? null;
-const row = (c: (typeof list)[number]) => (
-  <li data-du-ch={c.id} data-du-match={foldName(titleMatchForm(lang === 'ar' ? c.titleAr : c.titleEn))} data-du-match-other={foldName(titleMatchForm(lang === 'ar' ? c.titleEn : c.titleAr))}>
-    <a href={duasChapterPath(lang, c.id)} data-du-ch-link><span class="du-ch-title" lang={lang === 'ar' ? 'ar' : 'en'}>{lang === 'ar' ? c.titleAr : c.titleEn}</span><span class="du-ch-count"><bdi dir="ltr">{t(lang, 'chapterItemsCount', { n: c.shown })}</bdi></span></a>
-  </li>
-);
 ---
 <Layout lang={lang} title={`${t(lang, 'duasHubTitle')} - ${t(lang, 'siteName')}`} alt={duasPath(other)} tab="home" duasFooter>
   <div class="du-page" data-du-hub>
@@ -40,7 +34,7 @@ const row = (c: (typeof list)[number]) => (
             <section class="du-chapters du-hub-sec" aria-labelledby={hid} data-du-tag={g}>
               <h2 id={hid} tabindex="-1">{t(lang, hk)}</h2>
               {g === 'dua' && quranCount > 0 && <p class="du-card"><a href={duasQuranPath(lang)} data-du-quran-link>{t(lang, 'duasQuranTitle')}</a></p>}
-              <ol class="du-list" aria-label={`${t(lang, hk)} (${sub.length})`} data-du-list>{sub.map(row)}</ol>
+              <ol class="du-list" aria-label={`${t(lang, hk)} (${sub.length})`} data-du-list>{sub.map((c) => <DuasHubRow lang={lang} c={c} />)}</ol>
             </section>); })}
         </>
       : <>
@@ -48,7 +42,7 @@ const row = (c: (typeof list)[number]) => (
           <section class="du-chapters" aria-labelledby="du-ch-h">
             <h2 id="du-ch-h">{t(lang, 'duasChaptersHeading')}</h2>
             <DuasHubFilter lang={lang} total={list.length} client:idle />
-            <ol class="du-list" aria-label={`${t(lang, 'duasChaptersHeading')} (${list.length})`} data-du-list>{list.map(row)}</ol>
+            <ol class="du-list" aria-label={`${t(lang, 'duasChaptersHeading')} (${list.length})`} data-du-list>{list.map((c) => <DuasHubRow lang={lang} c={c} />)}</ol>
           </section>
         </>}
   </div>

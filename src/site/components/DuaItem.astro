@@ -31,9 +31,6 @@ const confirmedLinks = item.shown === 'text' && item.cls === 'M' && item.confirm
 // (1:1 from RIFQ's file without its number, D-499) and its ayat as the reader renders them, then its
 // source text below (D-500, D-502), the cuts in the interface font. Not in the pool (D-501).
 const sx = item.shown === 'surahs' ? item.surahs ?? null : null;
-const ayahP = (a: { sora: number; aya_no: number; aya_text: string }) => { const x = splitAyahNumber(a.aya_text); return x
-  ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
-  : <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>; };
 ---
 <article class={home ? 'du-item du-home-item' : 'du-item'} id={home ? undefined : `h${item.id}`} aria-label={t(lang, 'duaItemLabel', { n, total })} data-du-item={item.id} data-du-kind={quran ? 'quran' : sx ? 'surahs' : 'text'}>
   <p class="du-num"><bdi dir="ltr">{num}</bdi>{chapterLink && ch && <> · <a href={`${duasChapterPath(lang, item.chapter)}#h${item.id}`} data-du-chapter-link>{t(lang, 'inChapter', { chapter: chTitle })}</a></>}</p>
@@ -45,7 +42,9 @@ const ayahP = (a: { sora: number; aya_no: number; aya_text: string }) => { const
             <p class="du-surah-h" lang={lang === 'ar' ? 'ar' : 'en'} data-du-surah-title>{n2}</p>
             <blockquote class="du-q" lang="ar" dir="rtl" translate="no" aria-label={t(lang, 'duaTextLabelMany')} data-du-q>
               <p class="du-basmala" lang="ar" dir="rtl" data-du-basmala>{duas?.basmala ?? ''}</p>
-              {ayatOf(s, 1, cnt).map(ayahP)}
+              {ayatOf(s, 1, cnt).map((a) => { const x = splitAyahNumber(a.aya_text); return x
+                ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
+                : <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>; })}
             </blockquote>
             <p class="du-ref"><a href={ayahPath(lang, s, 1)} aria-label={t(lang, 'duaOpen', { ref: rt })} data-du-ref>{rt}</a></p>
           </section>); })}
