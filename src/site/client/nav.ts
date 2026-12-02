@@ -191,6 +191,28 @@ function onAfterSwap() {
     row.focus({ preventScroll: true });
     return;
   }
+  // Kit v53.1 (QA v53 FIND-FV, D-471 A): a link to a named place on another page (for example Home's
+  // juz row to /surahs/#juz-h) lands there, as a full load would: the place is scrolled to the top
+  // (under the sticky header, by its scroll margin) and takes focus, so the next Tab starts there.
+  // Back and Forward keep their own restored place (above).
+  const hash = lastType !== 'traverse' && /^#[A-Za-z][\w-]{0,63}$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+  if (hash && hash.getClientRects().length) {
+    const go = () => hash.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
+    go();
+    requestAnimationFrame(go);
+    // The page can still change size for a moment after the swap (its large-text classes are set again
+    // when it has loaded, client/tabbar.ts; islands draw): for 1.5 s, while the reader has not
+    // scrolled or pressed anything, the place is kept at the top when the page's size changes.
+    let done = false;
+    const stop = () => { done = true; ro.disconnect(); for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) removeEventListener(t, stop, true); };
+    const ro = new ResizeObserver(() => { if (!done) go(); });
+    ro.observe(document.body);
+    for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(t, stop, { capture: true, passive: true });
+    setTimeout(stop, 1500);
+    if (!hash.hasAttribute('tabindex') && !hash.matches('a[href], button, input, select, textarea, summary')) hash.setAttribute('tabindex', '-1');
+    hash.focus({ preventScroll: true });
+    return;
+  }
   document.getElementById('content')?.focus({ preventScroll: true });
   // AC69: any other new page opens at the top. Set again on the next frame, in case a smooth
   // scroll begun on the page just left was still being applied (seen once in three test runs).

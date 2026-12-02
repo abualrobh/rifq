@@ -1,16 +1,16 @@
 ---
-// Home page. RQ-008 stage 1 (kit v37, AC9): from top to bottom, the brand (page title), the
-// continue-reading card (when there is a last position), the mySaved row (and, in journey builds,
-// the Today card: HomeSaved), the juz grid with an "All surahs" link, and the recently read row
-// (when there is something to show).
+// Home page. Kit v53 (D-470 A, mockup P1), from top to bottom: the dua of the day (only with an
+// approved pool, D-437), Continue or the start card (D-469 A) with recently read under it, Today (todayHeading)
+// (prayer widget, journey card, duas card; journey builds), Saved as up to 3 rows (only when
+// something is saved), and Browse (all surahs, the juz row, D-471 A). The brand heading is for
+// screen readers only (D-472 A). Earlier: RQ-008 stage 1 (kit v37, AC9).
 // Kit v46 (D-356 A, Hamzeh 2026-11-29, replaces D-089 "home keeps search"): Home has no Go to box.
 // Go to and word search stay on the Search tab (SearchScreen.astro), unchanged.
 // The bookmark list, Remove, Clear all and clear last position moved to the Saved screen (AC22).
 import Layout from '../layouts/Layout.astro';
 import HomeSaved from '../islands/HomeSaved.tsx';
-import HomeRecent from '../islands/HomeRecent.tsx';
 import { counts, names, juz, juzByStartsOk, journeyOn } from '../lib/data';
-import { t, homePath, indexPath, ayahPath, duasPath, type Lang } from '../../core/strings.ts';
+import { t, homePath, indexPath, duasPath, type Lang } from '../../core/strings.ts';
 import DuaItem from './DuaItem.astro';
 import { duas, itemById } from '../lib/duas';
 import { audioOn } from '../lib/data';
@@ -24,10 +24,12 @@ const dodCss = pool.map((_, i) => `:root[data-dod="${i}"] .du-dod-i[data-dod-i="
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
 ---
 <Layout lang={lang} title={t(lang, 'siteName')} alt={homePath(other)} wide tab="home" homeDate>
   <div class="home">
-    <h1 class="home-title">{t(lang, 'siteName')}</h1>
+    {/* Kit v53 (D-472 A): the page heading stays for screen readers; the header already shows the brand. */}
+    <h1 class="home-title sr-only">{t(lang, 'siteName')}</h1>
     {pool.length > 0 && <>
       <style is:inline set:html={dodCss}></style>
       <section class="du-dod" aria-labelledby="du-dod-h" data-du-dod>
@@ -38,19 +40,15 @@ const other: Lang = lang === 'ar' ? 'en' : 'ar';
       </section>
     </>}
     <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} {...(pool.length > 0 ? { dod: true } : {})} client:idle />
-    <!-- AC17 (D-090 D): the 30 juz, each opening the reader at its first ayah in the file, the same
-         targets as the index page's juz list. AC18: "All surahs" opens the surah index. -->
-    <section class="home-sec" aria-labelledby="home-juz-h" data-home-juz>
-      <div class="home-sec-head">
-        <h2 id="home-juz-h">{t(lang, 'juzTitle')}</h2>
-        <a href={indexPath(lang)} data-index-link data-all-surahs>{t(lang, 'allSurahs')}</a>
-      </div>
-      <ol class="juz-grid" aria-label={t(lang, 'juzListLabel', { n: juz.length })}>
-        {juz.map((j) => (
-          <li><a href={ayahPath(lang, j.s, j.a)} aria-label={t(lang, 'juzOf', { n: j.juz })} data-home-juz-link={j.juz} data-juz-start={`${j.s}:${j.a}`}>{j.juz}</a></li>
-        ))}
-      </ol>
+    {/* Kit v53 (D-470 A, D-471 A, mockup P1): Browse at the end: all surahs, and one row for the juz
+        that opens the juz list on the index page (D-106 kept; replaces Home's 30-tile grid). The
+        recently read row moved under Continue (HomeSaved). */}
+    <section class="home-sec home-browse" aria-labelledby="home-browse-h" data-home-browse>
+      <h2 id="home-browse-h">{t(lang, 'browseTitle')}</h2>
+      <ul class="browse-rows">
+        <li><a href={indexPath(lang)} data-index-link data-all-surahs><span>{t(lang, 'allSurahs')}</span><span class="br-n"><bdi dir="ltr">{counts.length - 1}</bdi></span><Fragment set:html={chev} /></a></li>
+        <li><a href={`${indexPath(lang)}#juz-h`} data-home-juz-row><span>{t(lang, 'juzTitle')}</span><span class="br-n"><bdi dir="ltr">{juz.length}</bdi></span><Fragment set:html={chev} /></a></li>
+      </ul>
     </section>
-    <HomeRecent lang={lang} counts={counts} names={names} client:idle />
   </div>
 </Layout>

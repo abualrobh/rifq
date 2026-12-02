@@ -42,8 +42,10 @@ for (const lang of LANGS) {
     await expect(page.locator('#home-today-h')).toHaveText(t(lang, 'todayHeading'));
     await expect(card).toContainText(t(lang, 'inviteLine'));
     expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    // AC58: Today sits after the continue card place and before mySaved.
-    expect(await page.evaluate(() => { const a = document.querySelector('[data-home-today]')!, b = document.querySelector('[data-my-saved]')!; return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })).toBe(true);
+    // AC58, kit v53 (D-470 A): Today sits after the start card (no last position) and before Browse;
+    // the empty Saved preview is not on Home (D-469 A).
+    await expect(page.locator('[data-my-saved]')).toHaveCount(0);
+    expect(await page.evaluate(() => { const s = document.querySelector('[data-home-start], [data-continue]')!, a = document.querySelector('[data-home-today]')!, b = document.querySelector('[data-home-browse]')!; return !!(s.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })).toBe(true);
     await page.goto(JP(lang));
     await hydrated(page);
     await expect(page.locator('h1')).toHaveCount(1);

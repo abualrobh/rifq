@@ -138,7 +138,9 @@ test('BIDI-01: decision IDs in Arabic text are isolated left to right and keep t
   // Kit v46 (D-356 A): the Go to box's hint is on the Search tab (Home has no box).
   await page.goto('/search/');
   await hydrated(page);
-  await expect(page.locator('#q-hint bdi[dir="ltr"]')).toHaveText('D-027');
+  // Kit v53 (D-477 A): the search hint no longer names a decision ID.
+  await expect(page.locator('#q-hint')).not.toContainText('D-027');
+  await expect(page.locator('#q-hint')).toContainText(t('ar', 'searchPlaceholderForm'));
   // English pages are not changed.
   await page.goto('/en/tafseer/2/');
   await expect(page.locator('[data-tafseer-dev] bdi')).toHaveCount(0);
@@ -146,7 +148,8 @@ test('BIDI-01: decision IDs in Arabic text are isolated left to right and keep t
   const r = await request.post('/api/search', { form: { q: String.fromCodePoint(0x628, 0x633, 0x645), lang: 'ar' } });
   const html = await r.text();
   expect(html).toContain(`<bdi dir="ltr">${BANNER === 'devBannerOfficial' ? 'D-336' : 'D-045'}</bdi>`);
-  expect(html).toContain('<bdi dir="ltr">D-027</bdi>');
+  expect(html).not.toContain('D-027'); // kit v53 (D-477 A)
+  expect(html).toContain(t('ar', 'searchPlaceholderForm'));
 });
 
 test('v1.0 AC39: the juz list is a labelled list of 30, in order, and works without JavaScript', async ({ browser }) => {

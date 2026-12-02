@@ -275,7 +275,7 @@ test('TP3-21: malformed and script values in storage are ignored safely', async 
   await context.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('rifq.saves', '{"v":1,"b":[["<img src=x onerror=alert(1)>",1],[1,"2"],{"a":1}],"l":"<script>alert(1)</script>"}'); localStorage.setItem('rifq.settings', '{"size":"<b>","dark":"yes"}'); sessionStorage.setItem('seeded', '1'); } });
   await page.goto('/');
   await hydrated(page);
-  await expect(page.locator('[data-empty]')).toBeVisible();
+  await expect(page.locator('[data-my-saved]')).toHaveCount(0); // kit v53 (D-469 A): no valid bookmark, no preview
   expect(await page.locator('img[src=x]').count()).toBe(0);
   await page.goto('/2/');
   await hydrated(page);

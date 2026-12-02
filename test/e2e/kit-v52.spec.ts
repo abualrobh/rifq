@@ -93,14 +93,14 @@ for (const lang of LANGS) for (const [w, big, dark] of SIZES) for (const [st, it
     });
     await expect(page.locator('.jn-reserve-home .du-hcard')).toHaveCount(1);
     const before = await room('.jn-reserve-home .du-hcard');
-    const juz0 = (await page.locator('[data-home-juz]').boundingBox())!.y;
+    const juz0 = (await page.locator('[data-home-browse]').boundingBox())!.y;
     gate();
     await hydrated(page);
     await expect(page.locator('a[data-du-home-link]')).toBeVisible();
     expect(await room('.du-hcard:has(a[data-du-home-link])'), 'the card takes the room kept for it').toEqual(before);
     // Below the Today section nothing moves, except where the prayer widget's own room differs at
     // large text (kit v49 widget; counted in CLS below, reported separately).
-    const juz1 = (await page.locator('[data-home-juz]').boundingBox())!.y;
+    const juz1 = (await page.locator('[data-home-browse]').boundingBox())!.y;
     if (!(big && st !== 'empty')) expect(Math.abs(juz1 - juz0), 'nothing below moves').toBeLessThan(1);
     await page.waitForTimeout(400);
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), 'CLS').toBeLessThan(0.1);

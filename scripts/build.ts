@@ -20,6 +20,7 @@
 // client JavaScript scan, then a local Worker config. Output goes to --out, which must be outside
 // this repository unless the record is synthetic test data. Logs show counts and hashes only.
 import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
+import { pagesWithIds, stringsWithIds } from './decision-ids.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -336,6 +337,10 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // D-157: no letters-only ayah (either form) in any static file the site serves.
   const lettersScan = tf.on ? checkLettersNotServed(src.list, join(outDir, 'site')) : null;
   if (lettersScan) log({ step: 'letters-not-served', files: lettersScan.files, probes: lettersScan.probes, hits: lettersScan.hits.length });
+  // Kit v53 (D-477 A): no decision IDs in reader-facing strings or pages (development pages excluded).
+  const idStrings = stringsWithIds();
+  const idPages = pagesWithIds(join(outDir, 'site'));
+  log({ step: 'decision-ids', strings: idStrings, pages: idPages.files, hits: idPages.hits.slice(0, 20), hitCount: idPages.hits.length });
   // Kit v48 (RQ-013 AC74): the GeoNames credit on both prayer settings pages, in builds with prayer times.
   let creditBad = false;
   if (journeyOn) {
@@ -354,7 +359,7 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   const duasBad = duas ? !checkDuasBuilt(duas.view, src.list, src.slices, join(outDir, 'site'), log) : false;
   const duasLeft = duas ? null : duasCodeIn(join(outDir, 'site'));
   if (duasLeft) log({ step: 'duas-left-out', folders: duasLeft.folders, hits: duasLeft.hits });
-  const bad0 = duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  const bad0 = idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the
