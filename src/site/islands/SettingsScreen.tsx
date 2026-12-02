@@ -189,6 +189,12 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
                 ))}
               </fieldset>
             )}
+          </details>
+          {/* Kit v41 (D-254): the credit names the reciter and Quran Foundation. */}
+          <p className="ap-credit" data-set-credit data-credit-named={reciter ? '1' : '0'}>{creditNode(lang, reciter?.name)}</p>
+          <p className="msg alert" role="status" aria-live="polite" data-set-reciter-status>{recMsg}</p>
+        </section>
+      )}
       <h2 className="set-group-h" id="set-g-appearance" tabIndex={-1}>{t(lang, 'appearance')}</h2>
       <section className="set-sec" aria-labelledby="set-appearance-h" data-set-theme-sec>
         {/* Kit v54 (D-475 A): the colours, three choices; automatic (the default) follows the phone. */}
@@ -261,12 +267,6 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
       {DUAS && duasPool !== undefined && <DuasSettings lang={lang} pool={duasPool} />}
       <h2 className="set-group-h" id="set-g-sources" tabIndex={-1}>{t(lang, 'sourcesTitle')}</h2>
       <p className="jn-hcard set-src-card"><a href={sourcesPath(lang)} data-set-sources-link><span className="jn-hk">{t(lang, 'sourcesLink')}</span></a></p>
-          </details>
-          {/* Kit v41 (D-254): the credit names the reciter and Quran Foundation. */}
-          <p className="ap-credit" data-set-credit data-credit-named={reciter ? '1' : '0'}>{creditNode(lang, reciter?.name)}</p>
-          <p className="msg alert" role="status" aria-live="polite" data-set-reciter-status>{recMsg}</p>
-        </section>
-      )}
     </div>
   );
 }
