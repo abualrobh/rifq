@@ -200,9 +200,15 @@ function onAfterSwap() {
     const go = () => hash.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
     go();
     requestAnimationFrame(go);
-    // The page's large-text classes are set again when it has loaded (client/tabbar.ts), which can
-    // change the header (sticky or not) and so the place: scroll to it once more then.
-    document.addEventListener('astro:page-load', () => requestAnimationFrame(go), { once: true });
+    // The page can still change size for a moment after the swap (its large-text classes are set again
+    // when it has loaded, client/tabbar.ts; islands draw): for 1.5 s, while the reader has not
+    // scrolled or pressed anything, the place is kept at the top when the page's size changes.
+    let done = false;
+    const stop = () => { done = true; ro.disconnect(); for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) removeEventListener(t, stop, true); };
+    const ro = new ResizeObserver(() => { if (!done) go(); });
+    ro.observe(document.body);
+    for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(t, stop, { capture: true, passive: true });
+    setTimeout(stop, 1500);
     if (!hash.hasAttribute('tabindex') && !hash.matches('a[href], button, input, select, textarea, summary')) hash.setAttribute('tabindex', '-1');
     hash.focus({ preventScroll: true });
     return;

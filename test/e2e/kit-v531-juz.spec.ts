@@ -7,7 +7,7 @@ import { test, expect, hydrated, ROOT_200 } from './helpers.ts';
 const home = (l: 'ar' | 'en') => (l === 'ar' ? '/' : '/en/');
 async function landed(page: Page, focus = true) {
   await expect.poll(async () => page.evaluate(() => Math.round(document.getElementById('juz-h')?.getBoundingClientRect().top ?? -1)), { timeout: 15000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(1800); // the place is kept while the page settles (1.5 s)
   const r = await page.evaluate(() => {
     const h = document.getElementById('juz-h')!.getBoundingClientRect();
     const head = document.querySelector('header.site-header')!.getBoundingClientRect();
