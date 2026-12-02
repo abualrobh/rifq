@@ -6,6 +6,10 @@ import { useEffect, useState } from 'react';
 import { t, duasChapterPath, type Lang } from '../../core/strings.ts';
 import { DUAS_EVENT, readDuas, toggleDua, type DuasRead } from '../client/duas.ts';
 
+// Kit v52 (V51-H1): space, middle dot, space, as the app's other dot lines. The line is one inline box
+// inside the link, whose children are laid out as a row of boxes: text directly in it became a box of its own, and such a box
+// loses its leading and trailing spaces, so the dot touched the words.
+const SEP = ' \u00b7 ';
 export default function SavedDuas({ lang, items }: { lang: Lang; items: Record<number, [number, string]> }) {
   const [r, setR] = useState<DuasRead | null>(null);
   useEffect(() => {
@@ -28,7 +32,7 @@ export default function SavedDuas({ lang, items }: { lang: Lang; items: Record<n
         : <ul className="du-saved-list">
             {ids.map((id) => { const x = items[id]; return (
               <li key={id} data-du-saved-item={id}>
-                {x ? <a href={`${duasChapterPath(lang, x[0])}#h${id}`}><span lang={lang === 'ar' ? 'ar' : 'en'}>{x[1]}</span> · <bdi dir="ltr">{t(lang, 'hisnNumber', { n: id })}</bdi></a>
+                {x ? <a href={`${duasChapterPath(lang, x[0])}#h${id}`}><span data-du-saved-line><span lang={lang === 'ar' ? 'ar' : 'en'}>{x[1]}</span>{SEP}<bdi dir="ltr">{t(lang, 'hisnNumber', { n: id })}</bdi></span></a>
                   : <><span data-du-unavailable>{t(lang, 'hisnUnavailable')}</span> <button type="button" className="btn" onClick={() => toggleDua(id, false)} data-du-remove={id}>{t(lang, 'removeBookmarkShort')}</button></>}
               </li>); })}
           </ul>}

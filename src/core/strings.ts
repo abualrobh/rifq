@@ -685,6 +685,10 @@ const arDuas = {
   duaOfDayTitle: 'دعاء اليوم',
   duaOfDayMore: 'كل الأدعية والأذكار',
   settingDuaOfDay: 'إظهار دعاء اليوم في الرئيسية',
+  // Kit v52 (D-468 B, the words given in the decision): the review buttons on the development page
+  // /dev/duas-check/ (shown there in both languages; for B-09 confirmation).
+  devReviewOk: 'موافق',
+  devReviewRemove: 'حذف',
   // Privacy page item (RQ-014 "Personal data"): a PLACEHOLDER draft for D-099, shown only in builds
   // with the duas and marked as a draft there; Hamzeh writes or approves the final wording.
   pvDuas: 'يحفظ التطبيق على هذا الجهاز فقط أرقام الأدعية والأذكار التي تحفظها، واختيارك لإظهار دعاء اليوم. عند المشاركة يُسلَّم النص إلى التطبيق الذي تختاره، ولا يُرسل التطبيق شيئًا عن ذلك.',
@@ -1306,6 +1310,8 @@ const enDuas: typeof arDuas = {
   duaOfDayTitle: 'Dua of the day',
   duaOfDayMore: 'All duas and adhkar',
   settingDuaOfDay: 'Show the dua of the day on Home',
+  devReviewOk: 'OK', // Kit v52 (D-468 B)
+  devReviewRemove: 'Remove',
   pvDuas: 'the app keeps the numbers of the duas and adhkar you save, and your choice to show the dua of the day, on this device only; sharing hands the text to the app you choose; the app sends nothing about it.',
 };
 

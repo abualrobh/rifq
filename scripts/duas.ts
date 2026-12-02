@@ -12,6 +12,8 @@ import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { anomalies, anomalyKey, classify, convertHisn, quranWords, refText, type Anomaly, type HisnData, type MapEntry, type Match } from '../src/core/duas.ts';
 import { loadSource } from '../src/core/source-adapter.ts';
+import { checkDecisions, sheetDecision, type Decisions, type ReviewItem } from '../src/core/duas-review.ts';
+import { hitsIn, probesFrom } from './letters-scan.ts';
 
 export type HisnRecord = { files: Record<string, string>; date: string; chapters: number; items: number; anomalies: string[] | null; name: string };
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -117,6 +119,7 @@ export function fromReview(csvText: string, d: HisnData, draft: MapEntry[], deci
     if (v === 'ok') items.push({ ...e, confirmed: true, decision: 'ok' });
     else if (v === 'leave out') items.push({ ...e, confirmed: false, decision: 'leave-out' });
     else if (v === 'show as n') items.push({ ...e, cls: e.cls, confirmed: false, decision: 'as-n' });
+    else if (v === 'show as printed, d-157 exception') items.push({ ...e, confirmed: false, decision: 'as-n', exception: 'd157' });
     else if (ref) items.push({ ...e, refs: [ref[1]], confirmed: true, decision: 'ok' });
     else throw new Error(`duas review: no decision (id ${it.id})`);
   }
@@ -137,6 +140,30 @@ export function fromReview(csvText: string, d: HisnData, draft: MapEntry[], deci
   return { mapping: { format: 'rifq-hisn-mapping', v: 1, status: 'reviewed', decision, items }, pool, titles };
 }
 
+// Kit v52 (D-468 B): the decisions file exported by /dev/duas-check/ as a filled review sheet (the
+// same columns), for fromReview. Stops, with every problem and its ids, unless every item is decided
+// with a choice allowed for its class (held items: as printed with a D-157 exception, or remove) and
+// a valid reference where one is needed. Titles: OK unless Hamzeh typed a fix.
+export function decisionsToSheet(json: string, d: HisnData, draft: MapEntry[], held: number[]): string {
+  let x: unknown;
+  try { x = JSON.parse(json); } catch { throw new Error('duas decisions: not JSON'); }
+  const ri: ReviewItem[] = draft.map((e) => ({ id: e.id, cls: e.cls, refs: e.refs, held: held.includes(e.id) }));
+  const errs = checkDecisions(x, ri, d.chapters.map((c) => c.id), createHash('sha256').update(JSON.stringify(d)).digest('hex'));
+  if (errs.length) throw new Error(`duas decisions: ${errs.join('; ')}`);
+  const dc = x as Decisions;
+  const date = dc.created.slice(0, 10);
+  const rows: (string | number)[][] = [['kind', 'id', 'chapter', 'class', 'candidates', 'program_flags', 'repeat', 'anomalies', 'hamzeh_decision', 'hamzeh_note', 'hamzeh_en_title', 'hamzeh_typed_title_ar', 'hamzeh_typed_title_en', 'date']];
+  for (const it of d.items) {
+    const r = ri.find((y) => y.id === it.id)!, e = dc.items.find((y) => y.id === it.id)!;
+    rows.push(['item', it.id, it.chapter, r.cls, r.refs.join(';'), '', it.repeat, '', sheetDecision(r, e), e.note ?? '', '', '', '', date]);
+  }
+  for (const c of d.chapters) {
+    const fa = dc.titles.find((t) => t.chapter === c.id && t.lang === 'ar'), fe = dc.titles.find((t) => t.chapter === c.id && t.lang === 'en');
+    rows.push(['title', c.id, c.id, '', '', '', '', '', fa ? 'fix' : 'ok', '', fe ? 'fix' : 'ok', fa?.text ?? '', fe?.text ?? '', date]);
+  }
+  return csv(rows);
+}
+
 export const REVIEW_FILE = 'hisn-review-v2.csv';
 export function counts(m: Map<number, Match>) {
   const c: Record<string, number[]> = { Q: [], P: [], M: [], X: [], N: [] };
@@ -155,10 +182,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (process.argv.includes('--record-anomalies')) { writeFileSync(recPath, JSON.stringify({ ...rec, anomalies: keys }, null, 2) + '\n'); }
   const same = rec.anomalies ? JSON.stringify([...rec.anomalies].sort()) === JSON.stringify([...keys].sort()) : null;
   const m = classifyAll(d, quran);
-  const fr = arg('--from-review');
-  if (fr) {
+  const fr = arg('--from-review'), fd = arg('--from-decisions');
+  if (fr || fd) {
     const draft: MapEntry[] = d.items.map((it) => { const x = m.get(it.id) as Match; return { id: it.id, cls: x.cls, refs: x.refs.map(refText), confirmed: false }; });
-    const r = fromReview(readFileSync(fr, 'utf8'), d, draft, arg('--decision') ?? '');
+    let sheet: string;
+    if (fd) {
+      // Kit v52 (D-468 B): the page's decisions file, through the review sheet; the sheet is kept beside
+      // the outputs. Held items: the D-157 check of scripts/duas-build.ts, on the same Quran file.
+      const probes = probesFrom(loadSource(quran).list);
+      const held = d.items.filter((it) => hitsIn(it.ar, probes) > 0).map((it) => it.id);
+      sheet = decisionsToSheet(readFileSync(fd, 'utf8'), d, draft, held);
+      mkdirSync(out, { recursive: true });
+      writeFileSync(join(out, 'hisn-review-from-decisions.csv'), sheet);
+    } else sheet = readFileSync(fr!, 'utf8');
+    const r = fromReview(sheet, d, draft, arg('--decision') ?? '');
     const mp = JSON.stringify(r.mapping), pl = JSON.stringify(r.pool), tt = JSON.stringify(r.titles);
     mkdirSync(out, { recursive: true });
     writeFileSync(join(out, 'mapping.json'), mp); writeFileSync(join(out, 'pool.json'), pl); writeFileSync(join(out, 'title-overrides.json'), tt);

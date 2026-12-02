@@ -296,15 +296,20 @@ export function dayIndex(y: number, m: number, d: number, n: number): number {
 // ----- what a page shows (RQ-014 AC17 to AC19, D-433, D-446, D-454) -----
 // The mapping entry of an item: the program's class and references, Hamzeh's confirmation and his
 // decision from the review sheet (none in the draft mapping).
-export type MapEntry = { id: number; cls: Match['cls']; refs: string[]; confirmed: boolean; decision?: 'ok' | 'leave-out' | 'as-n' };
+// Kit v52 (D-468 B): exception 'd157' records Hamzeh's choice to show a held item as printed; the
+// build still holds it (D-157) until that exception is decided and built.
+export type MapEntry = { id: number; cls: Match['cls']; refs: string[]; confirmed: boolean; decision?: 'ok' | 'leave-out' | 'as-n'; exception?: 'd157' };
 export type Shown = 'quran' | 'text' | 'hidden';
 // quran: the ayat from RIFQ's file (confirmed Q or P). text: the source text unchanged in the
 // interface font (N; M, with links only to confirmed ayat; X shown as N by decision). hidden: left
 // out, an unconfirmed Q or P, or an undecided X (AC18).
 export function shownAs(e: MapEntry): Shown {
   if (e.decision === 'leave-out') return 'hidden';
+  // Kit v52 (D-468 B): "as printed in the book" shows the source text for any class (P and X; Q is
+  // never offered it). Before, a P item marked "show as N" stayed hidden.
+  if (e.decision === 'as-n') return 'text';
   if (e.cls === 'N' || e.cls === 'M') return 'text';
-  if (e.cls === 'X') return e.decision === 'as-n' ? 'text' : 'hidden';
+  if (e.cls === 'X') return 'hidden';
   return e.confirmed ? 'quran' : 'hidden';
 }
 export function parseRef(r: string): Ref | null {

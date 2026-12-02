@@ -20,6 +20,7 @@
 // client JavaScript scan, then a local Worker config. Output goes to --out, which must be outside
 // this repository unless the record is synthetic test data. Logs show counts and hashes only.
 import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -261,6 +262,10 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   if (!duasOpts) log({ step: 'duas', left: 'out', reason: 'no --duas' });
   process.env.RIFQ_DUAS = duas ? 'on' : 'off';
   process.env.RIFQ_DUAS_VIEW = duas ? duas.path : '';
+  // Kit v52 (D-468 B): the commit the build is made from, for the review page's decisions file (git
+  // gets a small environment: this process's holds the build data, too large for a child).
+  try { process.env.RIFQ_COMMIT = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: dirname(fileURLToPath(import.meta.url)), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }).trim(); }
+  catch (e) { process.env.RIFQ_COMMIT = ''; log({ step: 'commit', error: String((e as Error).message).slice(0, 200) }); }
   process.env.ASTRO_TELEMETRY_DISABLED = '1';
   const { build: astroBuild } = await import('astro');
   // Astro puts its temporary prerender bundle inside outDir only when outDir "starts with" the
