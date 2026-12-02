@@ -200,6 +200,9 @@ function onAfterSwap() {
     const go = () => hash.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
     go();
     requestAnimationFrame(go);
+    // The page's large-text classes are set again when it has loaded (client/tabbar.ts), which can
+    // change the header (sticky or not) and so the place: scroll to it once more then.
+    document.addEventListener('astro:page-load', () => requestAnimationFrame(go), { once: true });
     if (!hash.hasAttribute('tabindex') && !hash.matches('a[href], button, input, select, textarea, summary')) hash.setAttribute('tabindex', '-1');
     hash.focus({ preventScroll: true });
     return;

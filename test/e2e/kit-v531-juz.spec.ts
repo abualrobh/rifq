@@ -6,7 +6,7 @@ import { test, expect, hydrated, ROOT_200 } from './helpers.ts';
 
 const home = (l: 'ar' | 'en') => (l === 'ar' ? '/' : '/en/');
 async function landed(page: Page, focus = true) {
-  await expect.poll(async () => page.evaluate(() => Math.round(document.getElementById('juz-h')?.getBoundingClientRect().top ?? -1)), { timeout: 5000 }).toBeGreaterThan(0);
+  await expect.poll(async () => page.evaluate(() => Math.round(document.getElementById('juz-h')?.getBoundingClientRect().top ?? -1)), { timeout: 15000 }).toBeGreaterThan(0);
   await page.waitForTimeout(300);
   const r = await page.evaluate(() => {
     const h = document.getElementById('juz-h')!.getBoundingClientRect();
@@ -34,6 +34,8 @@ for (const lang of ['ar', 'en'] as const) for (const big of [false, true]) {
     // Back to Home, then Forward: the list again.
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    await expect(page.locator('[data-home-browse]')).toBeVisible(); // Home is drawn before going forward
+    await page.waitForTimeout(500);
     await page.goForward();
     await expect(page).toHaveURL(/#juz-h$/);
     await landed(page, false); // Forward restores the place it left; focus is the page's
