@@ -45,8 +45,8 @@ for (const lang of LANGS) for (const [w, big, dark] of [[390, false, false], [32
     await expect(page.locator('h1[data-du-h]')).toHaveText(t(lang, 'duasHubTitle'));
     await expect(page.locator('[data-du-dev-note]')).toHaveText(t(lang, 'duasDevNote'));
     await expect(page.locator('[data-du-en-note]')).toHaveCount(lang === 'en' ? 1 : 0);
-    // No Quranic item is shown with draft data, so no link to the Quranic page.
-    await expect(page.locator('[data-du-quran-link]')).toHaveCount(0);
+    // The link to the Quranic page only when Quranic items are shown (kit v54: the reviewed mapping has some).
+    await expect(page.locator('[data-du-quran-link]')).toHaveCount(view!.counts.quran > 0 ? 1 : 0);
     const ids = await page.locator('[data-du-list] > li').evaluateAll((ls) => ls.map((l) => Number((l as HTMLElement).dataset.duCh)));
     const want = view!.chapters.filter((c) => c.shown > 0).map((c) => c.id);
     expect(ids).toEqual(want);
@@ -103,6 +103,8 @@ for (const lang of LANGS) {
         const card = page.locator(`[data-du-item="${id}"]`);
         await expect(card).toHaveAttribute('aria-label', t(lang, 'duaItemLabel', { n: i + 1, total: shown.length }));
         await expect(card.locator('.du-num')).toContainText(t(lang, 'hisnNumber', { n: id }));
+        // Kit v54: Quranic items (reviewed mapping) and items shown as surahs (D-498, D-502) have no source text block.
+        if (item(id).shown !== 'text') { await expect(card.locator('[data-du-text]')).toHaveCount(0); continue; }
         const p = card.locator(`[data-du-text="${id}"]`);
         expect(await p.evaluate((e) => e.textContent), `item ${id}: text as stored`).toBe(item(id).ar);
         await expect(p).toHaveAttribute('lang', 'ar');
@@ -267,11 +269,13 @@ test('V51-08 (AC14, AC11): /dev/duas-check/ lists every item with class, candida
     await expect(page.locator(`[data-du-check="${x.id}"][data-du-held]`)).toHaveCount(1);
     await expect(page.locator(`[data-du-src="${x.id}"]`)).toHaveCount(0);
   }
-  await expect(page.locator('details[data-du-class="X"] [data-du-diff]')).toHaveCount(view!.counts.X);
+  // The first-difference line comes from the program's own classes (a draft mapping); kit v54 builds with the reviewed mapping have none.
+  await expect(page.locator('details[data-du-class="X"] [data-du-diff]')).toHaveCount(view!.items.filter((x) => x.cls === 'X' && x.diff).length);
   await expect(page.locator('[data-du-summary]')).toContainText(view!.fingerprints.data);
   await expect(page.locator('[data-du-anomalies]')).toContainText('Equal to the recorded list: yes');
   // Matched words are underlined around whole words; the text itself is unchanged.
-  expect(await page.locator('[data-du-src] u').count()).toBeGreaterThan(0);
+  // (Underlines come from the program's runs, which only a draft mapping build carries.)
+  if (view!.items.some((x) => x.runs.length)) expect(await page.locator('[data-du-src] u').count()).toBeGreaterThan(0);
   await page.context().close();
 });
 

@@ -556,7 +556,7 @@ test('CN-08 (AC70, R-9): settings, search, bookmarks, index filter, Tafseer and 
   await hop(page, () => toHome(page), '/');
   expect(await look()).toEqual(l0);
   expect(await page.evaluate(() => (window as unknown as { __flash: boolean[] }).__flash)).toEqual([true]);
-  await expect(page.locator('[data-dev-banner]')).toBeVisible();
+  await expect(page.locator('[data-dev-banner]')).toHaveCount(0); // kit v54 (D-491 A): no development banner
   await expect(page.locator('footer.site-footer [data-privacy-link]')).toHaveCount(1); // D-426: no source box in the footer
   // Search (RQ-002) works on the swapped page, by its island (no full load to the Worker page).
   // Kit v40 (D-213 A): Enter on 2:255 opens its first direct result in place; then Back to home.

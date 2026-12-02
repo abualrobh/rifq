@@ -308,7 +308,6 @@ for (const lang of LANGS) {
     await expect(page.locator('[data-set-sources] [data-source-status]')).toHaveText(record.status);
     await page.goto(PG(lang, 50));
     await expect(page.locator('[data-page-dev]')).toHaveCount(approved ? 0 : 1);
-    if (approved) await expect(page.locator('[data-dev-banner]')).not.toContainText('D-045');
   });
 }
 

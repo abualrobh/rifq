@@ -293,7 +293,7 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
     openModal(actDlg.current, '[data-act-title]');
     // Kit v54 (D-474 A, mockup P4): the ayah the panel acts on is marked (tint and start edge) and
     // brought just above the panel, or to the top under the header when it is taller than the room
-    // left; a jump, not a glide, with reduced motion. The page lock (D-425) does not stop a scroll
+    // left, in one jump. The page lock (D-425) does not stop a scroll
     // made by the page itself.
     const row = rowOf(act);
     if (!row) return;
@@ -304,7 +304,8 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
       const r = row.getBoundingClientRect();
       const top = headerBottom() + 8, bottom = sheet.top - 8;
       const delta = r.height > bottom - top ? r.top - top : r.bottom > bottom ? r.bottom - bottom : r.top < top ? r.top - top : 0;
-      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth') as ScrollBehavior });
+      // A jump, not a glide: the panel's page lock (D-425, D-412) must not meet a scroll still running.
+      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
     };
     requestAnimationFrame(place);
     return () => row.classList.remove('ayah-chosen');

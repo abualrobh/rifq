@@ -179,7 +179,7 @@ test('AU-04 (AC14, AC15, AC19, AC30): reciter list from the data; changing recit
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings')!).reciter)).toBe(97);
   // The text size and night setting keep the reciter, and the reciter keeps them.
   await setNight(page, true); // kit v37: on the Settings screen (RQ-008 AC71)
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings')!))).toMatchObject({ dark: true, reciter: 97 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings')!))).toMatchObject({ theme: 'dark', reciter: 97 }); // kit v54 (D-475 A): stored as theme
   await page.reload();
   await hydrated(page);
   await page.locator('[data-reciter-btn]').click();

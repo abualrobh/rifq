@@ -229,6 +229,11 @@ for (const lang of LANGS) {
 // D-425 A: the page behind the note sheet is locked, the bottom bars are hidden; closing restores both.
 async function openSheet(page: Page, a: number) {
   await page.locator(`button.ayah-act[data-act="${a}"]:not([data-pending])`).click();
+  // Kit v54 (D-474 A): the actions panel may first move the ayah just above it; the page's place is
+  // taken after that (what closing the note sheet returns to).
+  await expect(page.locator('dialog[data-ayah-panel]')).toHaveJSProperty('open', true);
+  await page.waitForTimeout(100);
+  (page as unknown as { __y0: number }).__y0 = await page.evaluate(() => scrollY);
   await page.locator('dialog[data-ayah-panel] [data-act-note-btn]').click();
   const sheet = page.locator('dialog[data-note-sheet]');
   await expect(sheet).toHaveJSProperty('open', true);
@@ -288,8 +293,8 @@ for (const lang of LANGS) for (const K of KB) for (const scrolled of [false, tru
     const a = await page.evaluate(() => { for (const r of document.querySelectorAll<HTMLElement>('li.ayah-row')) { const btn = r.querySelector<HTMLElement>('button.ayah-act'); if (btn && btn.getBoundingClientRect().top > 100) { btn.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); return Number(r.dataset.a); } } return 0; });
     expect(a).toBeGreaterThan(0);
     await page.waitForTimeout(200);
-    const y0 = await page.evaluate(() => scrollY);
     const sheet = await openSheet(page, a);
+    const y0 = (page as unknown as { __y0: number }).__y0;
     await page.evaluate((h) => (window as unknown as { __kb: (h: number) => void }).__kb(h), K.kb);
     await expect(sheet).toHaveAttribute('data-nt-kb', '');
     const kbTop = K.h - K.kb;

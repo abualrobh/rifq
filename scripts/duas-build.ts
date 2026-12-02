@@ -120,7 +120,9 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
   for (const x of items) { counts[x.cls]++; counts[x.shown === 'hidden' ? 'hidden' : 'shown']++; if (x.shown === 'quran') counts.quran++; }
   const b1 = quran.find((a) => a.sora === 1 && a.aya_no === 1);
   const basmala = b1 ? (splitAyahNumber(b1.aya_text)?.head ?? b1.aya_text) : '';
-  const view: DuasView = { draft, source: { name: rec.name, date: data.source.date, files: data.source.files }, chapters, items, pool, counts, anomalyCounts: byKind, anomaliesEqualRecord: equal, titleFlags, fingerprints, checkPage: mode !== 'release', tags, basmala };
+  // D-437 (kit v54): the pages get the dua-of-the-day pool only with approved data; a reviewed mapping
+  // that is not yet approved (D-435) has a pool (hashed above) but no card on Home.
+  const view: DuasView = { draft, source: { name: rec.name, date: data.source.date, files: data.source.files }, chapters, items, pool: draft ? [] : pool, counts, anomalyCounts: byKind, anomaliesEqualRecord: equal, titleFlags, fingerprints, checkPage: mode !== 'release', tags, basmala };
   const path = join(outDir, 'duas-view.json');
   writeFileSync(path, JSON.stringify(view));
   log({ step: 'duas', mode, draft, chapters: chapters.length, items: items.length, classes: { Q: counts.Q, P: counts.P, M: counts.M, X: counts.X, N: counts.N }, shown: counts.shown, quran: counts.quran, hidden: counts.hidden, pool: pool.length, heldD157: held, surahs: items.filter((x) => x.surahs).map((x) => x.id), split: tags !== null, anomalies: byKind, anomaliesEqualRecord: equal, overrides: overrides.length, fingerprints });

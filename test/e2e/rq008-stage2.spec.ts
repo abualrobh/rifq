@@ -60,7 +60,11 @@ for (const lang of LANGS) {
       await expect(d).toHaveAttribute('aria-modal', 'true');
       await expect(d).toHaveAttribute('aria-label', t(lang, 'ayahActions', { a: 31 }));
       await expect(d.locator('[data-act-title]')).toBeFocused();
-      expect(await page.evaluate(() => scrollY), `${how}: the reader does not move`).toBe(y0);
+      // Kit v54 (D-474 A, replaces "the reader does not move"): the reader moves only to show the ayah
+      // just above the panel; the ayah is marked.
+      await expect(page.locator('li#a31')).toHaveClass(/ayah-chosen/);
+      await expect.poll(() => page.evaluate(() => { const r = document.getElementById('a31')!.getBoundingClientRect(), s = document.querySelector('dialog[data-ayah-panel]')!.getBoundingClientRect(); return r.bottom <= s.top - 6 && r.top >= 0; }), { message: `${how}: the ayah is above the panel` }).toBe(true);
+      const y1 = await page.evaluate(() => scrollY);
       // The page behind is inert (native modal): its controls cannot take focus.
       expect(await page.evaluate(() => { const a = document.querySelector<HTMLElement>('nav[data-tabbar="bottom"] a')!; a.focus(); return document.activeElement === a; })).toBe(false);
       await d.locator('[data-act-title]').focus();
@@ -73,7 +77,8 @@ for (const lang of LANGS) {
       else await page.mouse.click(195, 60);
       await expect.poll(() => isOpen(page, 'dialog[data-ayah-panel]')).toBe(false);
       await expect(act).toBeFocused();
-      expect(await page.evaluate(() => scrollY), `${how}: closing does not move the reader`).toBe(y0);
+      expect(await page.evaluate(() => scrollY), `${how}: closing does not move the reader`).toBe(y1);
+      void y0;
     }
     // AC35: the panel did not change the last reading position.
     expect((await stored(page)).l).toEqual(before);

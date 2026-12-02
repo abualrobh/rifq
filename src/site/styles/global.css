@@ -1250,6 +1250,8 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 @media (max-width: 20rem) { .du-hpair { grid-template-columns: 1fr; } }
 :root.rifq-big .du-hpair { grid-template-columns: 1fr; }
 .du-hub-sec + .du-hub-sec { margin-block-start: 1.5rem; }
+/* Kit v54 (QA run): the reference link under a Quranic dua is a 44 px target. */
+.du-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 /* @duas:end */
 
 /* Kit v53 (D-473 A, mockup P3): the reader header below 24rem: the meta line hidden visually (the

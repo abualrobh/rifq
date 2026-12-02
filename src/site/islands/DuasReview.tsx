@@ -84,7 +84,7 @@ export default function DuasReview({ items, chapters, data, commit, overridden =
   useEffect(() => { document.body.toggleAttribute('data-rv-undecided', undecided); }, [undecided]);
 
   const set = (id: number, e: Entry) => setEntries((x) => ({ ...x, [id]: { ...x[id], ...e } }));
-  const allNM = items.filter((it) => !it.held && (it.cls === 'N' || it.cls === 'M') && !entries[it.id]?.choice);
+  const allNM = items.filter((it) => !it.held && !overridden.includes(it.id) && (it.cls === 'N' || it.cls === 'M') && !entries[it.id]?.choice);
   const markAll = () => { setEntries((x) => { const y = { ...x }; for (const it of allNM) y[it.id] = { ...y[it.id], choice: 'ok' }; return y; }); setConfirmAll(false); };
 
   const build = (): Decisions => ({

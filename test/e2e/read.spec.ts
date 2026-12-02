@@ -15,7 +15,7 @@ test('TP1-01: first visit, Arabic default, RTL, no sign-in wall or pop-up', asyn
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   expect(await page.locator('dialog[open], [role=dialog], input[type=password]').count()).toBe(0);
   expect(ACCOUNT_WORDS.test(await page.locator('body').innerText())).toBe(false);
-  await expect(page.locator('[data-dev-banner], .banner')).toHaveCount(0); // kit v54 (D-491 A)
+  await expect(page.locator('[data-dev-banner], .banner:not(.du-dev-note)')).toHaveCount(0); // kit v54 (D-491 A)
 });
 
 for (const lang of ['ar', 'en'] as const) {
