@@ -188,6 +188,7 @@ for (const lang of LANGS) {
   test(`V53-06 (D-482 A): the tips dialog title has no focus ring after a tap or on load; it has one after keyboard use; ${lang}`, async ({ browser }) => {
     const { page } = await open(browser, `${home(lang)}2/`, { lang, w: 390, tips: false });
     const h = page.locator('#tips-h');
+    await h.waitFor({ timeout: 15000 }).catch(() => undefined);
     test.skip(!(await h.count()), 'no tips in this build');
     await expect(h).toBeFocused();
     expect(await h.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('none');
