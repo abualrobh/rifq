@@ -593,7 +593,9 @@ for (const lang of LANGS) {
     }
     // The dua of the day: one of the pool, shown.
     await expect(page.locator('[data-du-dod]')).toBeVisible();
-    expect([4, 101].map(String)).toContain(await page.evaluate(() => document.documentElement.getAttribute('data-dod')));
+    const di = await page.evaluate(() => document.documentElement.getAttribute('data-dod'));
+    expect(['0', '1']).toContain(di);
+    expect([4, 101]).toContain(Number(await page.locator(`.du-dod-i[data-dod-i="${di}"] [data-du-item]`).getAttribute('data-du-item')));
     // The hub: two lists, the Quranic duas card under the duas.
     await page.goto(`${home(lang)}duas/`);
     await hydrated(page);

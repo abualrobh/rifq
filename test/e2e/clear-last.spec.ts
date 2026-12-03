@@ -132,6 +132,8 @@ test('CL-07 (AC22): choose, cancel, confirm and reload make no request for the c
   await seed(context, { v: 1, b: [[1, 1]], l: [2, 40] });
   await page.goto('/settings/');
   await hydrated(page);
+  // Settings asks for the reciter list when it opens (D-206 A); that request is not about clearing.
+  await page.waitForLoadState('networkidle');
   const n = seen.length;
   await page.click('[data-set-clear-last]');
   await page.click('[data-set-clear-last-cancel]');
@@ -142,7 +144,8 @@ test('CL-07 (AC22): choose, cancel, confirm and reload make no request for the c
   expect(seen.slice(n).filter((x) => !new URL(x.url).pathname.startsWith('/fonts/')), 'no request while clearing').toEqual([]);
   await page.reload();
   await hydrated(page);
-  for (const s of seen) {
+  // Settings' own reciter list request (POST /api/audio/reciters, D-206 A) is not about clearing.
+  for (const s of seen.filter((x) => new URL(x.url).pathname !== '/api/audio/reciters')) {
     expect(s.method).toBe('GET');
     expect(s.body).toBeNull();
     expect(new URL(s.url).search).toMatch(/^(\?astro-retry=\d+)?$/);
