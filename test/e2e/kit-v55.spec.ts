@@ -532,3 +532,27 @@ for (const lang of LANGS) {
     await page.context().close();
   });
 }
+
+test('V55-16 (D-515, QA FIND-GY): «images saved» after saving 2 images; «image copied» after the copy button', async ({ browser }) => {
+  const lang: Lang = 'ar';
+  const { page } = await open(browser, `${home(lang)}2/`, { lang });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:8812' });
+  await openAyah(page, 282);
+  await page.locator('dialog[data-ayah-panel] [data-act-share-image]').click();
+  await ready(page);
+  await expect(sheet(page)).toHaveAttribute('data-share-parts', '2');
+  await sheet(page).locator('[data-share-save]').click();
+  await expect(sheet(page).locator('[data-share-status]')).toHaveText(t(lang, 'shareSavedMany'));
+  await sheet(page).locator('[data-share-close]').click();
+  await openAyah(page, 255);
+  await page.locator('dialog[data-ayah-panel] [data-act-share-image]').click();
+  await ready(page);
+  await sheet(page).locator('[data-share-save]').click();
+  await expect(sheet(page).locator('[data-share-status]')).toHaveText(t(lang, 'shareSaved'));
+  const copy = sheet(page).locator('[data-share-copy]');
+  if (await copy.count()) {
+    await copy.click();
+    await expect(sheet(page).locator('[data-share-status]')).toHaveText(t(lang, 'shareImageCopied'));
+  }
+  await page.context().close();
+});

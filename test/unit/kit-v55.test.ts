@@ -227,3 +227,30 @@ test('V55-U16 (FIND-GW, D-520, D-521, V54-H1): page-mode basmala smaller at larg
   assert.ok(sn.includes("const SEP = ' \\u00b7 ';"));
   assert.ok(sn.includes('<span data-nt-ref-line><bdi lang={nameLang}>{name(n.s)}</bdi>{SEP}<bdi dir="ltr">{n.a}</bdi></span>'));
 });
+
+test('V55-U17 (D-516 points 1 and 2, QA FIND-GJ): noteMarkSr; the counted messages show a label and a number', () => {
+  const tadabbur = cp(0x62a, 0x62f, 0x628, 0x631);
+  assert.equal(STRINGS.ar.noteMarkSr, `${cp(0x644, 0x647, 0x627)} ${tadabbur}`);
+  assert.equal(STRINGS.en.noteMarkSr, 'Has a reflection');
+  assert.ok(STRINGS.ar.notesHeadingPlain === tadabbur && STRINGS.ar.noteAdd === tadabbur, 'the singular stays');
+  const counted = (v: string, ph: string) => new RegExp(`\\{${ph}\\} ${tadabbur}|\\{${ph}\\} reflections?`).test(v);
+  for (const l of ['ar', 'en'] as const) {
+    for (const [k, ph] of [['importLimit', 'n'], ['importLimit', 'max'], ['notesLimit', 'max'], ['notesSomeUnreadable', 'n']] as const) {
+      const v = STRINGS[l][k];
+      assert.ok(!counted(v, ph), `${l}.${k}: no counted noun after {${ph}}`);
+      assert.ok(v.includes(`: {${ph}}`), `${l}.${k}: a label, then the number`);
+    }
+  }
+  assert.equal(STRINGS.en.importLimit, 'Not added: {n} · Limit: {max}');
+});
+
+test('V55-U18 (D-515, QA FIND-GY): the image copied and images saved messages, and where they show', () => {
+  for (const l of ['ar', 'en'] as const) for (const k of ['shareSavedMany', 'shareImageCopied'] as const) assert.ok(STRINGS[l][k], `${l}.${k}`);
+  assert.equal(STRINGS.ar.shareSavedMany, `${cp(0x62d, 0x64f, 0x641, 0x638, 0x62a)} ${cp(0x627, 0x644, 0x635, 0x648, 0x631)}.`);
+  assert.equal(STRINGS.ar.shareImageCopied, `${cp(0x646, 0x64f, 0x633, 0x62e, 0x62a)} ${cp(0x627, 0x644, 0x635, 0x648, 0x631, 0x629)}.`);
+  assert.equal(STRINGS.en.shareSavedMany, 'Images saved.');
+  assert.equal(STRINGS.en.shareImageCopied, 'Image copied.');
+  const sh = src('src/site/client/share-sheet.ts');
+  assert.ok(sh.includes("T(files().length > 1 ? 'shareSavedMany' : 'shareSaved')"));
+  assert.ok(sh.includes("then(() => { status.textContent = T('shareImageCopied'); }"));
+});

@@ -139,7 +139,8 @@ export async function openShare(req: ShareReq, opener: HTMLElement | null) {
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 30000);
     }
-    status.textContent = T('shareSaved');
+    // D-515 (QA v55 FIND-GY): the plural message after saving 2 to 4 images.
+    status.textContent = T(files().length > 1 ? 'shareSavedMany' : 'shareSaved');
   };
   const done = () => {
     if (!open) return;
@@ -164,7 +165,7 @@ export async function openShare(req: ShareReq, opener: HTMLElement | null) {
     const f = files()[0];
     if (!f) return;
     const C = (window as unknown as { ClipboardItem: new (x: Record<string, Blob>) => ClipboardItem }).ClipboardItem;
-    navigator.clipboard.write([new C({ 'image/png': f })]).then(() => { status.textContent = ''; }, () => { status.textContent = T('shareFailed'); });
+    navigator.clipboard.write([new C({ 'image/png': f })]).then(() => { status.textContent = T('shareImageCopied'); }, () => { status.textContent = T('shareFailed'); });
   });
   textBtn?.addEventListener('click', () => { const ts = req.textShare!; done(); ts(); });
   close.addEventListener('click', done);
