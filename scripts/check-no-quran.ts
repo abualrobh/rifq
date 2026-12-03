@@ -196,6 +196,14 @@ export const SURAH_NAME_EXEMPTION: NameExemption = {
   keys: ['prayerFajr', 'prayerAsr', 'nextTomorrow', 'asrLabel', 'highLatLine', 'clearPrayerBody'],
   surahs: [89, 103, 92],
 };
+// D-518 A (Hamzeh, 2026-12-03, reviewed exception, done the same way as D-406 A): exactly one approved
+// interface string in src/core/strings.ts, quranSourceShort (the short name of the King Fahd Complex,
+// the Quran source line), uses the everyday word that is also the name of surah 67. On the lines of this
+// one key only, and for surah 67 only, the surah-name checks do not report. Every other check still runs
+// on those lines, and the word stays blocked in every other key and every other file. It is its own
+// exemption, so the D-406 A keys do not get surah 67 and this key does not get 89, 103 or 92.
+export const SOURCE_NAME_EXEMPTION: NameExemption = { file: 'src/core/strings.ts', keys: ['quranSourceShort'], surahs: [67] };
+export const NAME_EXEMPTIONS: readonly NameExemption[] = [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION];
 export function exemptLines(rel: string, text: string, ex: NameExemption = SURAH_NAME_EXEMPTION): Set<number> {
   const out = new Set<number>();
   if (rel !== ex.file) return out;
@@ -204,7 +212,10 @@ export function exemptLines(rel: string, text: string, ex: NameExemption = SURAH
   return out;
 }
 
-export function layer2(root: string, recordPath: string, ex: NameExemption = SURAH_NAME_EXEMPTION): Finding[] {
+export function layer2(root: string, recordPath: string, exs: NameExemption | readonly NameExemption[] = NAME_EXEMPTIONS): Finding[] {
+  const list: readonly NameExemption[] = Array.isArray(exs) ? exs : [exs as NameExemption];
+  // Line i of a file is exempt for surah s when one exemption names both.
+  const skipper = (rel: string, text: string) => { const sets = list.map((e) => ({ e, lines: exemptLines(rel, text, e) })); return (i: number, s: number) => sets.some((x) => x.lines.has(i) && x.e.surahs.includes(s)); };
   const src = loadSource(recordPath);
   const f: Finding[] = [];
   const files = listFiles(root).map((p) => ({ rel: relPath(root, p), buf: readFileSync(p) }));
@@ -242,11 +253,11 @@ export function layer2(root: string, recordPath: string, ex: NameExemption = SUR
     if (ARABIC.test(x.text)) {
       // D-406 A: line by line, so the exempt lines of the 6 keys can be told apart (a run never spans
       // a line break, so the matches are the same as before for every other line).
-      const skip = exemptLines(x.rel, x.text, ex);
+      const skip = skipper(x.rel, x.text);
       x.text.split('\n').forEach((ln, li) => {
         for (const run of arabicRuns(ln)) {
           const w = ' ' + words(foldPlaceholder(run).trim()).join(' ') + ' ';
-          for (const [n, s] of foldedNameMap) if (n && w.includes(' ' + n + ' ') && !(skip.has(li) && ex.surahs.includes(s))) f.push({ file: x.rel, line: 0, reason: `Arabic name of surah ${s} found` });
+          for (const [n, s] of foldedNameMap) if (n && w.includes(' ' + n + ' ') && !skip(li, s)) f.push({ file: x.rel, line: 0, reason: `Arabic name of surah ${s} found` });
         }
       });
     }
@@ -267,16 +278,17 @@ export function layer2(root: string, recordPath: string, ex: NameExemption = SUR
     }
   }
   const foldedNames = new Set([...arNames.keys()].map(foldPlaceholder));
-  // D-406 A: the folded names of the 3 exempt surahs (as stored and with marks removed).
-  const exemptWords = new Set([...arNames.entries()].filter(([, s]) => ex.surahs.includes(s)).map(([n]) => foldPlaceholder(n)));
+  // D-406 A, D-518 A: each folded name (as stored and with marks removed) to its surah, for the exemptions.
+  const nameSurah = new Map<string, number>();
+  for (const [n, s] of arNames) nameSurah.set(foldPlaceholder(n), s);
   for (const x of texts) {
     if (!ARABIC.test(x.text)) continue;
-    const skip = exemptLines(x.rel, x.text, ex);
+    const skip = skipper(x.rel, x.text);
     x.text.split('\n').forEach((ln, i) => {
       for (const run of arabicRuns(ln)) {
         const w = words(run.trim()).map(foldPlaceholder).filter(Boolean);
         for (let k = 0; k + 2 < w.length; k++) if (tri.has(`${w[k]} ${w[k + 1]} ${w[k + 2]}`)) f.push({ file: x.rel, line: i + 1, reason: '3-word run of Quran text found' });
-        for (const one of w) if (foldedNames.has(one) && !(skip.has(i) && exemptWords.has(one))) f.push({ file: x.rel, line: i + 1, reason: 'word equal to a surah name found' });
+        for (const one of w) if (foldedNames.has(one) && !skip(i, nameSurah.get(one) ?? 0)) f.push({ file: x.rel, line: i + 1, reason: 'word equal to a surah name found' });
       }
     });
   }
