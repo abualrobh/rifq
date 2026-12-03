@@ -48,6 +48,7 @@ for (const lang of LANGS) {
     const bi = acts.indexOf('data-act-bookmark');
     expect(acts[bi + 1], 'AC1: the note action after Bookmark').toBe('data-act-note-btn');
     expect(acts[bi + 2]).toBe('data-act-copy');
+    expect(acts[bi + 3], 'kit v55 (SP-1): Share as image last').toBe('data-act-share-image');
     const nb = page.locator('dialog[data-ayah-panel] [data-act-note-btn]');
     await expect(nb).toHaveText(t(lang, 'noteAdd'));
     expect((await nb.boundingBox())!.height).toBeGreaterThanOrEqual(44);

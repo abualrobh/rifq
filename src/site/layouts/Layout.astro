@@ -2,6 +2,7 @@
 // Every page uses this layout, so every page links to the privacy page (D-099) and, in development
 // mode, shows the unverified-data banner. Kit v49 (D-426): the source details (RQ-001 AC6) moved to
 // the Sources section of the Settings page.
+import { BRAND } from '../../core/brand.ts';
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import Settings from '../islands/Settings.tsx';
@@ -114,7 +115,7 @@ const switchTail = t(lang, 'surahSwitchName', { s: '\u0001', name: '\u0001' }).s
           (D-473 A): the name also carries the meta line, which is hidden visually below 24rem. */}
       {reader && !reader.mushaf && <div class="rh-titles"><h1 class="surah-title rh-title"><a class="rh-switch" href={indexPath(lang)} aria-label={`${reader.s}. ${reader.name}. ${reader.meta}. ${t(lang, 'surahIndexOpen')}`} data-surah-switch={reader.s} data-switch-name={`${reader.s}. ${reader.name}. ${reader.meta}. ${switchTail}`}><span class="rh-sw-name"><bdi dir={lang === 'ar' ? 'rtl' : 'ltr'} data-sn>{reader.s}.</bdi>{' '}<span lang={lang === 'ar' ? 'ar' : 'en'} data-sw-name>{reader.name}</span><Fragment set:html={chevron} /></span><span class="rh-meta" data-reader-meta>{reader.meta}</span></a></h1></div>}
       {reader && reader.mushaf && <div class="rh-titles"><h1 class="surah-title rh-title" tabindex="-1" data-mushaf-h>{t(lang, 'mushafPageName').split('{p}')[0]}<bdi dir="ltr">{reader.mushaf}</bdi>{t(lang, 'mushafPageName').split('{p}')[1]}</h1><p class="rh-meta rh-meta-sw"><a class="rh-switch rh-switch-m" href={indexPath(lang)} aria-label={`${reader.meta}. ${t(lang, 'surahIndexOpen')}`} data-surah-switch={reader.s} data-switch-name={`${reader.meta}. ${switchTail}`}><span data-reader-meta>{reader.meta}</span><Fragment set:html={chevron} /></a></p></div>}
-      <a class={reader ? 'brand brand-hidden' : 'brand'} href={homePath(lang)}><svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="brand-arch-outer" d="M6 27V14a10 10 0 0120 0v13" fill="none" stroke-width="2.2" stroke-linecap="round"/><path class="brand-arch-inner" d="M11 27V16a5 5 0 0110 0v11" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg><span class="brand-name">{t(lang, 'siteName')}</span></a>
+      <a class={reader ? 'brand brand-hidden' : 'brand'} href={homePath(lang)}><svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="brand-arch-outer" d={BRAND.outer} fill="none" stroke-width={BRAND.stroke} stroke-linecap="round"/><path class="brand-arch-inner" d={BRAND.inner} fill="none" stroke-width={BRAND.stroke} stroke-linecap="round"/></svg><span class="brand-name">{t(lang, BRAND.nameKey)}</span></a>
       {/* Kit v47 (RQ-013 AC37): Home's weekday and date, drawn by HomeDate (journey builds only). */}
       {homeDate && journeyOn && <span class="pry-hdate" data-home-date></span>}
       {inPlace && <TabBar lang={lang} tab={tab} variant="top" />}

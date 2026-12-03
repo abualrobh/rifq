@@ -12,6 +12,36 @@ export { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer, ty
 import { pluralOf } from '../../core/journey.ts';
 import { hijriAdj } from '../client/prayer.ts';
 import { fillNodes } from './JourneyParts.tsx';
+import { methodName } from './PrayerView.tsx';
+import { weekdayText, ymdText } from '../../core/prayer.ts';
+import { dateParts } from '../../core/journey-dates.ts';
+import { PRAYER_ICONS } from '../../core/prayer-icons.ts';
+import type { Card } from '../client/share-image.ts';
+
+// Kit v55 (D-505, SP-5, SP-6): the image of today's times at the reader's place: title, the city as
+// named in the app, the date (weekday, Gregorian, Hijri with the reader's adjustment), the six times
+// with their icons in the reader's 12/24-hour setting, the Ramadan Isha note when it applies, and the
+// method and (for a city) the GeoNames credit. No next-prayer mark or countdown (the image outlives
+// the moment). The file name holds the date only, never the place (SP-14).
+export function prayerShareCard(lang: Lang, s: PrayerSettings, now: Date): Card | null {
+  let d: Day;
+  try { d = dayAt(s, now); } catch { return null; }
+  const day = ymdText(d.today.date);
+  const parts = dateParts(lang, day, 'b', hijriAdj(), d.today.date.y);
+  const date = `${weekdayText(lang, d.today.date)} ${parts.length > 1 ? `${parts[1]} · ${parts[0]}` : parts[0]}`;
+  const rows = PRAYERS.map((k) => { const at = d.today.times[k]; return { icon: PRAYER_ICONS[k], name: prayerName(lang, k), time: at ? timeText(lang, at, s.p.tz, s.f) : t(lang, 'timeUnavailable') }; });
+  return {
+    lang, what: `prayer-${day}`, t1: t(lang, 'prayerTimesTitle'), t2: placeName(lang, s.p), t3: date,
+    body: { kind: 'prayer', rows, ...(d.today.ramadanIsha ? { note: t(lang, 'ramadanIshaNote') } : {}) },
+    sources: [t(lang, 'shareMethodLine', { method: methodName(lang, s) }), ...(s.p.k === 'c' ? [t(lang, 'geonamesCredit')] : [])],
+  };
+}
+export function sharePrayer(lang: Lang, s: PrayerSettings, opener: HTMLElement) {
+  const card = prayerShareCard(lang, s, new Date());
+  if (!card) return;
+  void import('../client/share-sheet.ts').then((m) => m.openShare({ lang, sub: `${card.t2} · ${card.t3}`, previewRef: card.t1, primary: 'shareBtn', cards: [card] }, opener));
+}
+const shareSvg = <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5h14V13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 // The Arabic comma and a space, joining parts of a name or label (punctuation only, not a string;
 // written as a code point because only strings.ts may hold Arabic-script characters).
 const LIST_SEP_AR = String.fromCodePoint(0x60c) + ' ';
@@ -89,6 +119,8 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
         <span className="pw-hl">{fillNodes(lang, 'nextPrayerLine', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi> })}</span>
         {chevron}
       </a>
+      {/* Kit v55 (SP-5 A): share today's times as an image; outside the header link, above its cover. */}
+      <button type="button" className="btn icon-btn pw-share" aria-label={t(lang, 'prayerShareSr')} title={t(lang, 'prayerShareSr')} data-pr-share onClick={(e) => sharePrayer(lang, s, e.currentTarget)}>{shareSvg}</button>
       {zone && <p className="pw-zone" data-pr-zone>{zone}</p>}
       <ol className="pw-grid" aria-label={t(lang, 'prayerTimesTitle')} data-pr-grid>
         {PRAYERS.map((k) => {
@@ -123,6 +155,7 @@ export function WidgetReserve({ lang }: { lang: Lang }) {
   return (
     <section className="pw-card pry-rs pry-rs-s">
       <span className="pw-head"><span className="pw-hl">{t(lang, 'nextPrayerLine', { place: '\u00a0' })}</span>{chevron}</span>
+      <span className="btn icon-btn pw-share" aria-hidden="true" />
       <ol className="pw-grid">
         {PRAYERS.map((k, i) => (
           <li key={k} className={i === 0 ? 'pw-t pw-next' : 'pw-t'}>

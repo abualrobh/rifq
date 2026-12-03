@@ -7,7 +7,7 @@
 import { prayerSettingsPath, t, type Lang } from '../../core/strings.ts';
 import { PRAYERS, timeText, ymdText } from '../../core/prayer.ts';
 import { DateShown, fillNodes } from './JourneyParts.tsx';
-import { dayAt } from './PrayerCard.tsx';
+import { dayAt, sharePrayer } from './PrayerCard.tsx';
 import { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer } from './PrayerView.tsx';
 import { weekdayText } from '../../core/prayer.ts';
 
@@ -42,6 +42,8 @@ export default function Daily({ lang }: { lang: Lang }) {
           <h2 id="pr-times-h">{t(lang, 'prayerTimesTitle')}</h2>
           <a className="pry-pm" href={prayerSettingsPath(lang)} data-pr-place-method><span>{fillNodes(lang, 'placeMethod', { place: <bdi lang={nameLangOf(lang)}>{place}</bdi>, method: <bdi>{methodName(lang, s)}</bdi> })}</span></a>
         </div>
+        {/* Kit v55 (SP-5 A): share today's times as an image. */}
+        <p className="pry-share-row"><button type="button" className="btn pry-share" data-pr-share onClick={(e) => sharePrayer(lang, s, e.currentTarget)}>{t(lang, 'shareImage')}</button></p>
         {d.other && <p className="pry-zone-line" data-pr-zone>{globe}<span>{t(lang, 'tzOtherZone', { place })}</span></p>}
         <table className="pry-table" data-pr-table>
           <caption className="sr-only">{fillNodes(lang, 'tableCaption', { date: <DateShown lang={lang} d={day} />, place: <bdi>{place}</bdi> })}</caption>

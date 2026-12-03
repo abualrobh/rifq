@@ -37,7 +37,9 @@ export function buildPolicy(scripts: Iterable<string>, styles: Iterable<string>)
     "default-src 'none'",
     `script-src 'self' ${[...scripts].sort().join(' ')}`.trim(),
     `style-src 'self' ${[...styles].sort().join(' ')}`.trim(),
-    "img-src 'self'",
+    // Kit v55 (D-505): the share sheet shows the image it made on the device from a blob: address
+    // (no other site; nothing is fetched).
+    "img-src 'self' blob:",
     "font-src 'self'",
     "connect-src 'self'",
     "manifest-src 'self'",

@@ -21,6 +21,7 @@
 // this repository unless the record is synthetic test data. Logs show counts and hashes only.
 import { audioOrigins } from '../src/core/duas-audio.ts';
 import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
+import { checkBasmalaBuilt } from './basmala-check.ts';
 import { pagesWithIds, stringsWithIds } from './decision-ids.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -363,9 +364,12 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   if (!journeyOn) log({ step: 'journey-release', journeyFolders: journeyLeak, journeyFiles: journeyCode!.files, journeyHits: journeyCode!.hits });
   // Kit v51 (RQ-014 AC6, AC7, AC17): the duas pages equal their sources; a build without them has none.
   const duasBad = duas ? !checkDuasBuilt(duas.view, src.list, src.slices, join(outDir, 'site'), log) : false;
+  // Kit v55 (D-512, D-513): the basmala line above each surah equals the head of 1:1, in the right places.
+  const bas = checkBasmalaBuilt(join(outDir, 'site'), src.list, pagesOn);
+  log({ step: 'basmala', ...bas });
   const duasLeft = duas ? null : duasCodeIn(join(outDir, 'site'));
   if (duasLeft) log({ step: 'duas-left-out', folders: duasLeft.folders, hits: duasLeft.hits });
-  const bad0 = idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  const bad0 = !bas.ok || idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the

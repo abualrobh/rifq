@@ -152,15 +152,18 @@ for (const lang of LANGS) {
     const btn = page.locator(`[data-du-item="${it.id}"] [data-du-share]`);
     await expect(btn).toHaveAttribute('aria-label', t(lang, 'duaShare', { ref: t(lang, 'hisnNumber', { n: it.id }) }));
     await btn.click();
+    await page.locator('dialog[data-share-sheet] [data-share-text]').click(); // kit v55 (SP-3)
     expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([{ text: want }]);
     await page.context().close();
     page = await open(browser, `${home(lang)}duas/${it.chapter}/`, { lang, init: NO_SHARE_CLIP });
     await page.locator(`[data-du-item="${it.id}"] [data-du-share]`).click();
+    await page.locator('dialog[data-share-sheet] [data-share-text]').click(); // kit v55 (SP-3): the text share is in the share sheet
     await expect(page.locator('[data-du-status]')).toHaveText(t(lang, 'shareCopied'));
     expect(await page.evaluate(() => (window as unknown as { __clip: string[] }).__clip)).toEqual([want]);
     await page.context().close();
     page = await open(browser, `${home(lang)}duas/${it.chapter}/`, { lang, init: NOTHING });
     await page.locator(`[data-du-item="${it.id}"] [data-du-share]`).click();
+    await page.locator('dialog[data-share-sheet] [data-share-text]').click(); // kit v55 (SP-3): the text share is in the share sheet
     const dlg = page.locator('dialog[data-du-copy]');
     await expect(dlg).toHaveJSProperty('open', true);
     await expect(dlg.locator('#du-copy-h')).toHaveText(t(lang, 'shareCopyTitle'));
@@ -171,6 +174,7 @@ for (const lang of LANGS) {
     await page.context().close();
     page = await open(browser, `${home(lang)}duas/${it.chapter}/`, { lang, init: CANCEL });
     await page.locator(`[data-du-item="${it.id}"] [data-du-share]`).click();
+    await page.locator('dialog[data-share-sheet] [data-share-text]').click(); // kit v55 (SP-3): the text share is in the share sheet
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => (window as unknown as { __clip: string[] }).__clip), 'a cancel does nothing more').toEqual([]);
     await expect(page.locator('dialog[data-du-copy]')).toHaveCount(0);
@@ -361,6 +365,7 @@ for (const lang of LANGS) {
     const here = await page.locator(`[data-du-item="${q[0]}"] p.ayah[data-r="${r0.s}:${r0.a}"]`).evaluate((e) => e.textContent);
     // Share: the ayat, then the reference and the source line.
     await page.locator(`[data-du-item="${q[0]}"] [data-du-share]`).click();
+    await page.locator('dialog[data-share-sheet] [data-share-text]').click(); // kit v55 (SP-3): the text share is in the share sheet
     const shared = await page.evaluate(() => (window as unknown as { __shared: { text: string }[] }).__shared);
     expect(shared.length).toBe(1);
     expect(shared[0].text.split('\n')[0]).toBe(here);
@@ -426,6 +431,7 @@ test('V51-13 (RQ-014 open question 2, AC50, AC62): the served headers leave Web 
   test.info().annotations.push({ type: 'navigator.share in this Chromium', description: String(hasShare) });
   if (!hasShare) {
     await page.locator(`[data-du-item="${it.id}"] [data-du-share]`).click();
+    await page.locator('dialog[data-share-sheet] [data-share-text]').click(); // kit v55 (SP-3): the text share is in the share sheet
     await expect(page.locator('[data-du-status]')).toHaveText(t('en', 'shareCopied'));
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${it.ar}\n${t('en', 'shareHisnRef', { n: it.id })}\n${t('en', 'shareHisnSource')}`);
   }

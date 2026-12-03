@@ -29,6 +29,8 @@ const parts = (s: string) => (lang === 'ar' ? s.split(/([A-Za-z]+(?:[ .][A-Za-z]
           the wording), in builds with the duas only; never in a release before his approval. */}
       {duas && <li data-pv-item="duas" data-pv-draft><strong>{t(lang, 'duasHubTitle')}:</strong>{' '}{parts(t(lang, 'pvDuas')).map((p, i) => (i % 2 ? <bdi lang="en" dir="ltr">{p}</bdi> : p))}</li>}
     </ul>
+    {/* Kit v55 (D-505, builder note 7): share as image: made on the device, sent only to the app chosen. */}
+    <p data-pv-share-image>{t(lang, 'pvShareImage')}</p>
     <p class="pv-updated" data-pv-updated>{t(lang, 'pvUpdated')}</p>
   </article>
 </Layout>

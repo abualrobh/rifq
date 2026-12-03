@@ -243,6 +243,9 @@ bdi[data-ltr-run] { white-space: nowrap; }
 .ayah-row:target { background: var(--target); outline: 2px solid var(--focus); border-radius: .75rem; }
 /* D-069 font (self-hosted above), then the fallback. Mushaf accuracy still needs the D-012 reviewer. */
 .ayah { flex: 1; margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; overflow-wrap: anywhere; }
+/* Kit v55 (D-513): the basmala above a surah: centred, the Quran font at the reading size; not an ayah. */
+.basmala { margin: .75rem 0 .25rem; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; text-align: center; overflow-wrap: anywhere; }
+.mp-basmala { margin: .25rem 0 .5rem; }
 /* Design review M-3 and M-6: a borderless 44 px bookmark control; the border shows on focus only. */
 /* RQ-006 player (reader pages only). The per-ayah play button sits with the bookmark button and
    the Tafseer link, a 44 px target each with 8 px between (AC42). The current ayah is marked on the
@@ -585,6 +588,8 @@ div.ap-more, .src-box { container-type: inline-size; }
 .sheet-note { margin: 0; text-align: center; }
 .sheet-status { margin: 0; font-weight: 600; }
 .act-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
+/* Kit v55 (SP-1 A): with an odd number of buttons the last one spans both columns. */
+.act-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .act-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; min-height: 4.75rem; box-sizing: border-box; padding: .5rem; border: 1px solid var(--control-border); border-radius: 1rem; background: var(--surface); color: var(--fg); font: inherit; font-size: .95rem; font-weight: 500; text-align: center; overflow-wrap: normal; cursor: pointer; }
 .act-btn:hover:not(:disabled) { background: var(--selected); }
 .act-btn:disabled { opacity: .6; cursor: default; }
@@ -1149,6 +1154,12 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 /* A link drawn as a button: inline-flex so it keeps the 44 px of .btn. */
 .pry-setup { display: inline-flex; align-items: center; text-decoration: none; }
 @media (forced-colors: active) { .pry-res, .pry-select { border: 1px solid ButtonText; } .pry-chosen { border: 2px solid Highlight; } .pry-tag { border: 1px solid CanvasText; } .pry-hcard a { border: 1px solid LinkText; } }
+/* Kit v55 (SP-5 A): the widget's share button sits at the end of the header row, above the header
+   link's cover; the header keeps room for it. The Daily card's labelled button. */
+.pw-share { position: absolute; top: .3em; inset-inline-end: .35em; z-index: 1; min-width: 2.75rem; min-height: 2.75rem; }
+.pw-card .pw-head { padding-inline-end: 2.9rem; }
+.pry-share-row { margin: .25rem 0 .5rem; }
+.pry-share { min-height: 2.75rem; }
 /* @feature:end */
 
 /* @duas:start (kit v51, RQ-014: duas and adhkar; left out of builds without --duas, astro.config.mjs) */
@@ -1256,6 +1267,13 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 .da-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .da-table th, .da-table td { padding: .25rem .4rem; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
 .da-url { overflow-wrap: anywhere; font-family: monospace; }
+/* Kit v55 (D-483 A): the static Home duas card of builds without the journey (its look is the Today
+   cards', whose rules are left out of those builds). */
+.du-hcard-static { margin: .25rem 0 0; }
+.du-hcard-static a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; }
+.du-hcard-static a:hover { background: var(--selected); }
+.du-hk { font-weight: 600; }
+@media (forced-colors: active) { .du-hcard-static a { border: 1px solid LinkText; } }
 /* @duas:end */
 
 /* Kit v53 (D-473 A, mockup P3): the reader header below 24rem: the meta line hidden visually (the
@@ -1303,6 +1321,9 @@ main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected
 .set-group-h:focus { outline: none; }
 .settings-screen .set-sec > h3 { margin-block: .6rem .25rem; font-size: 1.05rem; }
 .set-src-card { margin-block: .5rem 1rem; }
+.set-src-link { display: flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.set-src-link:hover { background: var(--selected); }
+@media (forced-colors: active) { .set-src-link { border: 1px solid LinkText; } }
 .src-back a { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.75rem; }
 [dir="ltr"] .src-back .br-chev { transform: scaleX(-1); }
 .src-tech > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--link); }
@@ -1322,3 +1343,16 @@ main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected
    growing taller than its text; the kept rooms hold the same icon, so nothing moves on load. */
 .hi { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; vertical-align: middle; margin-block: -.25rem; margin-inline-end: .4rem; }
 .browse-rows .hi { margin: 0; }
+/* Kit v55 (D-505 to D-509, SP-2): the share preview sheet. The preview is the image as it will be
+   shared (always light); in the dark app it gets a thin edge so its border shows. */
+.share-sheet .sheet-body { display: flex; flex-direction: column; gap: .75rem; }
+.share-prev { display: flex; justify-content: center; }
+.share-prev img { display: block; max-width: 100%; max-height: 52dvh; width: auto; height: auto; border-radius: .5rem; box-shadow: 0 1px 6px rgb(0 0 0 / .15); }
+.share-prev.share-prev-many { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.share-prev.share-prev-many img { max-height: 30dvh; margin: 0 auto; }
+:root.dark .share-prev img { outline: 1px solid var(--line); }
+.share-seg { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }
+.share-seg > legend { font-weight: 700; margin-block-end: .25rem; }
+.share-seg[hidden] { display: none; }
+.share-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+.share-btns .btn { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .4rem; }

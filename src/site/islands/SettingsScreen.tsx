@@ -266,7 +266,9 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
       {/* Kit v51 (RQ-014 AC42, AC57): the dua of the day switch, the saved count and Clear. */}
       {DUAS && duasPool !== undefined && <DuasSettings lang={lang} pool={duasPool} />}
       <h2 className="set-group-h" id="set-g-sources" tabIndex={-1}>{t(lang, 'sourcesTitle')}</h2>
-      <p className="jn-hcard set-src-card"><a href={sourcesPath(lang)} data-set-sources-link><span className="jn-hk">{t(lang, 'sourcesLink')}</span></a></p>
+      {/* Kit v55 (D-514, QA v54 FIND-GG): its own class, styled in every build (the journey card rules are
+          left out of builds without the journey). */}
+      <p className="set-src-card"><a className="set-src-link" href={sourcesPath(lang)} data-set-sources-link>{t(lang, 'sourcesLink')}</a></p>
     </div>
   );
 }

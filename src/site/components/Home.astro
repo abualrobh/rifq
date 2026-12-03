@@ -10,6 +10,7 @@
 import Layout from '../layouts/Layout.astro';
 import HomeSaved from '../islands/HomeSaved.tsx';
 import { counts, names, juz, juzByStartsOk, journeyOn } from '../lib/data';
+import { duasOn } from '../lib/duas';
 import { t, homePath, indexPath, duasPath, type Lang } from '../../core/strings.ts';
 import DuaItem from './DuaItem.astro';
 import { duas, itemById } from '../lib/duas';
@@ -41,6 +42,14 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
       </section>
     </>}
     <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} {...(pool.length > 0 ? { dod: true } : {})} client:idle />
+    {/* Kit v55 (D-483 A): in a build without the journey (a release), the duas card is static HTML
+        outside any island, so an approved release always has a path from Home to the duas, with the
+        dua of the day off, an empty pool or no JavaScript. Only when the duas are in the build (the
+        takedown path leaves them out, and this card with them). Builds with the journey keep the
+        card in the Today section (D-466). */}
+    {duas && duasOn && !journeyOn && <section class="home-sec home-duas" aria-label={t(lang, 'duasHubTitle')} data-home-duas>
+      <p class="du-hcard du-hcard-static"><a href={duasPath(lang)} data-du-home-link=""><span class="du-hk"><Fragment set:html={iconSvg('duas')} />{t(lang, 'duasHubTitle')}</span></a></p>
+    </section>}
     {/* Kit v53 (D-470 A, D-471 A, mockup P1): Browse at the end: all surahs, and one row for the juz
         that opens the juz list on the index page (D-106 kept; replaces Home's 30-tile grid). The
         recently read row moved under Continue (HomeSaved). */}

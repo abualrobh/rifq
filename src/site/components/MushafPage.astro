@@ -5,7 +5,8 @@
 //   text byte for byte, same Quran font and D-186 B ornament), in an inline flow, one list per surah
 //   part (P-23: lang="ar" dir="rtl", data-r kept).
 // - AC8: a surah title block (heading level 2, surah name from the file) right before a surah's first
-//   ayah, also mid-page. No basmala or other text is added (P-21).
+//   ayah, also mid-page. No other text is added (P-21); kit v55 (D-513): the basmala line under the
+//   title of every surah but 1 and 9.
 // - AC9, AC10: the page heading "Mushaf page {p}" (in the layout's reader header), a line with the
 //   surah name(s) and the juz; the card is a labelled region and ends with "Page {p}" and, in a
 //   development build, the development note (AC50, AC124).
@@ -22,9 +23,9 @@ import AudioPlayer from '../islands/AudioPlayer.tsx';
 import AyahPanels from '../islands/AyahPanels.tsx';
 import Tips from '../islands/Tips.tsx';
 import MushafTools from '../islands/MushafTools.tsx';
-import { surahs, tafseerOn, audioOn, dev, juz, juzByStartsOk, pagesDev } from '../lib/data';
+import { surahs, tafseerOn, audioOn, dev, juz, juzByStartsOk, pagesDev, basmala } from '../lib/data';
 import { t, surahPath, type Lang } from '../../core/strings.ts';
-import { splitAyahNumber } from '../../core/ayah-number.ts';
+import { splitAyahNumber, hasBasmala } from '../../core/ayah-number.ts';
 import { mushafPath, pageJuz, partsOf, PAGES } from '../../core/mushaf.ts';
 import type { Ayah } from '../../core/source-adapter.ts';
 interface Props { p: number; items: Ayah[]; lang: Lang }
@@ -58,6 +59,8 @@ const prevName = t(lang, 'mushafGoPage', { label: t(lang, 'prevPage'), p: p - 1 
       {parts.map((part, i) => (
         <Fragment>
           {part.starts && <h2 class="mp-title" data-mp-title={part.s}>{t(lang, 'pageSurahTitle').split('{name}')[0]}<bdi lang={nameLang}>{nameOf(part.s)}</bdi>{t(lang, 'pageSurahTitle').split('{name}')[1]}</h2>}
+          {/* Kit v55 (D-513): the basmala under the surah title where a surah starts (not 1 or 9). */}
+          {part.starts && hasBasmala(part.s) && <p class="basmala mp-basmala" lang="ar" dir="rtl" data-basmala>{basmala}</p>}
           {i === 0 && audioOn && <div class="surah-audio mp-audio" data-surah-audio>
             <noscript><p class="msg" data-audio-noscript>{t(lang, 'audioNoScript')}</p></noscript>
             <AudioPlayer lang={lang} s={part.s} count={info(part.s).items.length} names={{ ar: info(part.s).ar, en: info(part.s).en }} dev={dev} client:idle />

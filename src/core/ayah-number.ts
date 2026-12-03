@@ -12,6 +12,12 @@
 // gives `mark` false. Nothing is converted and no character is added or removed in either form.
 // Digits: any Unicode decimal digit; nothing is converted.
 const TAIL = /^\u06dd?\p{Nd}{1,4}$/u;
+// Kit v55 (D-512, D-513): the basmala line shown above a surah (not an ayah): 1:1 of the approved file
+// without its end-of-ayah sign and number, that is, the head before the number (with the no-break
+// space that ends it), byte for byte. Never shown for surah 1 (where it is ayah 1:1) or 9.
+export const BASMALA_NOT = [1, 9];
+export function basmalaHead(ayah11: string): string { const x = splitAyahNumber(ayah11); return x ? x.head : ayah11; }
+export const hasBasmala = (s: number) => !BASMALA_NOT.includes(s);
 export function splitAyahNumber(text: string): { head: string; no: string; mark: boolean } | null {
   const i = text.lastIndexOf('\u00a0');
   if (i < 0) return null;

@@ -167,11 +167,26 @@ export default function ReaderTools({ lang, s, count, mushaf = false }: { lang: 
     }
     const onVis = () => { if (document.visibilityState === 'visible') reseed(); };
     document.addEventListener('visibilitychange', onVis);
+    // Kit v55 (D-514, QA v54 FIND-GH): a panel opened and closed (or closed and opened again) between
+    // two 500 ms ticks was not seen by the tick, so a start time from before the panel survived it and
+    // the place could be saved less than 3 s after the close. The panel mark is now watched itself:
+    // opening clears the timers at once, closing starts them again from that moment.
+    const root = document.documentElement;
+    let wasOpen = root.dataset.panel === '1';
+    const panelObs = new MutationObserver(() => {
+      const isOpen = root.dataset.panel === '1';
+      if (isOpen === wasOpen) return;
+      wasOpen = isOpen;
+      if (isOpen) { since.clear(); jsince.clear(); panelWas = true; }
+      else { panelWas = false; reseed(); }
+    });
+    panelObs.observe(root, { attributes: true, attributeFilter: ['data-panel'] });
 
     return () => {
       window.removeEventListener('hashchange', checkHash);
       sw?.removeEventListener('click', onSwitch);
       document.removeEventListener('visibilitychange', onVis);
+      panelObs.disconnect();
       stopped = true;
       for (const ev of moveEvents) window.removeEventListener(ev, onMove);
       io.disconnect();

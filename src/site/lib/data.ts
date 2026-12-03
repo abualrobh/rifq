@@ -2,6 +2,7 @@
 // release build cannot skip it. This module runs only at build time; nothing here ships to browsers
 // except what the pages render.
 import { juzStarts, loadDevelopmentFile, loadSource, surahsOf } from '../../core/source-adapter.ts';
+import { basmalaHead } from '../../core/ayah-number.ts';
 import { compareTexts } from '../../core/text-check.ts';
 import { gate, type Mode } from '../../core/source-gate.ts';
 import { juzOfAyah } from '../../core/recent.ts';
@@ -21,6 +22,8 @@ export const tafseerOn = process.env.RIFQ_TAFSEER === 'on';
 export const audioOn = process.env.RIFQ_AUDIO === 'on';
 export const record = { name: src.record.name, edition: src.record.edition, status: src.record.status, sha256: src.sha256 as string };
 export const surahs = surahsOf(src.list);
+// Kit v55 (D-513): the basmala line above each surah but 1 and 9, from 1:1 (core/ayah-number.ts).
+export const basmala = basmalaHead(surahs[0]?.items[0]?.aya_text ?? '');
 export const counts: number[] = [0, ...surahs.map((s) => s.items.length)];
 export const names: [string, string][] = surahs.map((s) => [s.ar, s.en]);
 // RQ-004 (D-090 D): the first ayah of each juz in the file, by juz number.

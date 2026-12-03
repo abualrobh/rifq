@@ -5,10 +5,10 @@ import AudioPlayer from '../islands/AudioPlayer.tsx';
 import AyahPanels from '../islands/AyahPanels.tsx';
 import Tips from '../islands/Tips.tsx';
 import SurahList from './SurahList.astro';
-import { surahs, tafseerOn, audioOn, dev, juz, juzByStartsOk, pagesOn, pageStarts } from '../lib/data';
+import { surahs, tafseerOn, audioOn, dev, juz, juzByStartsOk, pagesOn, pageStarts, basmala } from '../lib/data';
 import { mushafHash, mushafPath, pageOf, surahPageRuns } from '../../core/mushaf.ts';
 import { t, surahPath, ayatLabel, type Lang } from '../../core/strings.ts';
-import { splitAyahNumber } from '../../core/ayah-number.ts';
+import { splitAyahNumber, hasBasmala } from '../../core/ayah-number.ts';
 import type { Surah } from '../../core/source-adapter.ts';
 interface Props { surah: Surah; lang: Lang }
 const { surah, lang } = Astro.props;
@@ -45,6 +45,10 @@ const pageRuns = pagesOn ? surahPageRuns(surah.items) : undefined;
     <AudioPlayer lang={lang} s={surah.n} count={surah.items.length} names={{ ar: surah.ar, en: surah.en }} dev={dev} client:idle />
   </div>}
   <ReaderTools lang={lang} s={surah.n} count={surah.items.length} client:idle />
+  {/* Kit v55 (D-513): the basmala, centred, above ayah 1 of every surah but 1 and 9: 1:1 of the
+      approved file without its sign and number. Not an ayah (no row, no number, no actions), so the
+      reading place, bookmarks, journey and the rest count ayat only; screen readers read it once. */}
+  {hasBasmala(surah.n) && <p class="basmala" lang="ar" dir="rtl" data-basmala>{basmala}</p>}
   <ol class="ayat" aria-label={t(lang, 'ayatLabel')} data-surah={surah.n}>
     {surah.items.map((a) => (
       <li class="ayah-row" id={`a${a.aya_no}`} data-s={a.sora} data-a={a.aya_no}>
