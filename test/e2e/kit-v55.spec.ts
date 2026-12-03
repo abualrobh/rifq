@@ -306,3 +306,29 @@ for (const lang of LANGS) {
     await page.context().close();
   });
 }
+
+// A release build whose duas are approved (kit v55 test: a release fixture built with a TEST approval
+// file that never ships): the dua of the day shows, and no page carries the unapproved notice.
+for (const lang of LANGS) {
+  test(`V55-09 (D-483 A, D-437, D-435): approved duas in a release: the static Home card, the dua of the day, no unapproved notice; ${lang}`, async ({ browser }) => {
+    test.skip(!RELEASE || !existsSync(join(BUILD, 'site', 'duas')), 'needs a release build with approved duas');
+    const { page } = await open(browser, home(lang), { lang });
+    await expect(page.locator('[data-home-duas] a[data-du-home-link]')).toHaveAttribute('href', `${home(lang)}duas/`);
+    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-dod'))).toMatch(/^\d+$/);
+    await expect(page.locator('[data-du-dev-note], [data-dev-banner]')).toHaveCount(0);
+    // Without JavaScript the card is still there (static HTML).
+    const ctx2 = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', javaScriptEnabled: false });
+    const p2 = await ctx2.newPage();
+    await p2.goto(home(lang));
+    await expect(p2.locator('[data-home-duas] a[data-du-home-link]')).toHaveCount(1);
+    await ctx2.close();
+    for (const p of ['duas/', 'duas/1/', 'duas/quran/', 'privacy/']) {
+      await page.goto(`${home(lang)}${p}`);
+      await expect(page.locator('[data-du-dev-note], [data-dev-banner]'), p).toHaveCount(0);
+    }
+    expect((await page.request.get('/dev/duas-check/')).status()).toBe(404);
+    expect((await page.request.get('/dev/duas-audio-check/')).status()).toBe(404);
+    await page.context().close();
+  });
+}
