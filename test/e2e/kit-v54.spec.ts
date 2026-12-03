@@ -154,7 +154,9 @@ for (const lang of LANGS) {
   test(`V54-07 (D-493 to D-497): Home icons: 1.5rem line icons in the text colour, kept from screen readers, on the cards; none on Saved; ${lang}`, async ({ browser }) => {
     const page = await open(browser, home(lang), { lang, items: [['rifq.saves', SAVES], ['rifq.recent', RECENT]] });
     const icons = page.locator('.home svg.hi').locator('visible=true');
-    expect(await icons.count()).toBeGreaterThanOrEqual(5);
+    // Continue, recently read, all surahs and juz in every build; journey and duas where built (kit v55: release builds have 4).
+    const release = existsSync(join(BUILD, 'worker-config.json')) && JSON.parse(readFileSync(join(BUILD, 'worker-config.json'), 'utf8')).dev === false;
+    expect(await icons.count()).toBeGreaterThanOrEqual(release ? 4 : 5);
     for (const ic of await icons.all()) {
       await expect(ic).toHaveAttribute('aria-hidden', 'true');
       await expect(ic).toHaveAttribute('viewBox', '0 0 24 24');
