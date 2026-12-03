@@ -136,7 +136,7 @@ test('V55-03 (D-508 byte check, every ayah and every shown duas item, both sizes
         const all = parts.flatMap((q) => L.slices(x.src, q.lines));
         if (!L.checkDrawn(x.src, all) || all.join(' ') !== x.src.replace(/ +/g, ' ')) out.bad.push(`${size}:${x.id}:several`);
         // The ayah sign only on the last image.
-        if (parts.slice(0, -1).some((q) => x.src.slice(q.range[0], q.range[1]).includes('۝'))) out.bad.push(`${size}:${x.id}:sign`);
+        if (parts.slice(0, -1).some((q) => x.src.slice(q.range[0], q.range[1]).includes(String.fromCodePoint(0x6dd)))) out.bad.push(`${size}:${x.id}:sign`);
       }
       if (p.tall) { out.tall++; if (p.tall.height > out.maxTall) { out.maxTall = p.tall.height; out.tallest = x.id; } if (!L.checkDrawn(x.src, L.slices(x.src, p.tall.lines))) out.bad.push(`${size}:${x.id}:tall`); }
       if (o.needsChoice) out.longChoice++;

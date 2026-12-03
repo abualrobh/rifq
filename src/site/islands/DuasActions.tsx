@@ -108,7 +108,7 @@ export default function DuasActions({ lang }: { lang: Lang }) {
         const card = b.closest<HTMLElement>('[data-du-item]');
         if (!card) return;
         // Kit v55 (D-505, SP-3): the one Share opens the share sheet, image first; the D-438 text
-        // share is kept there unchanged («مشاركة النص»).
+        // share is kept there unchanged (shareTextBtn).
         const textShare = async () => {
           const text = itemShareText(card, b);
           const r = await shareOrCopy(text);
