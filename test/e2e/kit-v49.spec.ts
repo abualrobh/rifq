@@ -81,7 +81,10 @@ for (const lang of LANGS) {
     expect(sr).toMatch(/12/);
     await expect(w.locator('[aria-live]'), 'AC33: nothing announced').toHaveCount(0);
     // One link: the heading, to Daily; no other link or button in the card; no note line (D-415).
-    await expect(w.locator('a, button')).toHaveCount(1);
+    // Kit v55 (SP-5 A): plus the share button, outside the heading link.
+    await expect(w.locator('a')).toHaveCount(1);
+    await expect(w.locator('button')).toHaveCount(1);
+    await expect(w.locator('button[data-pr-share]')).toHaveAttribute('aria-label', t(lang, 'prayerShareSr'));
     await expect(w.locator('a[data-pr-card="next"]')).toHaveAttribute('href', `${home(lang)}daily/`);
     const place = await w.locator('a[data-pr-card="next"] bdi').innerText();
     await expect(w.locator('a[data-pr-card="next"]')).toHaveText(t(lang, 'nextPrayerLine', { place }));

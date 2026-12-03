@@ -5,11 +5,12 @@ import AudioPlayer from '../islands/AudioPlayer.tsx';
 import AyahPanels from '../islands/AyahPanels.tsx';
 import Tips from '../islands/Tips.tsx';
 import SurahList from './SurahList.astro';
-import { surahs, tafseerOn, audioOn, dev, juz, juzByStartsOk, pagesOn, pageStarts } from '../lib/data';
+import { surahs, tafseerOn, audioOn, dev, juz, juzByStartsOk, pagesOn, pageStarts, basmala } from '../lib/data';
 import { mushafHash, mushafPath, pageOf, surahPageRuns } from '../../core/mushaf.ts';
 import { t, surahPath, ayatLabel, type Lang } from '../../core/strings.ts';
-import { splitAyahNumber } from '../../core/ayah-number.ts';
+import { splitAyahNumber, hasBasmala } from '../../core/ayah-number.ts';
 import type { Surah } from '../../core/source-adapter.ts';
+import { textHash } from '../lib/text-hash';
 interface Props { surah: Surah; lang: Lang }
 const { surah, lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -45,6 +46,10 @@ const pageRuns = pagesOn ? surahPageRuns(surah.items) : undefined;
     <AudioPlayer lang={lang} s={surah.n} count={surah.items.length} names={{ ar: surah.ar, en: surah.en }} dev={dev} client:idle />
   </div>}
   <ReaderTools lang={lang} s={surah.n} count={surah.items.length} client:idle />
+  {/* Kit v55 (D-513): the basmala, centred, above ayah 1 of every surah but 1 and 9: 1:1 of the
+      approved file without its sign and number. Not an ayah (no row, no number, no actions), so the
+      reading place, bookmarks, journey and the rest count ayat only; screen readers read it once. */}
+  {hasBasmala(surah.n) && <p class="basmala" lang="ar" dir="rtl" translate="no" data-basmala>{basmala}</p>}
   <ol class="ayat" aria-label={t(lang, 'ayatLabel')} data-surah={surah.n}>
     {surah.items.map((a) => (
       <li class="ayah-row" id={`a${a.aya_no}`} data-s={a.sora} data-a={a.aya_no}>
@@ -58,8 +63,8 @@ const pageRuns = pagesOn ? surahPageRuns(surah.items) : undefined;
             element holds the file's own end-of-ayah mark U+06DD and the digits, as written; class
             ayah-mark, and the Quran font draws that mark (src/core/ayah-number.ts). */}
         {(() => { const x = splitAyahNumber(a.aya_text); return x
-          ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
-          : <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>; })()}
+          ? <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
+          : <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{a.aya_text}</p>; })()}
         {/* RQ-008 AC26 (kit v38, D-187 A): one actions button per ayah replaces the four per-ayah
             controls of kit v37 (play, play from here, bookmark, Tafseer link); they are in the ayah
             actions panel (islands/AyahPanels.tsx), which a tap on the ayah also opens. 44 px target,

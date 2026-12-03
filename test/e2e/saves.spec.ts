@@ -326,18 +326,31 @@ for (const [lang, vp] of [['ar', DESKTOP], ['en', DESKTOP], ['ar', MOBILE], ['en
   });
 }
 
-test('TP3-26: clear all asks to confirm; cancel keeps everything; confirm removes all bookmarks', async ({ page, context }) => {
+// Kit v55.2 (D-527 A): Clear all bookmarks moved from Saved to Settings (same strings, same confirm
+// step, focus to the confirm button and back, the last position kept, 44 px).
+test('TP3-26: clear all (Settings) asks to confirm; cancel keeps everything; confirm removes all bookmarks; not on Saved', async ({ page, context }) => {
   await seed(context, { v: 1, b: [[1, 1], [2, 2], [3, 3]], l: [2, 2] });
   await page.goto('/saved/');
   await hydrated(page);
-  await page.click('[data-clear]');
-  await page.click('[data-clear-cancel]');
   await expect(page.locator('[data-bm]')).toHaveCount(3);
-  await page.click('[data-clear]');
-  await page.click('[data-clear-confirm]');
-  logRemoval('TP3-26', 'cleared bookmarks 1:1, 2:2, 3:3 through the Saved screen, disposable profile');
-  await expect(page.locator('[data-saved-status]')).toHaveText(t('ar', 'cleared'));
-  await page.reload();
+  await expect(page.locator('[data-clear], [data-set-clear-all]')).toHaveCount(0);
+  await page.goto('/settings/');
+  await hydrated(page);
+  const b = page.locator('[data-set-clear-all]');
+  await expect(b).toHaveText(t('ar', 'clearAll'));
+  expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await b.click();
+  await expect(page.locator('[data-set-clear-all-confirm]')).toBeFocused();
+  await expect(page.locator('[data-set-clear-all-confirm]')).toHaveText(t('ar', 'clearConfirm'));
+  await page.click('[data-set-clear-all-cancel]');
+  await expect(page.locator('[data-set-clear-all]')).toBeFocused();
+  expect(JSON.parse((await stored(page))!).b).toHaveLength(3);
+  await page.click('[data-set-clear-all]');
+  await page.click('[data-set-clear-all-confirm]');
+  logRemoval('TP3-26', 'cleared bookmarks 1:1, 2:2, 3:3 through Settings, disposable profile');
+  await expect(page.locator('[data-set-data-status]')).toHaveText(t('ar', 'cleared'));
+  await expect(page.locator('[data-set-clear-all]')).toHaveCount(0);
+  await page.goto('/saved/');
   await hydrated(page);
   await expect(page.locator('[data-bm]')).toHaveCount(0);
   expect(JSON.parse((await stored(page))!)).toEqual({ v: 1, b: [], l: [2, 2] });

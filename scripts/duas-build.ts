@@ -29,7 +29,7 @@ export type DuasOpts = { src: string; record: string; mapping?: string; titles?:
 // Kit v54 (D-498 to D-502): surahs, for an item shown as whole surahs: the surahs and the source text
 // above and below them, cut code point for code point (core/duas.ts surahsCuts); the pages never show
 // the item's own text (ar) for such an item.
-export type ViewItem = { id: number; chapter: number; ar: string; repeat: number; cls: Match['cls']; refs: Ref[]; shown: Shown; flags: string[]; runs: Run[]; diff: Match['diff']; words: number; confirmed: boolean; held?: 'd157'; shortRun?: Match['shortRun']; occurrences?: Match['occurrences']; surahs?: { decision: string; list: number[]; before: string | null; after: string | null } };
+export type ViewItem = { id: number; chapter: number; ar: string; repeat: number; cls: Match['cls']; refs: Ref[]; shown: Shown; flags: string[]; runs: Run[]; diff: Match['diff']; words: number; confirmed: boolean; held?: 'd157'; wholeRefs?: Ref[]; shortRun?: Match['shortRun']; occurrences?: Match['occurrences']; surahs?: { decision: string; list: number[]; before: string | null; after: string | null } };
 export type DuasView = {
   draft: boolean; source: { name: string; date: string; files: Record<string, string> };
   chapters: { id: number; titleAr: string; titleEn: string; items: number[]; shown: number; hidden: number }[];
@@ -77,6 +77,16 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
     const refs = e.refs.map(parseRef).filter((r): r is Ref => r !== null);
     return { id: it.id, chapter: it.chapter, ar: it.ar, repeat: it.repeat, cls: e.cls, refs, shown: shownAs(e), ...(e.surahs ? { surahs: surahsView(it.id, it.ar, e.surahs, quran) } : {}), flags: an.filter((a) => a.id === it.id && !a.kind.startsWith('title')).map((a) => a.kind), runs: x?.runs ?? [], diff: x?.diff ?? null, words: x?.words ?? 0, confirmed: e.confirmed, shortRun: x?.shortRun ?? null, occurrences: x?.occurrences };
   });
+  // Kit v55.1 (D-521): the «ayat in this text» line of a text item (M, confirmed refs) names only the
+  // refs the item holds whole: a run of the item that spans whole ayat (or a whole surah) of one surah
+  // and covers the ref. A partial run (items 92, 93) gets no line. The item text is not changed.
+  let forms: ReturnType<typeof quranWords>[] | null = null;
+  for (const x of items) {
+    if (x.shown !== 'text' || x.cls !== 'M' || !x.confirmed || !x.refs.length) continue;
+    const m = matches.get(x.id) ?? classify(x.ar, forms ??= [quranWords(quran, 'uthmani'), quranWords(quran, 'emlaey')]);
+    const whole = m.runs.filter((r) => r.whole && r.s1 === r.s2);
+    x.wholeRefs = x.refs.filter((r) => whole.some((w) => w.s1 === r.s && w.a1 <= r.a && w.a2 >= r.b));
+  }
   // D-157: the static site may not hold the letters-only form of any ayah (scripts/letters-scan.ts).
   // A source text written in bare letters can hold one whole; such an item is held back (not shown)
   // until Hamzeh decides, and listed by id. The text is never changed.

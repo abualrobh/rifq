@@ -15,9 +15,9 @@ const items = (duas?.items ?? []).filter((x) => x.shown === 'quran');
 <Layout lang={lang} title={`${t(lang, 'duasQuranTitle')} - ${t(lang, 'siteName')}`} alt={duasQuranPath(other)} tab="home" duasFooter>
   <div class="du-page" data-du-quran>
     {duas?.draft && <p class="banner du-dev-note" role="note" data-du-dev-note>{t(lang, 'duasDevNote')}</p>}
-    <div class="jn-head">
+    <div class="du-head">
       <a class="btn icon-btn rh-back" href={duasPath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-du-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-      <h1 class="home-title jn-title" tabindex="-1" data-du-h>{t(lang, 'duasQuranTitle')}</h1>
+      <h1 class="home-title du-title" tabindex="-1" data-du-h>{t(lang, 'duasQuranTitle')}</h1>
     </div>
     <div class="du-items">
       {items.map((x, i) => <DuaItem lang={lang} item={x} n={i + 1} total={items.length} audio={audioOn} chapterLink />)}

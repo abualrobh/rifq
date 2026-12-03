@@ -147,3 +147,38 @@ test('D-406 A: surah-name exception: only the 6 keys, only the exempt surahs, on
   assert.ok(layer2(d, syn.recordPath, ex).length > 0, 'the key in another file is not exempt');
   assert.deepEqual([...exemptLines('src/core/strings.ts', `x\n  prayerAsr: 'a',\n  prayerAsrX: 'b',\n`)], [1]);
 });
+
+// D-518 A: its own exemption: quranSourceShort only, surah 67 only, strings.ts only; the two exemptions
+// do not mix (synthetic surah 1 stands in for 67, surah 2 for the D-406 A surahs).
+test('D-518 A: source-name exception: only the key quranSourceShort, only its surah, only strings.ts; does not mix with D-406 A', async () => {
+  const { SOURCE_NAME_EXEMPTION, SURAH_NAME_EXEMPTION, NAME_EXEMPTIONS, exemptLines } = await import('../../scripts/check-no-quran.ts');
+  assert.deepEqual([...SOURCE_NAME_EXEMPTION.keys], ['quranSourceShort']);
+  assert.deepEqual([...SOURCE_NAME_EXEMPTION.surahs], [67]);
+  assert.equal(SOURCE_NAME_EXEMPTION.file, 'src/core/strings.ts');
+  assert.deepEqual([...NAME_EXEMPTIONS], [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION]);
+  const { syn, src } = synthetic('check');
+  const n1 = src.list.find((a) => a.sora === 1)!.sora_name_ar, n2 = src.list.find((a) => a.sora === 2)!.sora_name_ar;
+  const exs = [{ ...SURAH_NAME_EXEMPTION, surahs: [2] }, { ...SOURCE_NAME_EXEMPTION, surahs: [1] }];
+  const names = (d: string) => layer2(d, syn.recordPath, exs).filter((f) => /surah/.test(f.reason));
+  let d = tmp('d518-ok');
+  writeFileSync(join(d, 'src/core/strings.ts'), `const a = {\n  quranSourceShort: 'x ${n1} y',\n  prayerFajr: 'x ${n2} y',\n};\n`);
+  assert.deepEqual(names(d), [], 'each key with its own surah');
+  d = tmp('d518-mix1');
+  writeFileSync(join(d, 'src/core/strings.ts'), `const a = {\n  quranSourceShort: 'x ${n2} y',\n};\n`);
+  assert.ok(names(d).length > 0, 'the source key does not get the D-406 A surahs');
+  d = tmp('d518-mix2');
+  writeFileSync(join(d, 'src/core/strings.ts'), `const a = {\n  prayerFajr: 'x ${n1} y',\n};\n`);
+  assert.ok(names(d).length > 0, 'the prayer keys do not get the source surah');
+  d = tmp('d518-other-key');
+  writeFileSync(join(d, 'src/core/strings.ts'), `const a = {\n  quranSourceLong: 'x ${n1} y',\n};\n`);
+  assert.ok(names(d).length > 0, 'another key still fails');
+  d = tmp('d518-other-file');
+  writeFileSync(join(d, 'src/core/strings.ts'), 'export const s = 1;\n');
+  writeFileSync(join(d, 'src/core/other.ts'), `const a = {\n  quranSourceShort: 'x ${n1} y',\n};\n`);
+  assert.ok(names(d).length > 0, 'the key in another file is not exempt');
+  d = tmp('d518-free-text');
+  writeFileSync(join(d, 'src/core/strings.ts'), `// quranSourceShort: 'x ${n1} y'\nconst a = {\n  note: 'x ${n1} y',\n};\n`);
+  assert.ok(names(d).length > 0, 'the word outside the key line still fails');
+  // The real key list: one key, surah 67.
+  assert.deepEqual([...exemptLines('src/core/strings.ts', `x\n  quranSourceShort: 'a',\n  quranSourceShortX: 'b',\n`, SOURCE_NAME_EXEMPTION)], [1]);
+});

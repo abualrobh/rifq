@@ -20,9 +20,9 @@ const tags = duas?.tags ?? null;
 <Layout lang={lang} title={`${t(lang, 'duasHubTitle')} - ${t(lang, 'siteName')}`} alt={duasPath(other)} tab="home" duasFooter>
   <div class="du-page" data-du-hub>
     {duas?.draft && <p class="banner du-dev-note" role="note" data-du-dev-note>{t(lang, 'duasDevNote')}</p>}
-    <div class="jn-head">
+    <div class="du-head">
       <a class="btn icon-btn rh-back" href={homePath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-du-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-      <h1 class="home-title jn-title" tabindex="-1" data-du-h>{t(lang, 'duasHubTitle')}</h1>
+      <h1 class="home-title du-title" tabindex="-1" data-du-h>{t(lang, 'duasHubTitle')}</h1>
     </div>
     {lang === 'en' && <p class="du-en-note" data-du-en-note>{t(lang, 'duasEnNote')}</p>}
     {/* Kit v54 (D-492 A): with Hamzeh's chapter tags, two lists: the duas (with the Quranic duas card

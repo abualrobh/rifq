@@ -1,20 +1,12 @@
 // Home page panel (RQ-003): continue reading, clear the last reading position with a confirm step
-// (v1.3 AC14 to AC23, D-103), the bookmark list, remove, and clear all with a confirm step. Saved references are untrusted: each one is checked against this build's source
+// (v1.3 AC14 to AC23, D-103), the bookmark list and remove (kit v55.2, D-527 A: clear all is in Settings). Saved references are untrusted: each one is checked against this build's source
 // before it becomes a link, and one that does not exist shows a message instead (AC10).
 import { useEffect, useRef, useState } from 'react';
-import { clearBookmarks, clearLast, getStorage, load, refExists, removeBookmark, type Saves, type StorageLike } from '../../core/store.ts';
+import { clearLast, getStorage, load, refExists, removeBookmark, type Saves, type StorageLike } from '../../core/store.ts';
 import { ayahPath, t, type Lang } from '../../core/strings.ts';
 import { onDeviceChange } from '../client/device-events.ts';
 import { JOURNEY_BUILT } from '../client/flags.ts';
-// Only whether rifq.journey exists is read (AC64: the journey is not touched).
-const journeyKept = () => { if (!JOURNEY_BUILT) return false; try { return localStorage.getItem('rifq.journey') !== null; } catch { return false; } };
-// Kit v47 (RQ-012 AC41): with notes on the device, the done message also says they did not change.
-import { notesExist } from '../client/notes.ts';
 import SavedNotes from './SavedNotes.tsx';
-const notesKept = () => JOURNEY_BUILT && notesExist();
-// Kit v51 (RQ-014 AC43, D-451 A): Clear all keeps rifq.duas and says so when items are saved there
-// (builds with the duas only: the define literal leaves this out of other builds).
-const duasKept = () => { try { const v = JSON.parse(localStorage.getItem('rifq.duas') ?? 'null'); return Array.isArray(v?.ids) && v.ids.length > 0; } catch { return false; } };
 
 import SavedDuas from './SavedDuas.tsx';
 declare const __RIFQ_DUAS__: boolean | undefined;
@@ -28,7 +20,6 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
   const [st, setSt] = useState<StorageLike | null>(null);
   const [ok, setOk] = useState(true);
   const [saves, setSaves] = useState<Saves>({ v: 1, b: [], l: null });
-  const [confirm, setConfirm] = useState(false);
   const [confirmLast, setConfirmLast] = useState(false);
   const [msg, setMsg] = useState('');
   // AC20 (P-5): where focus goes after the confirm step opens or closes, so it is never lost.
@@ -57,13 +48,6 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
     setMsg(removeBookmark(st, [s, a]) === 'failed' ? t(lang, 'saveFailed') : t(lang, 'removed'));
     refresh(st);
   }
-  function clear() {
-    // RQ-011 AC114 (D-335, kit v45): when journey data exists, the done message also says it is kept.
-    setMsg(clearBookmarks(st) ? t(lang, 'cleared') + (journeyKept() ? ' ' + t(lang, 'clearedJourneyKept') : '') + (notesKept() ? ' ' + t(lang, 'clearedNotesKept') : '') + (DUAS && duasKept() ? ' ' + t(lang, 'clearedDuasKept') : '') : t(lang, 'saveFailed'));
-    setConfirm(false);
-    refresh(st);
-  }
-
   // AC16: only the last position is removed; bookmarks and settings stay. AC19: if it cannot be
   // written, the shortcut stays as it was and the failure message is shown.
   function removeLast() {
@@ -138,12 +122,7 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
               <button type="button" className="btn" data-clear-last-cancel onClick={() => { setConfirmLast(false); setFocusTo('button'); }}>{t(lang, 'cancel')}</button>
             </p>
           </div>)}
-      {ready && saves.b.length > 0 && (!confirm
-        ? <p><button type="button" className="btn" data-clear onClick={() => setConfirm(true)}>{t(lang, 'clearAll')}</button></p>
-        : <p className="confirm">
-            <button type="button" className="btn danger" data-clear-confirm onClick={clear}>{t(lang, 'clearConfirm')}</button>
-            <button type="button" className="btn" data-clear-cancel onClick={() => setConfirm(false)}>{t(lang, 'cancel')}</button>
-          </p>)}
+      {/* Kit v55.2 (D-527 A): Clear all bookmarks is in Settings, in the data group. */}
     </section>
     <p role="status" aria-live="polite" className="msg" data-saved-status>{msg}</p>
   </>);

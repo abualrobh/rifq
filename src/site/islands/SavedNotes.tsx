@@ -7,10 +7,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ayahPath, t, type Lang } from '../../core/strings.ts';
 import { listOrder, refOk, type Note } from '../../core/notes.ts';
 import { deleteNote } from '../client/notes.ts';
-import NotesData, { useNotes } from './NotesData.tsx';
+import { useNotes } from './NotesData.tsx';
 import NoteSheet, { type NoteDone } from './NoteSheet.tsx';
 import { DateShown, fillNodes, N } from './JourneyParts.tsx';
 
+// Kit v55.1 (V54-H1): "{surah name} · {ayah}", with a space each side of the dot, as the duas rows
+// (V51-H1). The line is one span, so the link's inline-flex box keeps the spaces.
+const SEP = ' \u00b7 ';
 type Props = { lang: Lang; counts: number[]; names: [string, string][] };
 export const PAGE = 50;
 const utcDay = (edited: string) => { const d = new Date(edited.replace('Z', ':00Z')); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
@@ -51,7 +54,7 @@ export default function SavedNotes({ lang, counts, names }: Props) {
         {notes.length > 0 && <p className="hint" data-nt-safari>{t(lang, 'notesSafariNote')}</p>}
         {notes.length > 0 && <p className="hint" data-nt-last-export>{st.v.x ? fillNodes(lang, 'notesLastExport', { date: <DateShown lang={lang} d={st.v.x} /> }) : t(lang, 'notesNeverExported')}</p>}
       </>}
-      <NotesData lang={lang} st={st} counts={counts} where="saved" onCleared={() => requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))} />
+      {/* Kit v55.2 (D-525 A): export, import and clear are in Settings only (NotesSettings). */}
       {hidden > 0 && <p className="msg alert" data-nt-some-unreadable>{fillNodes(lang, 'notesSomeUnreadable', { n: <N n={hidden} /> })}</p>}
       {!unknown && notes.length === 0 && <p data-nt-none>{t(lang, 'notesNone')}</p>}
       {notes.length > 0 && <ul className="nts-list" data-nt-list>
@@ -61,7 +64,7 @@ export default function SavedNotes({ lang, counts, names }: Props) {
           return (
             <li key={`${n.s}:${n.a}`} data-nt-row={`${n.s}:${n.a}`} data-nt-row-i={i}>
               {ok
-                ? <a id={id} className="nts-ref" href={ayahPath(lang, n.s, n.a)} data-nt-ref><bdi lang={nameLang}>{name(n.s)}</bdi>{' '}<bdi dir="ltr">{n.a}</bdi></a>
+                ? <a id={id} className="nts-ref" href={ayahPath(lang, n.s, n.a)} data-nt-ref><span data-nt-ref-line><bdi lang={nameLang}>{name(n.s)}</bdi>{SEP}<bdi dir="ltr">{n.a}</bdi></span></a>
                 : <p className="msg alert" id={id} data-nt-bad-ref>{t(lang, 'badRef', { s: n.s, a: n.a })}</p>}
               <p className="nts-text-row" dir="auto" data-nt-row-text>{n.text}</p>
               <div className="nts-row-foot">

@@ -233,7 +233,8 @@ for (const lang of LANGS) {
     expect(await chips.allTextContents()).toEqual([18, 2, 1].map((s) => nameOf(lang, s)));
     // AC21: direction, no Quran text on home.
     expect(await page.evaluate(() => document.documentElement.dir)).toBe(lang === 'ar' ? 'rtl' : 'ltr');
-    await expect(page.locator('p.ayah')).toHaveCount(0);
+    // No ayah on Home outside the dua of the day (kit v55: a release with approved duas shows it, D-437).
+    expect(await page.locator('p.ayah').evaluateAll((ps) => ps.filter((p) => !p.closest('[data-du-dod]')).length)).toBe(0);
     await noOverflow(page);
     // The card opens the reader at that ayah.
     await card.click();
@@ -334,10 +335,15 @@ for (const lang of LANGS) {
     await page.locator('[data-bm="1:1"] [data-bm-remove]').click();
     logRemoval('R8-10', `bookmark 1:1 via Saved screen (${lang})`);
     await expect(page.locator('[data-saved-status]')).toHaveText(t(lang, 'removed'));
-    await page.locator('[data-clear]').click();
-    await page.locator('[data-clear-confirm]').click();
-    logRemoval('R8-10', `all bookmarks via Saved screen (${lang})`);
-    await expect(page.locator('[data-saved-status]')).toHaveText(t(lang, 'cleared'));
+    // Kit v55.2 (D-527 A): Clear all bookmarks is in Settings.
+    await page.goto(`${home(lang)}settings/`);
+    await hydrated(page);
+    await page.locator('[data-set-clear-all]').click();
+    await page.locator('[data-set-clear-all-confirm]').click();
+    logRemoval('R8-10', `all bookmarks via Settings (${lang})`);
+    await expect(page.locator('[data-set-data-status]')).toHaveText(t(lang, 'cleared'));
+    await page.goto(`${home(lang)}saved/`);
+    await hydrated(page);
     await expect(page.locator('[data-empty]')).toHaveText(t(lang, 'noBookmarks'));
     await noOverflow(page);
   });

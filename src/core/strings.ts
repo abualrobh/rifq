@@ -371,6 +371,39 @@ const ar0 = {
   surahCurrent: 'السورة الحالية',
   closeSurahList: 'إغلاق قائمة السور',
   surahListPlaceholder: 'اسم السورة أو رقمها',
+  // Kit v55 (D-505 to D-509): share as image. Wording from the approved mockup notes (D-507, D-509 for the
+  // four long-text strings), read from notes.md by program; drafts for B-09 except the D-509 four.
+  shareImage: 'مشاركة كصورة',
+  shareImageAyahSr: 'مشاركة الآية {a} كصورة',
+  shareSheetTitle: 'مشاركة كصورة',
+  shareSizeLegend: 'حجم الصورة',
+  shareSizePortrait: 'طولية',
+  shareSizeSquare: 'مربعة',
+  shareBtn: 'مشاركة',
+  shareImageBtn: 'مشاركة الصورة',
+  shareTextBtn: 'مشاركة النص',
+  shareSaveImage: 'حفظ الصورة',
+  shareSaveImages: 'حفظ الصور',
+  shareCopyImage: 'نسخ الصورة',
+  shareLongLegend: 'النص الطويل',
+  shareOneImage: 'صورة واحدة',
+  shareSeveralImages: 'عدة صور',
+  shareOneTallNote: 'صورة واحدة طويلة بالعرض نفسه؛ لا ينطبق حجم الصورة.',
+  sharePartsN_two: 'النص طويل، فقُسِّم إلى صورتين.',
+  sharePartsN_few: 'النص طويل، فقُسِّم إلى {n} صور.',
+  sharePartsN_other: 'النص طويل، فقُسِّم إلى {n} صور.',
+  sharePartOf: 'الصورة {i} من {n}',
+  sharePreparing: 'جارٍ تجهيز الصورة…',
+  shareFailed: 'تعذّر تجهيز الصورة.',
+  shareSaved: 'حُفظت الصورة.',
+  shareSavedMany: 'حُفظت الصور.',
+  shareImageCopied: 'نُسخت الصورة.',
+  shareHoldToSave: 'اضغط مطولًا على الصورة لحفظها.',
+  sharePreviewAlt: 'معاينة صورة {ref}',
+  quranSourceShort: 'مجمع الملك فهد لطباعة المصحف الشريف',
+  pvShareImage: 'عند المشاركة كصورة تُصنع الصورة على جهازك، وتُسلَّم فقط إلى التطبيق الذي تختاره.',
+  // Kit v55: moved from the duas table, the ayah image's source line uses it in every build.
+  shareQuranSource: 'نص القرآن: {quranSource}',
 };
 
 // Kit v46 (D-353, RQ-011 AC6, QA v45 FIND-DP): the My journey strings (kit v45, unchanged) in their
@@ -495,7 +528,7 @@ const arNotes = {
   noteTooLong: 'التدبر أطول من {max} حرف. اختصره لتحفظه.',
   noteSaved: 'حُفظ التدبر على هذا الجهاز.',
   noteEmpty: 'اكتب شيئًا قبل الحفظ.',
-  notesLimit: 'بلغت الحد الأقصى وهو {max} تدبر. لم تتغير تدبراتك.',
+  notesLimit: 'بلغت الحد الأقصى: {max}. لم تتغير تدبراتك.',
   noteDeleteTitle: 'حذف هذا التدبر؟',
   noteDeleteBody: 'سيُحذف التدبر من هذا الجهاز ولا يمكن استرجاعه إلا من ملف صدّرته.',
   noteDeleteConfirm: 'حذف',
@@ -503,7 +536,7 @@ const arNotes = {
   noteDiscardTitle: 'تجاهل التغييرات؟',
   noteDiscardConfirm: 'تجاهل',
   noteKeepEditing: 'متابعة الكتابة',
-  noteMarkSr: 'له تدبر',
+  noteMarkSr: 'لها تدبر',
   notesInSaved: 'تدبر ({n}) في المحفوظات',
   notesHeading: 'تدبر ({n})',
   notesHeadingPlain: 'تدبر',
@@ -530,7 +563,7 @@ const arNotes = {
   importSkipped: 'لم تُقرأ: {n}',
   importConfirm: 'استيراد',
   importNothing: 'لا جديد في هذا الملف.',
-  importLimit: 'لم يُضف {n} تدبر لأن الحد {max} تدبر.',
+  importLimit: 'لم يُضف: {n} · الحد الأقصى: {max}',
   importDone: 'استُوردت التدبرات: {added} جديدة، {replaced} مستبدلة.',
   notesClear: 'مسح كل التدبرات',
   notesClearTitle: 'مسح كل التدبرات؟',
@@ -543,7 +576,7 @@ const arNotes = {
   notesFull: 'لم يُحفظ التدبر لأن التخزين ممتلئ. لم يتغير شيء.',
   notesUnreadable: 'تعذّرت قراءة تدبراتك على هذا الجهاز، ولم يتغير شيء. يمكنك حفظ البيانات في ملف ثم مسحها.',
   notesExportRaw: 'حفظ البيانات المخزنة في ملف',
-  notesSomeUnreadable: 'تعذّرت قراءة {n} تدبر، فلم تُعرض.',
+  notesSomeUnreadable: 'تعذّرت القراءة، فلم تُعرض: {n}',
 };
 
 // Kit v47 (RQ-013 v1.0, D-379): prayer times. Texts exactly as the approved requirement's table
@@ -643,6 +676,9 @@ const arPrayer = {
   prayerUnreadable: 'تعذّرت قراءة إعدادات مواقيت الصلاة على هذا الجهاز، ولم يتغير شيء. يمكنك مسحها والضبط من جديد.',
   geonamesCredit: 'أسماء المدن من GeoNames (CC BY 4.0)',
   retry: 'إعادة المحاولة',
+  // Kit v55 (D-505, SP-5, SP-6): share today's prayer times as an image.
+  prayerShareSr: 'مشاركة مواقيت اليوم كصورة',
+  shareMethodLine: 'طريقة الحساب: {method}',
 };
 
 // Kit v51 (RQ-014 v1.1, duas and adhkar): the RQ-014 strings table, ALL DRAFTS pending B-09 (and the
@@ -694,7 +730,6 @@ const arDuas = {
   shareCopyTitle: 'انسخ النص',
   shareCopyBtn: 'نسخ',
   shareQuranRef: '{surah} {ref}',
-  shareQuranSource: 'نص القرآن: {quranSource}',
   shareHisnRef: 'حصن المسلم {n}',
   shareHisnSource: 'المصدر: hisnmuslim.com',
   duaOfDayTitle: 'دعاء اليوم',
@@ -1029,6 +1064,39 @@ const en0: typeof ar0 = {
   surahCurrent: 'Current surah',
   closeSurahList: 'Close the surah list',
   surahListPlaceholder: 'Surah name or number',
+  // Kit v55 (D-505 to D-509): share as image. Wording from the approved mockup notes (D-507, D-509 for the
+  // four long-text strings), read from notes.md by program; drafts for B-09 except the D-509 four.
+  shareImage: 'Share as image',
+  shareImageAyahSr: 'Share ayah {a} as an image',
+  shareSheetTitle: 'Share as image',
+  shareSizeLegend: 'Image size',
+  shareSizePortrait: 'Portrait',
+  shareSizeSquare: 'Square',
+  shareBtn: 'Share',
+  shareImageBtn: 'Share image',
+  shareTextBtn: 'Share text',
+  shareSaveImage: 'Save image',
+  shareSaveImages: 'Save images',
+  shareCopyImage: 'Copy image',
+  shareLongLegend: 'Long text',
+  shareOneImage: 'One image',
+  shareSeveralImages: 'Several images',
+  shareOneTallNote: 'One tall image at the same width; image size does not apply.',
+  sharePartsN_two: 'The text is long, so it is split into 2 images.',
+  sharePartsN_few: 'The text is long, so it is split into {n} images.',
+  sharePartsN_other: 'The text is long, so it is split into {n} images.',
+  sharePartOf: 'Image {i} of {n}',
+  sharePreparing: 'Preparing the image…',
+  shareFailed: 'Could not prepare the image.',
+  shareSaved: 'Image saved.',
+  shareSavedMany: 'Images saved.',
+  shareImageCopied: 'Image copied.',
+  shareHoldToSave: 'Press and hold the image to save it.',
+  sharePreviewAlt: 'Preview of the image for {ref}',
+  quranSourceShort: 'King Fahd Complex (KFGQPC)',
+  pvShareImage: 'When you share as an image, the image is made on your device and goes only to the app you choose.',
+  // Kit v55: moved from the duas table, the ayah image's source line uses it in every build.
+  shareQuranSource: 'Quran text: {quranSource}',
 };
 
 const enJourney: typeof arJourney = {
@@ -1145,7 +1213,7 @@ const enNotes: typeof arNotes = {
   noteTooLong: 'The reflection is longer than {max} characters. Shorten it to save it.',
   noteSaved: 'Reflection saved on this device.',
   noteEmpty: 'Write something before saving.',
-  notesLimit: 'You reached the limit of {max} reflections. Your reflections are unchanged.',
+  notesLimit: 'You reached the limit: {max}. Your reflections are unchanged.',
   noteDeleteTitle: 'Delete this reflection?',
   noteDeleteBody: 'The reflection will be deleted from this device. It can only be brought back from a file you exported.',
   noteDeleteConfirm: 'Delete',
@@ -1180,7 +1248,7 @@ const enNotes: typeof arNotes = {
   importSkipped: 'Could not be read: {n}',
   importConfirm: 'Import',
   importNothing: 'Nothing new in this file.',
-  importLimit: '{n} reflections were not added because the limit is {max} reflections.',
+  importLimit: 'Not added: {n} · Limit: {max}',
   importDone: 'Reflections imported: {added} new, {replaced} replaced.',
   notesClear: 'Clear all reflections',
   notesClearTitle: 'Clear all reflections?',
@@ -1193,7 +1261,7 @@ const enNotes: typeof arNotes = {
   notesFull: 'The reflection was not saved because storage is full. Nothing changed.',
   notesUnreadable: 'Your reflections on this device could not be read, and nothing was changed. You can save the data to a file, then clear it.',
   notesExportRaw: 'Save the stored data to a file',
-  notesSomeUnreadable: '{n} reflections could not be read, so they are not shown.',
+  notesSomeUnreadable: 'Could not be read, so not shown: {n}',
 };
 
 const enPrayer: typeof arPrayer = {
@@ -1289,6 +1357,9 @@ const enPrayer: typeof arPrayer = {
   prayerUnreadable: 'Your prayer times settings on this device could not be read, and nothing was changed. You can clear them and set up again.',
   geonamesCredit: 'City names from GeoNames (CC BY 4.0)',
   retry: 'Try again',
+  // Kit v55 (D-505, SP-5, SP-6): share today's prayer times as an image.
+  prayerShareSr: 'Share today\'s prayer times as an image',
+  shareMethodLine: 'Method: {method}',
 };
 
 const enDuas: typeof arDuas = {
@@ -1337,7 +1408,6 @@ const enDuas: typeof arDuas = {
   shareCopyTitle: 'Copy the text',
   shareCopyBtn: 'Copy',
   shareQuranRef: '{surah} {ref}',
-  shareQuranSource: 'Quran text: {quranSource}',
   shareHisnRef: 'Hisn al-Muslim {n}',
   shareHisnSource: 'Source: hisnmuslim.com',
   duaOfDayTitle: 'Dua of the day',

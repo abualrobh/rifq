@@ -336,6 +336,24 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
     }
     syncMarks();
   }
+  // Kit v55 (D-505, D-507 SP-1, SP-2): share the ayah as an image. The text is the ayah element's
+  // own text (the build checks it equals RIFQ's file byte for byte); the image module draws only
+  // slices of it and checks the cut before drawing. The panel closes; the share sheet returns focus
+  // to the ayah's actions button.
+  function shareImage(a: number) {
+    const el = document.querySelector(`p.ayah[data-r="${s}:${a}"]`);
+    const src = el?.textContent ?? '';
+    if (!src) return;
+    const j = juzOk ? juzOfAyah(juz, s, a) : 0;
+    const t1 = t(lang, 'ayahActionsTitle', { name, a });
+    const t2 = j ? t(lang, 'ayahActionsSub', { s, a, j }) : `${s}:${a}`;
+    const opener = rowOf(a)?.querySelector<HTMLElement>('button.ayah-act') ?? null;
+    closeAct(false);
+    void import('../client/share-sheet.ts').then((m) => m.openShare({
+      lang, sub: t2, previewRef: t1, primary: 'shareBtn', verify: () => m.verify([el]),
+      cards: [{ lang, what: `${s}-${a}`, t1, t2, body: { kind: 'flow', font: 'quran', src }, sources: [t(lang, 'shareQuranSource', { quranSource: t(lang, 'quranSourceShort') })] }],
+    }, opener));
+  }
   function copy(a: number) {
     const ref = `${s}:${a}`;
     const clip = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
@@ -535,6 +553,9 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
           <button type="button" className="act-btn" data-act-copy onClick={() => copy(a)}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
             <span>{fill(lang, 'copyRef', { ref: refNode(s, a) })}</span></button>
+          <button type="button" className="act-btn" data-act-share-image aria-label={t(lang, 'shareImageAyahSr', { a })} onClick={() => shareImage(a)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5h14V13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span>{t(lang, 'shareImage')}</span></button>
         </div>
         {/* Kit v54 (D-478 A): no privacy sentence in the panel (it is on Saved and Settings). */}
         <p className="msg sheet-status" role="status" aria-live="polite" data-act-status>{msgNode(msg, a)}</p>

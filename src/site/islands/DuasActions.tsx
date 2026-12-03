@@ -15,6 +15,7 @@ import { addBookmark, getStorage, isBookmarked, load, removeBookmark } from '../
 import { DUAS_EVENT, DUAS_MAX, readDuas, shareOrCopy, shareText, toggleDua } from '../client/duas.ts';
 import { closeModal, openModal, trap } from '../client/modal.ts';
 import { getEngine } from '../client/recitation.ts';
+import type { Block, Card } from '../client/share-image.ts';
 
 type Msg = { text: string; alert: boolean; seq: number } | null;
 
@@ -24,6 +25,38 @@ export function itemShareText(card: HTMLElement, btn: HTMLElement): string {
   const ayat = [...card.querySelectorAll<HTMLElement>('[data-du-q] p.ayah')].map((p) => p.textContent ?? '');
   const body = ayat.length ? ayat.join(' ') : card.querySelector<HTMLElement>('[data-du-text]')?.textContent ?? '';
   return shareText([body, btn.dataset.line2 ?? '', btn.dataset.line3 ?? '']);
+}
+
+// Kit v55 (SP-3, SP-10, SP-11, SP-12): the image cards of one item, from the item's own elements
+// (the text as stored, RIFQ's ayat as the reader shows them) and the data the page gives on the Share
+// button. Items 70, 76 and 99: one surah per image, with its title and the basmala (D-512), the
+// source text before (99) or after it on the first or last image.
+// Kit v55.1 (FIND-GS): `used` receives every element whose text is drawn, for verifySource.
+export function hisnCards(lang: Lang, card: HTMLElement, b: HTMLElement, used: Element[] = []): Card[] {
+  const tx = (e: Element | null) => { if (e) used.push(e); return e?.textContent ?? ''; };
+  const d = b.dataset;
+  const base = { lang, t1: d.shareT1 ?? '', t2: d.shareT2 ?? '' };
+  const quranSrc = t(lang, 'shareQuranSource', { quranSource: t(lang, 'quranSourceShort') }), hisnSrc = t(lang, 'shareHisnSource');
+  const pill = d.sharePill || undefined;
+  const surahs = [...card.querySelectorAll<HTMLElement>('[data-du-surah]')];
+  if (surahs.length) {
+    const before = card.querySelector('[data-du-cut$=":before"]'), after = card.querySelector('[data-du-cut$=":after"]');
+    return surahs.map((sec, i) => {
+      const blocks: Block[] = [];
+      if (i === 0 && before) blocks.push({ font: 'text', src: tx(before) });
+      blocks.push({ font: 'title', src: tx(sec.querySelector('[data-du-surah-title]')), dir: lang === 'ar' ? 'rtl' : 'ltr' });
+      blocks.push({ font: 'quran', src: tx(sec.querySelector('[data-du-basmala]')) });
+      blocks.push({ font: 'quran', src: [...sec.querySelectorAll('p.ayah')].map((e) => tx(e)).join(' ') });
+      if (i === surahs.length - 1 && after) blocks.push({ font: 'text', src: tx(after) });
+      return { ...base, what: `hisn-${d.id ?? ''}-${i + 1}of${surahs.length}`, t3: t(lang, 'sharePartOf', { i: i + 1, n: surahs.length }), body: { kind: 'blocks', blocks: blocks.filter((x) => x.src) }, pill: i === surahs.length - 1 ? pill : undefined, sources: [quranSrc, hisnSrc] } as Card;
+    });
+  }
+  const ayat = [...card.querySelectorAll('[data-du-q] p.ayah')].map((e) => tx(e));
+  if (ayat.length) return [{ ...base, what: `hisn-${d.id ?? ''}`, body: { kind: 'flow', font: 'quran', src: ayat.join(' ') }, pill, refs: card.querySelector('[data-du-ref]')?.textContent || undefined, sources: [quranSrc, hisnSrc] }];
+  const text = tx(card.querySelector('[data-du-text]'));
+  if (!text) return [];
+  const refs = card.querySelector('.du-ayat')?.textContent ?? undefined;
+  return [{ ...base, what: `hisn-${d.id ?? ''}`, body: { kind: 'flow', font: 'text', src: text }, pill, refs, sources: [hisnSrc] }];
 }
 
 export default function DuasActions({ lang }: { lang: Lang }) {
@@ -75,10 +108,18 @@ export default function DuasActions({ lang }: { lang: Lang }) {
       if (b.hasAttribute('data-du-share')) {
         const card = b.closest<HTMLElement>('[data-du-item]');
         if (!card) return;
-        const text = itemShareText(card, b);
-        const r = await shareOrCopy(text);
-        if (r === 'copied') say(t(lang, 'shareCopied'));
-        else if (r === 'dialog') setCopy(text);
+        // Kit v55 (D-505, SP-3): the one Share opens the share sheet, image first; the D-438 text
+        // share is kept there unchanged (shareTextBtn).
+        const textShare = async () => {
+          const text = itemShareText(card, b);
+          const r = await shareOrCopy(text);
+          if (r === 'copied') say(t(lang, 'shareCopied'));
+          else if (r === 'dialog') setCopy(text);
+        };
+        const used: Element[] = [];
+        const cards = hisnCards(lang, card, b, used);
+        if (!cards.length) { void textShare(); return; }
+        void import('../client/share-sheet.ts').then((m) => m.openShare({ lang, sub: b.dataset.shareT1 ?? '', previewRef: b.dataset.shareT1 ?? '', primary: 'shareImageBtn', cards, textShare: () => void textShare(), verify: () => m.verify(used) }, b));
         return;
       }
       if (b.hasAttribute('data-du-play') && eng) {

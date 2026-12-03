@@ -226,12 +226,13 @@ for (const lang of LANGS) {
     await page.addInitScript(TIPS);
     await start(page, lang);
     await page.evaluate(() => { localStorage.setItem('rifq.saves', JSON.stringify({ v: 1, b: [[2, 255]], l: [2, 3] })); localStorage.setItem('rifq.recent', JSON.stringify({ v: 1, s: [2] })); });
-    await page.goto(`${home(lang)}saved/`);
+    // Kit v55.2 (D-527 A): Clear all bookmarks is in Settings.
+    await page.goto(`${home(lang)}settings/`);
     await hydrated(page);
     const before = await page.evaluate((k) => localStorage.getItem(k), JOURNEY_KEY);
-    await page.locator('[data-clear]').click();
-    await page.locator('[data-clear-confirm]').click();
-    await expect(page.locator('[data-saved-status]')).toHaveText(t(lang, 'cleared') + ' ' + t(lang, 'clearedJourneyKept'));
+    await page.locator('[data-set-clear-all]').click();
+    await page.locator('[data-set-clear-all-confirm]').click();
+    await expect(page.locator('[data-set-data-status]')).toHaveText(t(lang, 'cleared') + ' ' + t(lang, 'clearedJourneyKept'));
     expect(await page.evaluate((k) => localStorage.getItem(k), JOURNEY_KEY)).toBe(before);
     await page.goto(JP(lang));
     await hydrated(page);

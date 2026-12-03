@@ -110,8 +110,8 @@ for (const lang of LANGS) {
     const names = await d.locator('[data-act-list] button').evaluateAll((bs) => bs.map((b) => [...b.attributes].map((a) => a.name).find((x) => x.startsWith('data-act-'))));
     // Kit v47 (RQ-012 AC1, P-1): builds with notes have Add a note after Bookmark.
     const note = names.includes('data-act-note-btn');
-    expect(names).toEqual(['data-act-play-from', 'data-act-tafseer', 'data-act-play-ayah', 'data-act-bookmark', ...(note ? ['data-act-note-btn'] : []), 'data-act-copy']);
-    await expect(d.locator('[data-act-list] button')).toHaveText([t(lang, 'playFromHere'), t(lang, 'tafseerTitle'), t(lang, 'audioPlayAyah', { a: 255 }), t(lang, 'addBookmark'), ...(note ? [t(lang, 'noteAdd')] : []), t(lang, 'copyRef', { s: 2, a: 255 })]);
+    expect(names).toEqual(['data-act-play-from', 'data-act-tafseer', 'data-act-play-ayah', 'data-act-bookmark', ...(note ? ['data-act-note-btn'] : []), 'data-act-copy', 'data-act-share-image']); // kit v55 (SP-1): the 7th button, last
+    await expect(d.locator('[data-act-list] button')).toHaveText([t(lang, 'playFromHere'), t(lang, 'tafseerTitle'), t(lang, 'audioPlayAyah', { a: 255 }), t(lang, 'addBookmark'), ...(note ? [t(lang, 'noteAdd')] : []), t(lang, 'copyRef', { s: 2, a: 255 }), t(lang, 'shareImage')]);
     await expect(d.locator('[data-act-note]')).toHaveCount(0); // kit v54 (D-478 A): no privacy sentence in the panel
     // Bookmark: added on the device, announced, the panel stays open; the reader marks the ayah.
     const bm = d.locator('[data-act-bookmark]');

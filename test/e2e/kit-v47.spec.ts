@@ -48,6 +48,7 @@ for (const lang of LANGS) {
     const bi = acts.indexOf('data-act-bookmark');
     expect(acts[bi + 1], 'AC1: the note action after Bookmark').toBe('data-act-note-btn');
     expect(acts[bi + 2]).toBe('data-act-copy');
+    expect(acts[bi + 3], 'kit v55 (SP-1): Share as image last').toBe('data-act-share-image');
     const nb = page.locator('dialog[data-ayah-panel] [data-act-note-btn]');
     await expect(nb).toHaveText(t(lang, 'noteAdd'));
     expect((await nb.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -208,8 +209,8 @@ for (const lang of LANGS) {
     let sec = page.locator('[data-saved-notes]');
     await expect(sec.locator('[data-nt-heading]')).toHaveText(t(lang, 'notesHeading', { n: 0 }));
     await expect(sec.locator('[data-nt-none]')).toHaveText(t(lang, 'notesNone'));
-    await expect(sec.locator('[data-nt-import]')).toHaveCount(1);
-    await expect(sec.locator('[data-nt-export], [data-nt-clear]')).toHaveCount(0);
+    // Kit v55.2 (D-525 A): export, import and clear are in Settings only.
+    await expect(sec.locator('[data-nt-import], [data-nt-export], [data-nt-clear]')).toHaveCount(0);
     await ctx.close();
     const n: [number, number, string, string][] = [];
     for (let k = 1; k <= 60; k++) n.push([2, k, `note ${k}`, `2026-11-${String(1 + (k % 28)).padStart(2, '0')}T10:${String(k % 60).padStart(2, '0')}Z`]);
@@ -271,8 +272,12 @@ test('V47-N06 (RQ-012 AC43, AC45, D-393 A): blocked storage and an unreadable ke
   await expect(sec.locator('[data-nt-heading]')).toHaveText(t('en', 'notesHeadingPlain'));
   await expect(sec.locator('[data-nt-unreadable]')).toHaveText(t('en', 'notesUnreadable'));
   await expect(sec.locator('[data-nt-import]')).toHaveCount(0);
+  // Kit v55.2 (D-525 A): the raw save is in Settings.
+  await page.goto('/en/settings/');
+  await hydrated(page);
+  await expect(page.locator('[data-set-notes] [data-nt-import]')).toHaveCount(0);
   const dl = page.waitForEvent('download');
-  await sec.locator('[data-nt-export-raw]').click();
+  await page.locator('[data-set-notes] [data-nt-export-raw]').click();
   const d = await dl;
   expect(d.suggestedFilename()).toMatch(/^rifq-notes-raw-\d{4}-\d\d-\d\d\.txt$/);
   expect(readFileSync(await d.path(), 'utf8'), 'P-11: the stored text unchanged').toBe('{not json');
@@ -292,8 +297,12 @@ test('V47-N07 (RQ-012 AC24 to AC26, AC29 to AC37): export file format, last expo
   await hydrated(page);
   let sec = page.locator('[data-saved-notes]');
   await expect(sec.locator('[data-nt-last-export]')).toHaveText(t('en', 'notesNeverExported'));
+  // Kit v55.2 (D-525 A): export and import are in Settings; the last-export line stays on Saved.
+  await page.goto('/en/settings/');
+  await hydrated(page);
+  let set = page.locator('[data-set-notes]');
   const dl = page.waitForEvent('download');
-  await sec.locator('[data-nt-export]').click();
+  await set.locator('[data-nt-export]').click();
   const d = await dl;
   expect(d.suggestedFilename()).toMatch(/^rifq-notes-\d{4}-\d\d-\d\d\.json$/);
   const file = readFileSync(await d.path(), 'utf8');
@@ -303,7 +312,9 @@ test('V47-N07 (RQ-012 AC24 to AC26, AC29 to AC37): export file format, last expo
   expect(j.version).toBe(1);
   expect(j.count).toBe(2);
   expect(j.notes, 'AC25: Quran order, exact text, no extra fields').toEqual([{ s: 1, a: 1, text: 'first', edited: '2026-11-27T08:00Z' }, { s: 2, a: 255, text: n[0][2], edited: n[0][3] }]);
-  await expect(sec.locator('[data-nt-data-status]')).toHaveText(t('en', 'notesExported'));
+  await expect(set.locator('[data-nt-data-status]')).toHaveText(t('en', 'notesExported'));
+  await page.goto('/en/saved/');
+  await hydrated(page);
   await expect(sec.locator('[data-nt-last-export] [data-date]')).toHaveCount(1);
   // AC35: the text is shown as text.
   await expect(sec.locator('[data-nt-row="2:255"] [data-nt-row-text] b')).toHaveCount(0);
@@ -315,14 +326,17 @@ test('V47-N07 (RQ-012 AC24 to AC26, AC29 to AC37): export file format, last expo
   await hydrated(page);
   sec = page.locator('[data-saved-notes]');
   await expect(sec.locator('[data-nt-heading]')).toHaveText(t('en', 'notesHeading', { n: 0 }));
-  const choose = async (buf: string | Buffer, name = 'f.json') => sec.locator('[data-nt-file]').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.isBuffer(buf) ? buf : Buffer.from(buf) });
+  await page.goto('/en/settings/');
+  await hydrated(page);
+  set = page.locator('[data-set-notes]');
+  const choose = async (buf: string | Buffer, name = 'f.json') => set.locator('[data-nt-file]').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.isBuffer(buf) ? buf : Buffer.from(buf) });
   await choose(file);
   const dlg = page.locator('dialog[data-jn-dialog="note-import"]');
   await expect(dlg).toHaveJSProperty('open', true);
   await expect(dlg.locator('[data-nt-count-line="importNew"]')).toHaveText(t('en', 'importNew', { n: 2 }));
   await expect(dlg.locator('[data-nt-count-line="importSkipped"]')).toHaveText(t('en', 'importSkipped', { n: 0 }));
   await dlg.locator('[data-nt-import-confirm]').click();
-  await expect(sec.locator('[data-nt-data-status]')).toHaveText(t('en', 'importDone', { added: 2, replaced: 0 }));
+  await expect(set.locator('[data-nt-data-status]')).toHaveText(t('en', 'importDone', { added: 2, replaced: 0 }));
   const back = JSON.parse((await stored(page, NOTES_KEY))!);
   expect(back.n).toEqual([[1, 1, 'first', '2026-11-27T08:00Z'], [2, 255, n[0][2], n[0][3]]]);
   await choose(file);
@@ -340,11 +354,11 @@ test('V47-N07 (RQ-012 AC24 to AC26, AC29 to AC37): export file format, last expo
   expect(JSON.parse((await stored(page, NOTES_KEY))!).n[0][2], 'cancel changes nothing').toBe('first');
   // AC30, AC31: file errors.
   await choose('not json at all');
-  await expect(sec.locator('[data-nt-data-status]')).toHaveText(t('en', 'importNotNotes'));
+  await expect(set.locator('[data-nt-data-status]')).toHaveText(t('en', 'importNotNotes'));
   await choose(JSON.stringify({ format: 'rifq-notes', version: 2, notes: [] }));
-  await expect(sec.locator('[data-nt-data-status]')).toHaveText(t('en', 'importNewerVersion'));
+  await expect(set.locator('[data-nt-data-status]')).toHaveText(t('en', 'importNewerVersion'));
   await choose(Buffer.alloc(4 * 1024 * 1024 + 1, 32));
-  await expect(sec.locator('[data-nt-data-status]')).toHaveText(t('en', 'importTooBig'));
+  await expect(set.locator('[data-nt-data-status]')).toHaveText(t('en', 'importTooBig'));
   await ctx.close();
 });
 
@@ -352,11 +366,12 @@ test('V47-N08 (RQ-012 AC38 to AC42): Clear all notes asks first and keeps every 
   const items = [seed(NOTES_KEY, notesValue([[18, 3, 'a note', NOW_MIN()]])), seed('rifq.saves', JSON.stringify({ v: 1, b: [[18, 4]], l: [18, 2] })), seed('rifq.prayer', JSON.stringify({ v: 1, p: { k: 'l', lat: 35.79, lon: -78.69, tz: TZ }, m: 'UmmAlQura', h: false, r: true, f: 12 }))];
   const ctx = await ctxWith(browser, { lang: 'en', items });
   const page = await ctx.newPage();
-  await page.goto('/en/saved/');
+  // Kit v55.2 (D-527 A): Clear all bookmarks is in Settings.
+  await page.goto('/en/settings/');
   await hydrated(page);
-  await page.locator('[data-clear]').click();
-  await page.locator('[data-clear-confirm]').click();
-  await expect(page.locator('[data-saved-status]')).toHaveText(`${t('en', 'cleared')} ${t('en', 'clearedNotesKept')}`);
+  await page.locator('[data-set-clear-all]').click();
+  await page.locator('[data-set-clear-all-confirm]').click();
+  await expect(page.locator('[data-set-data-status]')).toHaveText(`${t('en', 'cleared')} ${t('en', 'clearedNotesKept')}`);
   expect(await stored(page, NOTES_KEY), 'AC40').not.toBeNull();
   await page.goto('/en/settings/');
   await hydrated(page);
