@@ -40,15 +40,18 @@ for (const lang of LANGS) for (const [w, big, dark] of SIZES) {
     const page = await open(browser, home(lang), { lang, w, big, dark, items: [['rifq.prayer', PRAYER]] });
     const sec = page.locator('[data-home-today]');
     await expect(sec).toHaveCount(1);
-    const card = sec.locator('a[data-du-home-link]');
-    await expect(card).toHaveCount(1);
-    await expect(card).toHaveText(t(lang, 'duasHubTitle'));
-    await expect(card).toHaveAttribute('href', `${home(lang)}duas/`);
+    // Kit v55.3 (D-532 B): with the chapter tags built, the two cards side by side (duas, adhkar), each
+    // to its list on the hub; else the one card to the hub.
+    const split = !!view?.tags;
+    const card = sec.locator('a[data-du-home-link]').first();
+    await expect(sec.locator('a[data-du-home-link]')).toHaveCount(split ? 2 : 1);
+    await expect(card).toHaveText(t(lang, split ? 'duasCardDuas' : 'duasHubTitle'));
+    await expect(card).toHaveAttribute('href', `${home(lang)}duas/${split ? '#du-duas-h' : ''}`);
     // Order inside the section: widget, journey card, duas card, Daily link.
     const order = await sec.evaluate((s) => [...s.querySelectorAll('[data-pr-widget], a[data-jn-card], a[data-du-home-link], a[data-pr-daily-link]')].map((e) => e.matches('[data-pr-widget]') ? 'prayer' : e.matches('[data-jn-card]') ? 'journey' : e.matches('[data-du-home-link]') ? 'duas' : 'daily'));
-    expect(order).toEqual(['prayer', 'journey', 'duas', 'daily']);
+    expect(order.filter((x, i) => x !== order[i - 1])).toEqual(['prayer', 'journey', 'duas', 'daily']);
     // The same card style as the journey card (box, border, radius, background, text colour).
-    const style = (sel: string) => sec.locator(sel).evaluate((a) => { const c = getComputedStyle(a); return { d: c.display, b: c.borderTopWidth, bc: c.borderTopColor, r: c.borderTopLeftRadius, bg: c.backgroundColor, fg: c.color, pad: c.paddingTop }; });
+    const style = (sel: string) => sec.locator(sel).first().evaluate((a) => { const c = getComputedStyle(a); return { d: c.display, b: c.borderTopWidth, bc: c.borderTopColor, r: c.borderTopLeftRadius, bg: c.backgroundColor, fg: c.color, pad: c.paddingTop }; });
     expect(await style('a[data-du-home-link]')).toEqual(await style('a[data-jn-card]'));
     const h = (await card.boundingBox())!.height;
     expect(h, 'a 44px target at least').toBeGreaterThanOrEqual(44);
@@ -57,7 +60,7 @@ for (const lang of LANGS) for (const [w, big, dark] of SIZES) {
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), 'CLS').toBeLessThan(0.1);
     // One tap opens the hub.
     await card.click();
-    await expect(page).toHaveURL(new RegExp(`${home(lang)}duas/$`));
+    await expect(page).toHaveURL(new RegExp(`${home(lang)}duas/${split ? '#du-duas-h' : ''}$`));
     // The Daily page keeps its own card.
     await page.goto(`${home(lang)}daily/`);
     await expect(page.locator('a[data-du-daily-link]')).toHaveText(t(lang, 'duasHubTitle'));
@@ -91,13 +94,15 @@ for (const lang of LANGS) for (const [w, big, dark] of SIZES) for (const [st, it
       const r = c.getBoundingClientRect(), p = vis(c.previousElementSibling, 'previousElementSibling')!.getBoundingClientRect(), n = vis(c.nextElementSibling, 'nextElementSibling')!.getBoundingClientRect();
       return { h: Math.round(r.height), above: Math.round(r.top - p.bottom), below: Math.round(n.top - r.bottom) };
     });
-    await expect(page.locator('.jn-reserve-home .du-hcard')).toHaveCount(1);
-    const before = await room('.jn-reserve-home .du-hcard');
+    // Kit v55.3 (D-532 B): with the tags, the kept room is the pair's (two cards side by side).
+    const unit = view?.tags ? '.du-hpair' : '.du-hcard';
+    await expect(page.locator(`.jn-reserve-home ${unit}`)).toHaveCount(1);
+    const before = await room(`.jn-reserve-home ${unit}`);
     const juz0 = (await page.locator('[data-home-browse]').boundingBox())!.y;
     gate();
     await hydrated(page);
-    await expect(page.locator('a[data-du-home-link]')).toBeVisible();
-    expect(await room('.du-hcard:has(a[data-du-home-link])'), 'the card takes the room kept for it').toEqual(before);
+    await expect(page.locator('a[data-du-home-link]').first()).toBeVisible();
+    expect(await room(`${unit}:has(a[data-du-home-link])`), 'the card takes the room kept for it').toEqual(before);
     // Below the Today section nothing moves, except where the prayer widget's own room differs at
     // large text (kit v49 widget; counted in CLS below, reported separately).
     const juz1 = (await page.locator('[data-home-browse]').boundingBox())!.y;

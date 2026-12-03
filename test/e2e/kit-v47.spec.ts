@@ -406,7 +406,9 @@ for (const lang of LANGS) {
     // AC36: prayer card, journey card, then the Daily link.
     // Kit v52 (D-466 A): in builds with the duas, the duas card comes between the journey card and Daily.
     const order = await today.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('data-pr-card') ? 'prayer' : a.hasAttribute('data-jn-card') ? 'journey' : a.hasAttribute('data-du-home-link') ? 'duas' : a.hasAttribute('data-pr-daily-link') ? 'daily' : 'other'));
-    expect(order).toEqual(order.includes('duas') ? ['prayer', 'journey', 'duas', 'daily'] : ['prayer', 'journey', 'daily']);
+    // Kit v55.3 (D-532 B): with the tags the duas are two cards side by side (one place in the order).
+    const places = order.filter((x, i) => x !== order[i - 1]);
+    expect(places).toEqual(places.includes('duas') ? ['prayer', 'journey', 'duas', 'daily'] : ['prayer', 'journey', 'daily']);
     // AC37: the header date (weekday and date), not a heading.
     await expect(page.locator('header [data-home-date] [data-home-date-in]')).toHaveCount(1);
     await page.goto(`${home(lang)}daily/`);

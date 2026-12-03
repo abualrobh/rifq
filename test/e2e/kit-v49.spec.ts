@@ -90,6 +90,8 @@ for (const lang of LANGS) {
     await expect(w.locator('a[data-pr-card="next"]')).toHaveText(t(lang, 'nextPrayerLine', { place }));
     for (const k of ['computedOnDevice', 'prayerInviteLine', 'geonamesCredit'] as Key[]) expect(await w.innerText()).not.toContain(t(lang, k));
     // A tap on any tile opens Daily (the heading's box covers the card).
+    // Kit v55.3: with the dua of the day on Home (D-533) the widget can start below the first screen.
+    await w.locator('li[data-pr-tile="isha"]').scrollIntoViewIfNeeded();
     const ib = (await w.locator('li[data-pr-tile="isha"]').boundingBox())!;
     await page.mouse.click(ib.x + ib.width / 2, ib.y + ib.height / 2);
     await expect(page).toHaveURL(new RegExp(`${home(lang)}daily/$`));
