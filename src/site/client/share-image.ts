@@ -308,7 +308,9 @@ function drawPrayer(c: CanvasRenderingContext2D, card: Card, rows: PrayerRow[], 
   };
   const noteH = note ? 30 * 1.45 + IN_GAP : 0;
   if (size === 'portrait') {
-    const rowH = Math.min(96, (h - noteH) / rows.length);
+    // Kit v55.2 (v55.1 test-site bug): the rows share the card's whole height (they were capped at
+    // 96 px and centred, which left a wide empty band above and below them); at most 150 px each.
+    const rowH = Math.min(150, (h - noteH) / rows.length);
     const y0 = top + (h - noteH - rowH * rows.length) / 2;
     rows.forEach((r, i) => {
       const y = y0 + i * rowH, cy = y + rowH / 2;
@@ -317,23 +319,29 @@ function drawPrayer(c: CanvasRenderingContext2D, card: Card, rows: PrayerRow[], 
       icon(r.icon, ix, cy - 28, 56);
       c.font = `500 42px ${TF}`; c.fillStyle = C.ink; c.textBaseline = 'middle'; c.direction = dir; c.textAlign = 'start';
       c.fillText(r.name, dir === 'rtl' ? right - 80 : left + 80, cy);
-      c.font = `700 46px ${TF}`; c.textAlign = 'end'; c.direction = 'ltr';
+      // Kit v55.2 (v55.1 test-site bug): the time is laid out left to right at the far side from the
+      // name, so its alignment is a physical side: its left edge on the card's left padding in Arabic,
+      // its right edge on the right padding in English. ('end' with direction 'ltr' put its RIGHT edge
+      // on the left padding in Arabic, so the time ran out of the card and was cut at the image edge.)
+      c.font = `700 46px ${TF}`; c.direction = 'ltr'; c.textAlign = dir === 'rtl' ? 'left' : 'right';
       c.fillText(r.time, dir === 'rtl' ? left : right, cy);
       c.direction = dir;
       if (i < rows.length - 1) { c.strokeStyle = C.row; c.lineWidth = 2; c.beginPath(); c.moveTo(left, y + rowH); c.lineTo(right, y + rowH); c.stroke(); }
     });
   } else {
-    const gap = 20, tw = (TEXT_W - 2 * gap) / 3, th = Math.min(200, (h - noteH - gap) / 2);
+    // Kit v55.2: the two rows of tiles share the card's whole height (they were capped at 200 px);
+    // the icon, name and time (158 px together) are centred in each tile.
+    const gap = 20, tw = (TEXT_W - 2 * gap) / 3, th = Math.min(300, (h - noteH - gap) / 2), pad = Math.max(22, (th - 158) / 2);
     const y0 = top + (h - noteH - (2 * th + gap)) / 2;
     rows.forEach((r, i) => {
       const col = i % 3, row = Math.floor(i / 3);
       const visual = dir === 'rtl' ? 2 - col : col;
       const x = 80 + 2 + BOX_PAD_H + visual * (tw + gap), y = y0 + row * (th + gap);
       c.fillStyle = C.cream; c.strokeStyle = C.line; c.lineWidth = 2; roundRect(c, x, y, tw, th, 26); c.fill(); c.stroke();
-      icon(r.icon, x + tw / 2 - 26, y + 22, 52);
+      icon(r.icon, x + tw / 2 - 26, y + pad, 52);
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = C.ink;
-      c.font = `500 36px ${TF}`; c.direction = dir; c.fillText(r.name, x + tw / 2, y + 22 + 52 + 34);
-      c.font = `700 40px ${TF}`; c.direction = 'ltr'; c.fillText(r.time, x + tw / 2, y + 22 + 52 + 34 + 52);
+      c.font = `500 36px ${TF}`; c.direction = dir; c.fillText(r.name, x + tw / 2, y + pad + 52 + 34);
+      c.font = `700 40px ${TF}`; c.direction = 'ltr'; c.fillText(r.time, x + tw / 2, y + pad + 52 + 34 + 52);
       c.direction = dir;
     });
   }
