@@ -121,7 +121,8 @@ for (const lang of LANGS) {
     const manage = page.locator('[data-saved-manage]');
     await expect(manage.locator('h2')).toHaveText(t(lang, 'dataManage'));
     await expect(manage.locator('[data-clear-last]')).toBeVisible();
-    await expect(manage.locator('[data-clear]')).toBeVisible();
+    // Kit v55.2 (D-527 A): Clear all bookmarks is in Settings, not on Saved.
+    await expect(page.locator('[data-clear]')).toHaveCount(0);
     // Manage data comes after the bookmarks and the other saved lists.
     expect(await page.evaluate(() => { const m = document.querySelector('[data-saved-manage]')!; return [...document.querySelectorAll('[data-bookmarks], [data-saved-notes], [data-du-saved]')].every((e) => !!(e.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)); })).toBe(true);
     const notes = page.locator('[data-saved-notes] h2');
@@ -156,7 +157,9 @@ for (const lang of LANGS) {
     const icons = page.locator('.home svg.hi').locator('visible=true');
     // Continue, recently read, all surahs and juz in every build; journey and duas where built (kit v55: release builds have 4).
     const release = existsSync(join(BUILD, 'worker-config.json')) && JSON.parse(readFileSync(join(BUILD, 'worker-config.json'), 'utf8')).dev === false;
-    expect(await icons.count()).toBeGreaterThanOrEqual(release ? 4 : 5);
+    // Kit v55.2 (QA v55.1 FIND-HE): the Home island draws the Continue and Recent cards after it has read
+    // the device, so the count waits for them.
+    await expect.poll(() => icons.count(), { timeout: 10_000 }).toBeGreaterThanOrEqual(release ? 4 : 5);
     for (const ic of await icons.all()) {
       await expect(ic).toHaveAttribute('aria-hidden', 'true');
       await expect(ic).toHaveAttribute('viewBox', '0 0 24 24');

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ayahPath, t, type Lang } from '../../core/strings.ts';
 import { listOrder, refOk, type Note } from '../../core/notes.ts';
 import { deleteNote } from '../client/notes.ts';
-import NotesData, { useNotes } from './NotesData.tsx';
+import { useNotes } from './NotesData.tsx';
 import NoteSheet, { type NoteDone } from './NoteSheet.tsx';
 import { DateShown, fillNodes, N } from './JourneyParts.tsx';
 
@@ -54,7 +54,7 @@ export default function SavedNotes({ lang, counts, names }: Props) {
         {notes.length > 0 && <p className="hint" data-nt-safari>{t(lang, 'notesSafariNote')}</p>}
         {notes.length > 0 && <p className="hint" data-nt-last-export>{st.v.x ? fillNodes(lang, 'notesLastExport', { date: <DateShown lang={lang} d={st.v.x} /> }) : t(lang, 'notesNeverExported')}</p>}
       </>}
-      <NotesData lang={lang} st={st} counts={counts} where="saved" onCleared={() => requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))} />
+      {/* Kit v55.2 (D-525 A): export, import and clear are in Settings only (NotesSettings). */}
       {hidden > 0 && <p className="msg alert" data-nt-some-unreadable>{fillNodes(lang, 'notesSomeUnreadable', { n: <N n={hidden} /> })}</p>}
       {!unknown && notes.length === 0 && <p data-nt-none>{t(lang, 'notesNone')}</p>}
       {notes.length > 0 && <ul className="nts-list" data-nt-list>

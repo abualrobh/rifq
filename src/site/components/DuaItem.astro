@@ -26,9 +26,8 @@ const num = t(lang, 'hisnNumber', { n: item.id });
 const line2 = quran ? t(lang, 'shareQuranRef', { surah: name, ref: r ? (r.a === r.b ? String(r.a) : `${r.a}–${r.b}`) : '' }) : t(lang, 'shareHisnRef', { n: item.id });
 const line3 = quran ? t(lang, 'shareQuranSource', { quranSource: record.name }) : t(lang, 'shareHisnSource');
 const shareName = quran ? t(lang, 'duaShare', { ref: refText }) : t(lang, 'duaShare', { ref: num });
-// Kit v55.1 (D-521): only the refs the item holds whole (wholeRefs, scripts/duas-build.ts); none for
-// a partial run, so no line.
-const confirmedLinks = item.shown === 'text' && item.cls === 'M' && item.confirmed ? item.wholeRefs ?? [] : [];
+// Kit v55.2 (D-524 A, amends D-521): no «ayat in this text» line on any item (the key ayatInItem is
+// kept unused in strings.ts until B-09).
 // Kit v54 (D-498 to D-502): an item shown as whole surahs: its source text above (item 99), then each
 // surah under its title (the name from the Quran file, as in the reader) with the basmala above it
 // (1:1 from RIFQ's file without its number, D-499) and its ayat as the reader renders them, then its
@@ -63,7 +62,6 @@ const sx = item.shown === 'surahs' ? item.surahs ?? null : null;
         {r && <p class="du-ref"><a href={ayahPath(lang, r.s, r.a)} aria-label={t(lang, 'duaOpen', { ref: refText })} data-du-ref>{refText}</a></p>}
       </>
     : <div class="du-body" role="group" aria-label={t(lang, 'hisnTextLabel')}><p class="du-text" lang="ar" dir="rtl" translate="no" data-du-text={item.id} data-h={textHash(item.ar)}>{item.ar}</p></div>}
-  {confirmedLinks.length > 0 && <p class="du-ayat">{t(lang, 'ayatInItem')} {confirmedLinks.map((x, i) => <>{i ? ' · ' : ''}<a href={ayahPath(lang, x.s, x.a)}>{x.a === x.b ? t(lang, 'duaRef', { surah: surahName(lang, x.s), a: x.a }) : t(lang, 'duaRefRange', { surah: surahName(lang, x.s), a: x.a, b: x.b })}</a></>)}</p>}
   {item.repeat > 1 && <p class="du-rep" data-du-repeat>{t(lang, 'repeatCount', { n: item.repeat })}</p>}
   <div class="du-actions">
     {quran && audio && r && <button type="button" class="btn icon-btn du-btn" data-du-play data-s={r.s} data-a={r.a} data-b={r.b} data-count={surahCount(r.s)} data-name-ar={surahName('ar', r.s)} data-name-en={surahName('en', r.s)} data-label-play={t(lang, 'duaPlay', { ref: refText })} data-label-pause={t(lang, 'duaPause', { ref: refText })} aria-label={t(lang, 'duaPlay', { ref: refText })} aria-pressed="false" data-pending tabindex="-1"><svg class="du-ic-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg><svg class="du-ic-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg></button>}

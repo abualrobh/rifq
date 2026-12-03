@@ -205,10 +205,11 @@ for (const lang of LANGS) {
     await expect(page.locator(`[data-du-saved-item="${it.id}"] a`)).toHaveAttribute('href', `${home(lang)}duas/${it.chapter}/#h${it.id}`);
     // Clear all bookmarks keeps rifq.duas and says so (AC43).
     await page.evaluate(() => localStorage.setItem('rifq.saves', JSON.stringify({ v: 1, b: [[1, 1]], l: null })));
-    await page.reload(); await hydrated(page);
-    await page.locator('[data-clear]').click();
-    await page.locator('[data-clear-confirm]').click();
-    await expect(page.locator('[data-saved-status]')).toContainText(t(lang, 'clearedDuasKept'));
+    // Kit v55.2 (D-527 A): Clear all bookmarks is in Settings.
+    await page.goto(`${home(lang)}settings/`); await hydrated(page);
+    await page.locator('[data-set-clear-all]').click();
+    await page.locator('[data-set-clear-all-confirm]').click();
+    await expect(page.locator('[data-set-data-status]')).toContainText(t(lang, 'clearedDuasKept'));
     expect(await page.evaluate(() => localStorage.getItem('rifq.duas'))).toBe(JSON.stringify({ v: 1, ids: [it.id] }));
     // Settings: the count, then Clear with its confirm.
     await page.goto(`${home(lang)}settings/`);

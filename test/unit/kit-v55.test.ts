@@ -221,7 +221,8 @@ test('V55-U16 (FIND-GW, D-520, D-521, V54-H1): page-mode basmala smaller at larg
   const css = src('src/site/styles/global.css');
   assert.ok(css.includes(':root.rifq-big .mp-basmala { font-size: calc(var(--ayah-size, 1.5rem) * .75); }'));
   assert.ok(css.includes('.du-surah .du-q { text-align: center; }'));
-  assert.ok(src('src/site/components/DuaItem.astro').includes('item.confirmed ? item.wholeRefs ?? [] : []'));
+  // Kit v55.2 (D-524 A): the line is gone from every item.
+  assert.ok(!src('src/site/components/DuaItem.astro').includes('du-ayat'));
   assert.ok(src('scripts/duas-build.ts').includes('x.wholeRefs = x.refs.filter((r) => whole.some((w) => w.s1 === r.s && w.a1 <= r.a && w.a2 >= r.b));'));
   const sn = src('src/site/islands/SavedNotes.tsx');
   assert.ok(sn.includes("const SEP = ' \\u00b7 ';"));
@@ -253,4 +254,16 @@ test('V55-U18 (D-515, QA FIND-GY): the image copied and images saved messages, a
   const sh = src('src/site/client/share-sheet.ts');
   assert.ok(sh.includes("T(files().length > 1 ? 'shareSavedMany' : 'shareSaved')"));
   assert.ok(sh.includes("then(() => { status.textContent = T('shareImageCopied'); }"));
+});
+
+test('V55-U19 (D-524 A, D-525 A, D-527 A): no ayat line; no tadabbur data buttons on Saved; Clear all bookmarks in Settings', () => {
+  assert.ok(!src('src/site/components/DuaItem.astro').includes("t(lang, 'ayatInItem')"));
+  assert.ok(STRINGS.ar.ayatInItem && STRINGS.en.ayatInItem, 'the key stays until B-09');
+  const sn = src('src/site/islands/SavedNotes.tsx');
+  assert.ok(!sn.includes('<NotesData'), 'Saved: no export, import or clear');
+  assert.match(src('src/site/islands/PrayerPart.tsx'), /<NotesData lang=\{lang\} st=\{st\} counts=\{counts\} where="settings"/);
+  const sv = src('src/site/islands/Saved.tsx');
+  assert.ok(!sv.includes('clearBookmarks') && !sv.includes('data-clear '), 'Saved: no clear all');
+  const ss = src('src/site/islands/SettingsScreen.tsx');
+  for (const k of ['data-set-clear-all', 'data-set-clear-all-confirm', 'data-set-clear-all-cancel', "t(lang, 'clearAll')", "t(lang, 'clearConfirm')", 'clearBookmarks(st)', "'clearedJourneyKept'", "'clearedNotesKept'", "'clearedDuasKept'"]) assert.ok(ss.includes(k), k);
 });

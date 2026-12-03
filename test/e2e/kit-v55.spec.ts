@@ -404,7 +404,9 @@ for (const lang of LANGS) {
     await expect(sheet(page)).toHaveAttribute('data-share-state', 'failed');
     expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared.length)).toBe(0);
     await sheet(page).locator('[data-share-close]').click();
-    // Page mode: the same attributes.
+    // Page mode: the same attributes (Kit v55.2, QA v55.1 FIND-HE: only where page mode is built; release
+    // builds leave it out).
+    if ((await page.request.get(PG(lang, 50))).status() !== 200) { test.info().annotations.push({ type: 'page mode', description: 'not built: step skipped' }); await page.context().close(); return; }
     await page.goto(PG(lang, 50));
     await hydrated(page);
     expect(await page.locator('p.ayah[data-r]').evaluateAll((es) => es.length > 0 && es.every((e) => e.getAttribute('translate') === 'no' && /^[0-9a-f]{64}$/.test(e.getAttribute('data-h') ?? '')))).toBe(true);
@@ -499,23 +501,19 @@ for (const lang of LANGS) {
     await page.context().close();
   });
 
-  test(`V55-14 (D-521): the "ayat in this text" line only on items that hold a whole ayah or surah; counted by id; items 92 and 93 without it; ${lang}`, async ({ browser }) => {
-    test.skip(!view || !view.items.some((x) => x.confirmed), 'needs the reviewed duas mapping');
-    const cand = view!.items.filter((x) => x.shown === 'text' && x.cls === 'M' && x.confirmed && x.refs.length);
-    const want = new Set(cand.filter((x) => (x.wholeRefs ?? []).length > 0).map((x) => x.id));
+  test(`V55-14 (D-524 A, amends D-521): no item has the "ayat in this text" line (counted by id, every shown item, including 63, 65, 97, 135, 216, 247); ${lang}`, async ({ browser }) => {
+    test.skip(!view, 'needs the duas');
     const { page } = await open(browser, home(lang), { lang });
     const withLine: number[] = [], without: number[] = [];
     for (const ch of [...new Set(view!.items.filter((x) => x.shown !== 'hidden').map((x) => x.chapter))]) {
       await page.goto(duasChapterPath(lang, ch));
-      const r = await page.locator('[data-du-item]').evaluateAll((es) => es.map((e) => [Number((e as HTMLElement).dataset.duItem), e.querySelectorAll('.du-ayat').length, e.querySelectorAll('.du-ayat a').length] as const));
+      const r = await page.locator('[data-du-item]').evaluateAll((es) => es.map((e) => [Number((e as HTMLElement).dataset.duItem), e.querySelectorAll('.du-ayat').length] as const));
       for (const [id, n] of r) (n ? withLine : without).push(id);
-      for (const [id, n, links] of r) if (n) expect(links, `item ${id}: one link per whole ref`).toBe(view!.items.find((y) => y.id === id)!.wholeRefs!.length);
     }
-    test.info().annotations.push({ type: 'ayat line', description: JSON.stringify({ with: withLine.length, without: without.length, withIds: withLine, candidates: cand.length }) });
-    expect(withLine.sort((a, b) => a - b)).toEqual([...want].sort((a, b) => a - b));
-    expect(withLine).not.toContain(92);
-    expect(withLine).not.toContain(93);
-    expect(withLine.length + without.length).toBe(view!.items.filter((x) => x.shown !== 'hidden').length);
+    test.info().annotations.push({ type: 'ayat line', description: JSON.stringify({ with: withLine.length, without: without.length, withIds: withLine }) });
+    expect(withLine).toEqual([]);
+    expect(without.length).toBe(view!.items.filter((x) => x.shown !== 'hidden').length);
+    for (const id of [63, 65, 92, 93, 97, 112, 135, 206, 207, 216, 247]) if (view!.items.some((x) => x.id === id && x.shown !== 'hidden')) expect(without, `item ${id}`).toContain(id);
     await page.context().close();
   });
 

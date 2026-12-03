@@ -24,7 +24,8 @@
 //   Settings").
 import { currentView, pagesOn, writeView, type View } from '../client/view.ts';
 import { useEffect, useRef, useState } from 'react';
-import { clearLast, getStorage, load, refExists, type Saves, type StorageLike } from '../../core/store.ts';
+import { clearBookmarks, clearLast, getStorage, load, refExists, type Saves, type StorageLike } from '../../core/store.ts';
+import { notesExist } from '../client/notes.ts';
 import { clearRecent, loadRecent } from '../../core/recent.ts';
 import { savedPath, settingsPath, sourcesPath, t, type Lang } from '../../core/strings.ts';
 import { apply, read, SIZES, THEMES, type SettingsValue } from './Settings.tsx';
@@ -43,6 +44,11 @@ declare const __RIFQ_DUAS__: boolean | undefined;
 // Kit v51: duas parts only in builds with the duas (a define literal: other builds leave them out
 // entirely; the duas modules are empty stand-ins there, astro.config.mjs).
 const DUAS = typeof __RIFQ_DUAS__ !== 'undefined' && __RIFQ_DUAS__;
+// Kit v55.2 (D-527 A): Clear all bookmarks moved here from Saved, unchanged: the done message also says
+// what it kept (D-063: the last position, the journey, the tadabbur notes and the saved duas stay).
+const journeyKept = () => { if (!JOURNEY_BUILT) return false; try { return localStorage.getItem('rifq.journey') !== null; } catch { return false; } };
+const notesKept = () => JOURNEY_BUILT && notesExist();
+const duasKept = () => { try { const v = JSON.parse(localStorage.getItem('rifq.duas') ?? 'null'); return Array.isArray(v?.ids) && v.ids.length > 0; } catch { return false; } };
 type Props = { lang: Lang; counts: number[]; names: [string, string][]; audio: boolean; tafseer?: boolean; dev: boolean; journey?: boolean; duasPool?: number };
 
 // As the reader page player (AudioPlayer): a name with Latin letters is English, otherwise Arabic.
@@ -75,12 +81,15 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
   const [recent, setRecent] = useState<number[]>([]);
   const [confirmLast, setConfirmLast] = useState(false);
   const [confirmRecent, setConfirmRecent] = useState(false);
+  const [confirmAll, setConfirmAll] = useState(false);
   const [dataMsg, setDataMsg] = useState('');
-  const [focusTo, setFocusTo] = useState<'' | 'last-confirm' | 'last-button' | 'recent-confirm' | 'recent-button' | 'heading'>('');
+  const [focusTo, setFocusTo] = useState<'' | 'last-confirm' | 'last-button' | 'recent-confirm' | 'recent-button' | 'all-confirm' | 'all-button' | 'heading'>('');
   const lastBtn = useRef<HTMLButtonElement>(null);
   const lastConfirmBtn = useRef<HTMLButtonElement>(null);
   const recentBtn = useRef<HTMLButtonElement>(null);
   const recentConfirmBtn = useRef<HTMLButtonElement>(null);
+  const allBtn = useRef<HTMLButtonElement>(null);
+  const allConfirmBtn = useRef<HTMLButtonElement>(null);
   const dataHeading = useRef<HTMLHeadingElement>(null);
 
   const refresh = (x: StorageLike | null) => {
@@ -95,7 +104,7 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
   }, []);
   useEffect(() => {
     if (!focusTo) return;
-    const el = { 'last-confirm': lastConfirmBtn, 'last-button': lastBtn, 'recent-confirm': recentConfirmBtn, 'recent-button': recentBtn, heading: dataHeading }[focusTo].current;
+    const el = { 'last-confirm': lastConfirmBtn, 'last-button': lastBtn, 'recent-confirm': recentConfirmBtn, 'recent-button': recentBtn, 'all-confirm': allConfirmBtn, 'all-button': allBtn, heading: dataHeading }[focusTo].current;
     el?.focus({ preventScroll: true });
     setFocusTo('');
   }, [focusTo]);
@@ -113,6 +122,7 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
   const lastOk = last ? refExists(counts, last) : false;
   useEffect(() => { if (!last) setConfirmLast(false); }, [last]);
   useEffect(() => { if (!recent.length) setConfirmRecent(false); }, [recent.length]);
+  useEffect(() => { if (!saves.b.length) setConfirmAll(false); }, [saves.b.length]);
 
   // RQ-003 v1.3 AC16 to AC20, as on the Saved screen: only the last position is removed.
   function removeLast() {
@@ -129,6 +139,15 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
     setConfirmRecent(false);
     refresh(st);
     setFocusTo(r === 'failed' ? 'recent-button' : 'heading');
+  }
+
+  // D-527 A (was on Saved, RQ-003): all bookmarks are removed; the last position and the rest stay.
+  function removeAll() {
+    const okC = clearBookmarks(st);
+    setDataMsg(okC ? t(lang, 'cleared') + (journeyKept() ? ' ' + t(lang, 'clearedJourneyKept') : '') + (notesKept() ? ' ' + t(lang, 'clearedNotesKept') : '') + (DUAS && duasKept() ? ' ' + t(lang, 'clearedDuasKept') : '') : t(lang, 'saveFailed'));
+    setConfirmAll(false);
+    refresh(st);
+    setFocusTo(okC ? 'heading' : 'all-button');
   }
 
   const { snap, engine } = useRecitation(dev);
@@ -258,6 +277,15 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
               <p className="confirm">
                 <button type="button" className="btn danger" data-set-clear-recent-confirm ref={recentConfirmBtn} onClick={removeRecent}>{t(lang, 'clearRecentConfirm')}</button>
                 <button type="button" className="btn" data-set-clear-recent-cancel onClick={() => { setConfirmRecent(false); setFocusTo('recent-button'); }}>{t(lang, 'cancel')}</button>
+              </p>
+            </div>)}
+        {ready && ok && saves.b.length > 0 && (!confirmAll
+          ? <p><button type="button" className="btn" data-set-clear-all ref={allBtn}
+              onClick={() => { setConfirmAll(true); setFocusTo('all-confirm'); }}>{t(lang, 'clearAll')}</button></p>
+          : <div className="confirm-step" data-set-clear-all-step>
+              <p className="confirm">
+                <button type="button" className="btn danger" data-set-clear-all-confirm ref={allConfirmBtn} onClick={removeAll}>{t(lang, 'clearConfirm')}</button>
+                <button type="button" className="btn" data-set-clear-all-cancel onClick={() => { setConfirmAll(false); setFocusTo('all-button'); }}>{t(lang, 'cancel')}</button>
               </p>
             </div>)}
         <p><a className="set-link" href={savedPath(lang)} data-set-saved-link>{t(lang, 'bookmarks')}</a></p>

@@ -335,10 +335,15 @@ for (const lang of LANGS) {
     await page.locator('[data-bm="1:1"] [data-bm-remove]').click();
     logRemoval('R8-10', `bookmark 1:1 via Saved screen (${lang})`);
     await expect(page.locator('[data-saved-status]')).toHaveText(t(lang, 'removed'));
-    await page.locator('[data-clear]').click();
-    await page.locator('[data-clear-confirm]').click();
-    logRemoval('R8-10', `all bookmarks via Saved screen (${lang})`);
-    await expect(page.locator('[data-saved-status]')).toHaveText(t(lang, 'cleared'));
+    // Kit v55.2 (D-527 A): Clear all bookmarks is in Settings.
+    await page.goto(`${home(lang)}settings/`);
+    await hydrated(page);
+    await page.locator('[data-set-clear-all]').click();
+    await page.locator('[data-set-clear-all-confirm]').click();
+    logRemoval('R8-10', `all bookmarks via Settings (${lang})`);
+    await expect(page.locator('[data-set-data-status]')).toHaveText(t(lang, 'cleared'));
+    await page.goto(`${home(lang)}saved/`);
+    await hydrated(page);
     await expect(page.locator('[data-empty]')).toHaveText(t(lang, 'noBookmarks'));
     await noOverflow(page);
   });
