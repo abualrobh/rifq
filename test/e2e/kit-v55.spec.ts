@@ -166,9 +166,13 @@ for (const lang of LANGS) {
     test.setTimeout(900_000);
     const bundle = buildSync({ stdin: { contents: "import * as I from './src/site/client/share-image.ts'; import * as L from './src/core/share-layout.ts'; import { hisnCards } from './src/site/islands/DuasActions.tsx'; import { verifySource } from './src/site/client/source-check.ts'; (window as any).__rs = { I, L, hisnCards, verifySource };", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, format: 'iife', write: false, platform: 'browser', target: 'es2022', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' } }).outputFiles[0].text;
     const chapters = [...new Set(view!.items.filter((x) => x.shown !== 'hidden').map((x) => x.chapter))];
-    const { page } = await open(browser, home(lang), { lang, w: 1280, bypassCSP: true });
+    const { page: first } = await open(browser, home(lang), { lang, w: 1280, bypassCSP: true });
     const tot = { items: 0, cases: 0, cards: 0, none: [] as string[], bad: [] as string[], unverified: [] as number[], maxParts: 0, partsOf: {} as Record<string, number> };
+    // Kit v55.2: a fresh page per chapter, closed after, so the images made in one chapter are freed
+    // (on a host with little free disk, Chromium's blob store filled up: ERR_INSUFFICIENT_RESOURCES).
+    await first.close();
     for (const ch of chapters) {
+      const page = await first.context().newPage();
       await page.goto(duasChapterPath(lang, ch));
       await page.addScriptTag({ content: bundle });
       const r = await page.evaluate(async (lang) => {
@@ -215,6 +219,7 @@ for (const lang of LANGS) {
       }, lang);
       tot.items += r.items; tot.cases += r.cases; tot.cards += r.cards; tot.none.push(...r.none); tot.bad.push(...r.bad); tot.unverified.push(...r.unverified);
       tot.maxParts = Math.max(tot.maxParts, r.maxParts); Object.assign(tot.partsOf, r.partsOf);
+      await page.close();
     }
     test.info().annotations.push({ type: 'duas items (real cards)', description: JSON.stringify(tot) });
     console.log(`V55-03b ${lang} (counts and ids only):`, JSON.stringify(tot));
@@ -224,7 +229,7 @@ for (const lang of LANGS) {
     expect(tot.unverified).toEqual([]);
     expect(tot.maxParts).toBeLessThanOrEqual(4);
     expect(tot.partsOf.square, 'item 4 square').toBeGreaterThanOrEqual(1);
-    await page.context().close();
+    await first.context().close();
   });
 }
 
