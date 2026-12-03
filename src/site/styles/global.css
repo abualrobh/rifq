@@ -245,7 +245,9 @@ bdi[data-ltr-run] { white-space: nowrap; }
 .ayah { flex: 1; margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; overflow-wrap: anywhere; }
 /* Kit v55 (D-513): the basmala above a surah: centred, the Quran font at the reading size; not an ayah. */
 .basmala { margin: .75rem 0 .25rem; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; text-align: center; overflow-wrap: anywhere; }
-.mp-basmala { margin: .25rem 0 .5rem; }
+/* In page mode the basmala sits between the surah title and the flowing text with no extra space and
+   a tighter line, so at 200% a full line of the page text still shows on the first screen (D-288 A). */
+.mp-basmala { margin: 0; line-height: 1.6; }
 /* Design review M-3 and M-6: a borderless 44 px bookmark control; the border shows on focus only. */
 /* RQ-006 player (reader pages only). The per-ayah play button sits with the bookmark button and
    the Tafseer link, a 44 px target each with 8 px between (AC42). The current ayah is marked on the
