@@ -195,7 +195,9 @@ for (const lang of LANGS) {
               if (c.body.kind === 'flow') {
                 const src = c.body.src, p = o.plan!;
                 const lines = p.fixed ? L.slices(src, p.fixed.lines) : p.several ? p.several.split.parts.flatMap((q) => L.slices(src, q.lines)) : L.slices(src, p.tall!.lines);
-                if (!L.checkDrawn(src, lines) || lines.join(' ') !== src.trim().split(/[ \t\r\n]+/).join(' ')) out.bad.push(`${size}:${id}`);
+                const ws = (x: string) => x.trim().split(/[ \t\r\n]+/).join(' ');
+                if (!L.checkDrawn(src, lines)) out.bad.push(`${size}:${id}`);
+                else if (ws(lines.join(' ')) !== ws(src)) out.bad.push(`${size}:${id}:join`);
                 parts += p.fixed ? 1 : p.several ? p.several.split.parts.length : 1;
                 if (p.tall && p.tall.height > 4096) out.bad.push(`${size}:${id}:tall`);
               } else {
@@ -440,15 +442,16 @@ for (const lang of LANGS) {
   });
 }
 
-test('V55-12 (QA v55 FIND-GT): with the Quran font held back 4 s, the plan waits for it: the lines and images of 2:255, 2:102 and 2:282 equal those made with the font loaded', async ({ browser }) => {
+test('V55-12 (QA v55 FIND-GT): with the Quran font held back 6 s, the plan waits for it: the lines and images of 2:255, 2:102 and 2:282 equal those made with the font loaded', async ({ browser }) => {
   test.setTimeout(180_000);
   const run = async (slow: boolean) => {
     const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 }, locale: 'ar', reducedMotion: 'reduce' });
     await ctx.addInitScript(() => { try { localStorage.setItem('rifq.tips', '1p'); } catch { /* blocked */ } });
     await ctx.addInitScript(CAPTURE);
-    if (slow) await ctx.route(/noto-naskh-arabic/, async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
+    if (slow) await ctx.route(/noto-naskh-arabic/, async (r) => { await new Promise((ok) => setTimeout(ok, 6000)); await r.continue(); });
     const page = await ctx.newPage();
-    await page.goto('/2/');
+    // Not waiting for the load event (which waits for the font).
+    await page.goto('/2/', { waitUntil: 'domcontentloaded' });
     await hydrated(page);
     const out: Record<string, string> = {};
     let early = false;
@@ -465,6 +468,7 @@ test('V55-12 (QA v55 FIND-GT): with the Quran font held back 4 s, the plan waits
   };
   const fast = await run(false), slow = await run(true);
   test.info().annotations.push({ type: 'plans', description: JSON.stringify({ fast: fast.out, slow: slow.out, fontNotYetLoadedAtFirstTap: slow.early }) });
+  expect(slow.early, 'the first tap came before the Quran font had loaded').toBe(true);
   expect(slow.out).toEqual(fast.out);
 });
 
@@ -516,12 +520,12 @@ for (const lang of LANGS) {
   });
 
   test(`V55-15 (V54-H1): Saved: each tadabbur row reads "{surah name} · {ayah}" with a space each side of the dot, as the duas rows; ${lang}`, async ({ browser }) => {
-    const { page } = await open(browser, `${home(lang)}saved/`, { lang, items: [['rifq.notes', JSON.stringify({ v: 1, n: [[2, 255, 'n', 29000000], [18, 10, 'n', 29000001]], x: null })]] });
+    const { page } = await open(browser, `${home(lang)}saved/`, { lang, items: [['rifq.notes', JSON.stringify({ v: 1, n: [[2, 255, 'n', '2026-12-01T10:00Z'], [18, 10, 'n', '2026-12-01T10:01Z']], x: null })]] });
     test.skip(!(await page.locator('[data-nt-heading]').count()), 'no tadabbur notes in this build');
     const lines = page.locator('[data-nt-ref] [data-nt-ref-line]');
     await expect(lines).toHaveCount(2);
-    for (const [i, [s, a]] of [[2, 255], [18, 10]].entries()) {
-      const r = await lines.nth(i).evaluate((l) => { const k = [...l.childNodes]; const tr = (k[0] as Element).getClientRects(), nr = (k[2] as Element).getClientRects(); return { n: k.length, name: k[0].textContent, sep: k[1].textContent, num: k[2].textContent, gap: tr.length && nr.length && Math.abs(tr[tr.length - 1].top - nr[0].top) < 4 ? Math.max(nr[0].left - tr[tr.length - 1].right, tr[tr.length - 1].left - nr[0].right) : null }; });
+    for (const [s, a] of [[2, 255], [18, 10]]) {
+      const r = await page.locator(`[data-nt-row="${s}:${a}"] [data-nt-ref-line]`).evaluate((l) => { const k = [...l.childNodes]; const tr = (k[0] as Element).getClientRects(), nr = (k[2] as Element).getClientRects(); return { n: k.length, name: k[0].textContent, sep: k[1].textContent, num: k[2].textContent, gap: tr.length && nr.length && Math.abs(tr[tr.length - 1].top - nr[0].top) < 4 ? Math.max(nr[0].left - tr[tr.length - 1].right, tr[tr.length - 1].left - nr[0].right) : null }; });
       expect(r).toMatchObject({ n: 3, name: lang === 'ar' ? surahs[s - 1].ar : surahs[s - 1].en, sep: ' · ', num: String(a) });
       if (r.gap !== null) expect(r.gap, 'room for the spaces and the dot').toBeGreaterThan(6);
     }
