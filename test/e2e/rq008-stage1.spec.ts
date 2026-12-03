@@ -233,7 +233,8 @@ for (const lang of LANGS) {
     expect(await chips.allTextContents()).toEqual([18, 2, 1].map((s) => nameOf(lang, s)));
     // AC21: direction, no Quran text on home.
     expect(await page.evaluate(() => document.documentElement.dir)).toBe(lang === 'ar' ? 'rtl' : 'ltr');
-    await expect(page.locator('p.ayah')).toHaveCount(0);
+    // No ayah on Home outside the dua of the day (kit v55: a release with approved duas shows it, D-437).
+    expect(await page.locator('p.ayah').evaluateAll((ps) => ps.filter((p) => !p.closest('[data-du-dod]')).length)).toBe(0);
     await noOverflow(page);
     // The card opens the reader at that ayah.
     await card.click();

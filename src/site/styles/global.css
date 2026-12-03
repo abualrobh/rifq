@@ -1246,7 +1246,10 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 /* Kit v52 (D-466 A): Home's duas card has one line: its kept room is the card's own height, not the
    taller journey card's room. */
+/* @feature:start duas-with-journey (kit v55, QA fixture: these name journey classes, so they are left
+   out of builds without the journey, like the journey rules) */
 .jn-reserve-home .du-hcard a { min-height: 3.5rem; }
+/* @feature:end */
 /* Kit v53 (D-482 A): Source details (duasSourcesLink) as a 44 px target (duas footer link, Settings disclosure). */
 .du-foot a[data-du-sources-link] { display: inline-flex; align-items: center; min-height: 2.75rem; }
 [data-src-duas-files] > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
@@ -1259,7 +1262,9 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 /* Kit v54 (D-492, D-494): with the chapter tags, Home's two duas cards side by side as two equal
    cards; one under the other below 20rem and at large text. */
 .du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+/* @feature:start duas-with-journey (kit v55) */
 .du-hpair > .jn-hcard { margin: 0; }
+/* @feature:end */
 @media (max-width: 20rem) { .du-hpair { grid-template-columns: 1fr; } }
 :root.rifq-big .du-hpair { grid-template-columns: 1fr; }
 .du-hub-sec + .du-hub-sec { margin-block-start: 1.5rem; }
