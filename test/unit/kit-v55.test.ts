@@ -267,3 +267,30 @@ test('V55-U19 (D-524 A, D-525 A, D-527 A): no ayat line; no tadabbur data button
   const ss = src('src/site/islands/SettingsScreen.tsx');
   for (const k of ['data-set-clear-all', 'data-set-clear-all-confirm', 'data-set-clear-all-cancel', "t(lang, 'clearAll')", "t(lang, 'clearConfirm')", 'clearBookmarks(st)', "'clearedJourneyKept'", "'clearedNotesKept'", "'clearedDuasKept'"]) assert.ok(ss.includes(k), k);
 });
+
+test('V55-U20 (D-528 A, D-529 A): hisnmuslim.com audio over https, https-only origins; a link with no file name is not played', async () => {
+  const { toHttps, noFileName, audioOrigins } = await import('../../src/core/duas-audio.ts');
+  assert.equal(toHttps('http://www.hisnmuslim.com/audio/ar/x_001.mp3'), 'https://www.hisnmuslim.com/audio/ar/x_001.mp3');
+  assert.equal(toHttps('http://other.test/a.mp3'), 'http://other.test/a.mp3', 'other hosts as written');
+  assert.equal(toHttps('https://www.hisnmuslim.com/a.mp3'), 'https://www.hisnmuslim.com/a.mp3');
+  assert.deepEqual(audioOrigins([{ kind: 'item', id: 1, url: toHttps('http://www.hisnmuslim.com/a/1.mp3') }]), ['https://www.hisnmuslim.com']);
+  assert.equal(noFileName('https://www.hisnmuslim.com/audio/ar/.mp3'), true);
+  assert.equal(noFileName('https://www.hisnmuslim.com/audio/ar/'), true);
+  assert.equal(noFileName('https://www.hisnmuslim.com/audio/ar/x_153.mp3'), false);
+  assert.match(src('scripts/duas.ts'), /return out\.map\(\(l\) => \{ const u = toHttps\(l\.url\)/);
+  const isl = src('src/site/islands/DuasAudioCheck.tsx');
+  assert.ok(isl.includes('const playable = shown.filter((l) => !noFileName(l.url));') && isl.includes('test(playable)'));
+});
+
+test('V55-U21 (D-523 A, FIND-HF, D-526 A): no tadabbur plural in Arabic; masculine agreement where changed; Saved message and link; no clear-position on Saved', () => {
+  const tad = cp(0x62a, 0x62f, 0x628, 0x631), plural = tad + cp(0x627, 0x62a);
+  for (const [k, v] of Object.entries(STRINGS.ar)) assert.ok(!String(v).includes(plural), `ar.${k}`);
+  assert.ok(STRINGS.ar.notesNone.startsWith(`${cp(0x644, 0x627)} ${cp(0x64a, 0x648, 0x62c, 0x62f)} ${tad} `), 'masculine verb');
+  assert.ok(STRINGS.ar.notesUnreadableSaved.endsWith(` ${STRINGS.ar.tabSettings}.`));
+  assert.ok(STRINGS.en.notesUnreadableSaved.endsWith(' in Settings.'));
+  const sn = src('src/site/islands/SavedNotes.tsx');
+  assert.ok(sn.includes("t(lang, 'notesUnreadableSaved')") && sn.includes('#set-notes') && sn.includes('data-nt-settings-link'));
+  const sv = src('src/site/islands/Saved.tsx');
+  assert.ok(!sv.includes('data-clear-last') && !sv.includes('clearLast(') && !sv.includes('data-saved-manage'));
+  assert.ok(src('src/site/islands/SettingsScreen.tsx').includes('data-set-clear-last-note'));
+});

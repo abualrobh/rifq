@@ -4,7 +4,7 @@
 // (newest edited first, 50 at a time), and the note sheet over Saved for Edit (AC18).
 // Note text is shown as plain text only (AC22, AC35). Nothing is sent anywhere.
 import { useEffect, useRef, useState } from 'react';
-import { ayahPath, t, type Lang } from '../../core/strings.ts';
+import { ayahPath, settingsPath, t, type Lang } from '../../core/strings.ts';
 import { listOrder, refOk, type Note } from '../../core/notes.ts';
 import { deleteNote } from '../client/notes.ts';
 import { useNotes } from './NotesData.tsx';
@@ -48,7 +48,12 @@ export default function SavedNotes({ lang, counts, names }: Props) {
     <section className="nts-sec" id="notes" aria-labelledby="notes-h" data-saved-notes>
       <h2 id="notes-h" ref={heading} tabIndex={-1} data-nt-heading>{unknown ? t(lang, 'notesHeadingPlain') : fillNodes(lang, 'notesHeading', { n: <N n={notes.length} /> })}</h2>
       {st.blocked && <p className="msg alert" data-nt-blocked>{t(lang, 'notesBlocked')}</p>}
-      {!st.blocked && st.kind === 'bad' && <p className="msg alert" data-nt-unreadable>{t(lang, 'notesUnreadable')}</p>}
+      {/* Kit v55.3 (QA v55.2 FIND-HF): the save-to-file and clear buttons are in Settings only (D-525 A),
+          so the message says so and links there. */}
+      {!st.blocked && st.kind === 'bad' && <>
+        <p className="msg alert" data-nt-unreadable>{t(lang, 'notesUnreadableSaved')}</p>
+        <p><a className="set-link" href={`${settingsPath(lang)}#set-notes`} data-nt-settings-link>{t(lang, 'tabSettings')} › {t(lang, 'notesHeadingPlain')}</a></p>
+      </>}
       {!unknown && <>
         {/* Kit v54 (D-478 A): the privacy sentence is once per page, at the top of Saved. */}
         {notes.length > 0 && <p className="hint" data-nt-safari>{t(lang, 'notesSafariNote')}</p>}

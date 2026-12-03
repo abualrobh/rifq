@@ -82,7 +82,7 @@ test('DS-02: body text and links meet 4.5:1 on background and surface in both mo
     await hydrated(page);
     await expect(page.locator('[data-bm-link]')).toBeVisible();
     // Kit v54 (D-478 A): the privacy hint is on Saved only.
-    Object.assign(r, await measure({ bookmark: '[data-bm-link]', button: '[data-clear-last]', hint: '[data-saved-privacy]' }));
+    Object.assign(r, await measure({ bookmark: '[data-bm-link]', button: '#saved-h', hint: '[data-saved-privacy]' }));
     for (const [k, v] of Object.entries(r)) { out[`${mode}.page.${k}`] = Math.round(v * 100) / 100; expect(v, `${mode} ${k}`).toBeGreaterThanOrEqual(4.5); }
     expect(Object.keys(r).length).toBe(8);
   }

@@ -18,6 +18,8 @@ const VIEW_PATH = join(BUILD, 'duas-view.json');
 const view: DuasView | null = existsSync(VIEW_PATH) ? JSON.parse(readFileSync(VIEW_PATH, 'utf8')) : null;
 const CFG = existsSync(join(BUILD, 'worker-config.json')) ? JSON.parse(readFileSync(join(BUILD, 'worker-config.json'), 'utf8')) : {};
 const RELEASE = CFG.dev === false;
+// Page mode is built exactly when the build is not a release (scripts/build.ts pagesOn).
+const PAGES = CFG.dev !== false;
 const PRAYER = JSON.stringify({ v: 1, p: { k: 'l', lat: 24.71, lon: 46.68, tz: 'Asia/Riyadh' }, m: 'UmmAlQura', h: false, r: true, f: 12 });
 const B11 = basmalaHead(src.list.find((x) => x.sora === 1 && x.aya_no === 1)!.aya_text);
 
@@ -409,9 +411,10 @@ for (const lang of LANGS) {
     await expect(sheet(page)).toHaveAttribute('data-share-state', 'failed');
     expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared.length)).toBe(0);
     await sheet(page).locator('[data-share-close]').click();
-    // Page mode: the same attributes (Kit v55.2, QA v55.1 FIND-HE: only where page mode is built; release
-    // builds leave it out).
-    if ((await page.request.get(PG(lang, 50))).status() !== 200) { test.info().annotations.push({ type: 'page mode', description: 'not built: step skipped' }); await page.context().close(); return; }
+    // Page mode: the same attributes, where page mode is built. Kit v55.3 (QA v55.2 FIND-HH): decided by
+    // the build's own setting (scripts/build.ts: pagesOn = not a release, worker-config.json dev), not
+    // by an HTTP status.
+    if (!PAGES) { test.info().annotations.push({ type: 'page mode', description: 'not built (release): step skipped' }); await page.context().close(); return; }
     await page.goto(PG(lang, 50));
     await hydrated(page);
     expect(await page.locator('p.ayah[data-r]').evaluateAll((es) => es.length > 0 && es.every((e) => e.getAttribute('translate') === 'no' && /^[0-9a-f]{64}$/.test(e.getAttribute('data-h') ?? '')))).toBe(true);

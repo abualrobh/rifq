@@ -1,8 +1,8 @@
-// Home page panel (RQ-003): continue reading, clear the last reading position with a confirm step
-// (v1.3 AC14 to AC23, D-103), the bookmark list and remove (kit v55.2, D-527 A: clear all is in Settings). Saved references are untrusted: each one is checked against this build's source
+// Home page panel (RQ-003): continue reading, the bookmark list and remove. Kit v55.2/v55.3 (D-527 A,
+// D-526 A): clear all and clear the last reading position are in Settings. Saved references are untrusted: each one is checked against this build's source
 // before it becomes a link, and one that does not exist shows a message instead (AC10).
 import { useEffect, useRef, useState } from 'react';
-import { clearLast, getStorage, load, refExists, removeBookmark, type Saves, type StorageLike } from '../../core/store.ts';
+import { getStorage, load, refExists, removeBookmark, type Saves, type StorageLike } from '../../core/store.ts';
 import { ayahPath, t, type Lang } from '../../core/strings.ts';
 import { onDeviceChange } from '../client/device-events.ts';
 import { JOURNEY_BUILT } from '../client/flags.ts';
@@ -20,19 +20,8 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
   const [st, setSt] = useState<StorageLike | null>(null);
   const [ok, setOk] = useState(true);
   const [saves, setSaves] = useState<Saves>({ v: 1, b: [], l: null });
-  const [confirmLast, setConfirmLast] = useState(false);
   const [msg, setMsg] = useState('');
-  // AC20 (P-5): where focus goes after the confirm step opens or closes, so it is never lost.
-  const [focusTo, setFocusTo] = useState<'' | 'confirm' | 'button' | 'heading'>('');
-  const lastBtn = useRef<HTMLButtonElement>(null);
-  const lastConfirmBtn = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (!focusTo) return;
-    const el = focusTo === 'confirm' ? lastConfirmBtn.current : focusTo === 'button' ? lastBtn.current : heading.current;
-    el?.focus({ preventScroll: true });
-    setFocusTo('');
-  }, [focusTo]);
 
   const refresh = (s: StorageLike | null) => { const r = load(s); setOk(r.ok); setSaves(r.saves); };
   useEffect(() => {
@@ -48,21 +37,11 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
     setMsg(removeBookmark(st, [s, a]) === 'failed' ? t(lang, 'saveFailed') : t(lang, 'removed'));
     refresh(st);
   }
-  // AC16: only the last position is removed; bookmarks and settings stay. AC19: if it cannot be
-  // written, the shortcut stays as it was and the failure message is shown.
-  function removeLast() {
-    const r = clearLast(st);
-    setMsg(r === 'failed' ? t(lang, 'clearLastFailed') : t(lang, 'clearLastDone'));
-    setConfirmLast(false);
-    refresh(st);
-    setFocusTo(r === 'failed' ? 'button' : 'heading');
-  }
   const lastOk = last ? refExists(counts, last) : false;
-  useEffect(() => { if (!last) setConfirmLast(false); }, [last]);
 
   // Kit v54 (D-479 A, D-478 A, mockup P6): the privacy sentence once, at the top; Continue; each
-  // bookmark row is one link to its ayah with a 44 px button for its options (Remove); the two clear
-  // actions are at the end of the page, in "Manage data".
+  // bookmark row is one link to its ayah with a 44 px button for its options (Remove). Kit v55.3
+  // (D-526 A, after D-527 A): both clear actions are in Settings, so Saved has no "Manage data" part.
   const [menu, setMenu] = useState('');
   useEffect(() => {
     if (!menu) return;
@@ -70,7 +49,6 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
     document.addEventListener('keydown', close); document.addEventListener('pointerdown', close);
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', close); };
   }, [menu]);
-  const manage = ready && ok && (last || saves.b.length > 0);
   return (<>
     <section className="saved" aria-labelledby="saved-h" data-saved>
       <p className="hint" data-saved-privacy>{t(lang, 'bookmarksNote')}</p>
@@ -107,23 +85,7 @@ export default function Saved({ lang, counts, names, duasItems }: Props) {
     </section>
     {/* Kit v51 (RQ-014 AC41): saved duas and adhkar. */}
     {DUAS && duasItems && <SavedDuas lang={lang} items={duasItems} />}
-    <section className="set-sec saved-manage" aria-labelledby="saved-manage-h" data-saved-manage hidden={!manage}>
-      <h2 id="saved-manage-h">{t(lang, 'dataManage')}</h2>
-      {/* AC14: shown only when a last position is saved. AC23: a reference not in the source keeps the
-          button, with the plain button text as its name. */}
-      {ready && ok && last && (!confirmLast
-        ? <p><button type="button" className="btn" data-clear-last ref={lastBtn}
-            aria-label={lastOk ? t(lang, 'clearLastName', { name: name(last[0]), a: last[1] }) : undefined}
-            onClick={() => { setConfirmLast(true); setFocusTo('confirm'); }}>{t(lang, 'clearLast')}</button></p>
-        : <div className="confirm-step" data-clear-last-step>
-            <p className="hint" data-clear-last-note>{t(lang, 'clearLastNote')}</p>
-            <p className="confirm">
-              <button type="button" className="btn danger" data-clear-last-confirm ref={lastConfirmBtn} onClick={removeLast}>{t(lang, 'clearLastConfirm')}</button>
-              <button type="button" className="btn" data-clear-last-cancel onClick={() => { setConfirmLast(false); setFocusTo('button'); }}>{t(lang, 'cancel')}</button>
-            </p>
-          </div>)}
-      {/* Kit v55.2 (D-527 A): Clear all bookmarks is in Settings, in the data group. */}
-    </section>
+    {/* Kit v55.3 (D-526 A): Clear the reading position is in Settings only (as Clear all, D-527 A). */}
     <p role="status" aria-live="polite" className="msg" data-saved-status>{msg}</p>
   </>);
 }

@@ -65,7 +65,8 @@ test('V54-U05 (D-504 B): every notes string says tadabbur / reflection; keys, st
   assert.equal(STRINGS.en.noteAdd, 'Reflect');
   assert.equal(STRINGS.en.notesHeadingPlain, 'Reflections');
   assert.equal(STRINGS.ar.noteSave, `${cp(0x62d, 0x641, 0x638)} ${cp(0x627, 0x644)}${tadabbur}`);
-  assert.equal(STRINGS.ar.notesClear, `${cp(0x645, 0x633, 0x62d)} ${cp(0x643, 0x644)} ${cp(0x627, 0x644)}${tadabbur}${cp(0x627, 0x62a)}`);
+  // Kit v55.3 (D-523 A): the singular collective «at-tadabbur» replaces the plural.
+  assert.equal(STRINGS.ar.notesClear, `${cp(0x645, 0x633, 0x62d)} ${cp(0x643, 0x644)} ${cp(0x627, 0x644)}${tadabbur}`);
   assert.match(src('src/core/notes.ts'), /NOTES_KEY = 'rifq\.notes'/);
   assert.deepEqual(Object.keys(STRINGS.ar), Object.keys(STRINGS.en));
 });

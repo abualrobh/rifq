@@ -321,13 +321,19 @@ for (const lang of LANGS) {
     await expect(page.locator('[data-continue]')).toHaveAttribute('href', P(lang, '2/#a40'));
     await expect(page.locator('[data-bm]')).toHaveCount(3);
     await expect(page.locator('[data-bad-bm]')).toHaveText(t(lang, 'badRef', { s: 2, a: counts[2] + 1 }));
-    // Clear last position, with its confirm step and focus moves (RQ-003 v1.3).
-    await page.locator('[data-clear-last]').click();
-    await expect(page.locator('[data-clear-last-confirm]')).toBeFocused();
-    await page.locator('[data-clear-last-confirm]').click();
-    logRemoval('R8-10', `last position via Saved screen (${lang})`);
-    await expect(page.locator('[data-saved-status]')).toHaveText(t(lang, 'clearLastDone'));
-    await expect(page.locator('#saved-h')).toBeFocused();
+    // Clear last position, with its confirm step and focus moves (RQ-003 v1.3). Kit v55.3 (D-526 A):
+    // in Settings; then back to Saved.
+    await expect(page.locator('[data-clear-last]')).toHaveCount(0);
+    await page.goto(`${home(lang)}settings/`);
+    await hydrated(page);
+    await page.locator('[data-set-clear-last]').click();
+    await expect(page.locator('[data-set-clear-last-confirm]')).toBeFocused();
+    await page.locator('[data-set-clear-last-confirm]').click();
+    logRemoval('R8-10', `last position via Settings (${lang})`);
+    await expect(page.locator('[data-set-data-status]')).toHaveText(t(lang, 'clearLastDone'));
+    await expect(page.locator('#set-data-h')).toBeFocused();
+    await page.goto(`${home(lang)}saved/`);
+    await hydrated(page);
     expect(JSON.parse((await store(page, 'rifq.saves'))!)).toEqual({ v: 1, b: [[1, 1], [2, 5], [2, counts[2] + 1]], l: null });
     // Remove one; Clear all with its confirm step.
     // Kit v54 (D-479 A): Remove is in the row's options menu.

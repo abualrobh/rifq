@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import type { AudioLink } from '../src/core/duas-audio.ts';
+import { toHttps, type AudioLink } from '../src/core/duas-audio.ts';
 import { anomalies, anomalyKey, classify, convertHisn, stripBom, quranWords, refText, surahsCuts, surahsMatch, type Anomaly, type HisnData, type MapEntry, type Match, type QuranAyah, type SurahsShow } from '../src/core/duas.ts';
 import { loadSource } from '../src/core/source-adapter.ts';
 import { checkDecisions, sheetDecision, tagsOf, type Decisions, type ReviewItem, type Tag } from '../src/core/duas-review.ts';
@@ -100,7 +100,8 @@ export function hisnAudio(src: string): AudioLink[] {
     if (!existsSync(f)) continue;
     for (const it of one(read(f)) as { ID?: unknown; AUDIO?: unknown }[]) if (typeof it.AUDIO === 'string' && it.AUDIO.trim()) out.push({ kind: 'item', id: Number(it.ID), url: it.AUDIO.trim() });
   }
-  return out;
+  // Kit v55.3 (D-528 A): hisnmuslim.com links over https; the link as written is kept in given.
+  return out.map((l) => { const u = toHttps(l.url); return u === l.url ? l : { ...l, url: u, given: l.url }; });
 }
 
 export function classifyAll(d: HisnData, quranRecord: string): Map<number, Match> {

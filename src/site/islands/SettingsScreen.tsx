@@ -264,7 +264,7 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
               aria-label={lastOk ? t(lang, 'clearLastName', { name: name(last[0]), a: last[1] }) : undefined}
               onClick={() => { setConfirmLast(true); setFocusTo('last-confirm'); }}>{t(lang, 'clearLast')}</button></p>
           : <div className="confirm-step" data-set-clear-last-step>
-              <p className="hint">{t(lang, 'clearLastNote')}</p>
+              <p className="hint" data-set-clear-last-note>{t(lang, 'clearLastNote')}</p>
               <p className="confirm">
                 <button type="button" className="btn danger" data-set-clear-last-confirm ref={lastConfirmBtn} onClick={removeLast}>{t(lang, 'clearLastConfirm')}</button>
                 <button type="button" className="btn" data-set-clear-last-cancel onClick={() => { setConfirmLast(false); setFocusTo('last-button'); }}>{t(lang, 'cancel')}</button>

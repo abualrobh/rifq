@@ -3,7 +3,8 @@
 // AUDIO_URL per chapter (husn_ar.json) and AUDIO per item (api/ar/N.json). No dua text is used here.
 // Shared by the build (scripts/duas.ts hisnAudio), the page's island and the unit tests.
 
-export type AudioLink = { kind: 'chapter' | 'item'; id: number; url: string };
+// given: the link as written in the files, when the build changed it (D-528 A: http to https).
+export type AudioLink = { kind: 'chapter' | 'item'; id: number; url: string; given?: string };
 export type ParsedUrl = { scheme: 'http' | 'https'; host: string; path: string; https: string };
 // A link as given, split into scheme, host and path (with its query), and the same path over https.
 // Null for anything that is not an absolute http or https URL with a host.
@@ -15,6 +16,21 @@ export function parseAudioUrl(u: string): ParsedUrl | null {
   const path = m[3] || '/';
   return { scheme, host, path, https: `https://${host}${path}` };
 }
+// Kit v55.3 (D-528 A): the hisnmuslim.com links are used over https (398 of 399 played over https on
+// the iPhone, audio check of 2026-12-03); any other host is left as written.
+export const HTTPS_HOSTS = ['www.hisnmuslim.com'];
+export function toHttps(u: string): string {
+  const p = parseAudioUrl(u);
+  return p && p.scheme === 'http' && HTTPS_HOSTS.includes(p.host) ? p.https : u;
+}
+// Kit v55.3 (D-529 A): a link whose file name is empty (for example ".../audio/ar/.mp3") names no file:
+// it gets no play button and is left out of "Test all".
+export function noFileName(u: string): boolean {
+  const p = parseAudioUrl(u);
+  if (!p) return false;
+  const last = p.path.split(/[?#]/)[0].split('/').pop() ?? '';
+  return last.replace(/\.[A-Za-z0-9]+$/, '') === '';
+}
 // The same file named twice: links whose host and path are equal (the scheme is ignored, http and
 // https of one path are one file). Each group lists the links by kind and id, in the given order.
 export const fileKey = (u: string) => { const p = parseAudioUrl(u); return p ? `${p.host}${p.path}` : `?${u}`; };
@@ -23,12 +39,13 @@ export function duplicates(links: AudioLink[]): AudioLink[][] {
   for (const l of links) { const k = fileKey(l.url); by.set(k, [...(by.get(k) ?? []), l]); }
   return [...by.values()].filter((g) => g.length > 1);
 }
-// The hosts the page's media-src (and connect-src, for the size check) must allow: each host over
-// http and https, sorted, no duplicates.
+// The origins the page's media-src (and connect-src, for the size check) must allow: each host over
+// https (the check also tries https for an http link), and over http only for a host that still has
+// an http link (kit v55.3, D-528 A: none for hisnmuslim.com). Sorted, no duplicates.
 export function audioOrigins(links: AudioLink[]): string[] {
-  const hosts = new Set<string>();
-  for (const l of links) { const p = parseAudioUrl(l.url); if (p) hosts.add(p.host); }
-  return [...hosts].sort().flatMap((h) => [`http://${h}`, `https://${h}`]);
+  const hosts = new Map<string, boolean>(); // host -> has an http link
+  for (const l of links) { const p = parseAudioUrl(l.url); if (p) hosts.set(p.host, (hosts.get(p.host) ?? false) || p.scheme === 'http'); }
+  return [...hosts.keys()].sort().flatMap((h) => (hosts.get(h) ? [`http://${h}`, `https://${h}`] : [`https://${h}`]));
 }
 
 // One link's result. play: the link as given; https: the same path over https; each 'ok' after

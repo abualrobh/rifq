@@ -270,7 +270,10 @@ test('V47-N06 (RQ-012 AC43, AC45, D-393 A): blocked storage and an unreadable ke
   await hydrated(page);
   sec = page.locator('[data-saved-notes]');
   await expect(sec.locator('[data-nt-heading]')).toHaveText(t('en', 'notesHeadingPlain'));
-  await expect(sec.locator('[data-nt-unreadable]')).toHaveText(t('en', 'notesUnreadable'));
+  // Kit v55.3 (FIND-HF): Saved says the save and clear buttons are in Settings, and links there.
+  await expect(sec.locator('[data-nt-unreadable]')).toHaveText(t('en', 'notesUnreadableSaved'));
+  await expect(sec.locator('[data-nt-settings-link]')).toHaveAttribute('href', '/en/settings/#set-notes');
+  await expect(sec.locator('[data-nt-settings-link]')).toHaveText(`${t('en', 'tabSettings')} › ${t('en', 'notesHeadingPlain')}`);
   await expect(sec.locator('[data-nt-import]')).toHaveCount(0);
   // Kit v55.2 (D-525 A): the raw save is in Settings.
   await page.goto('/en/settings/');
