@@ -169,10 +169,17 @@ for (const lang of LANGS) {
     await expect(page.locator('[data-my-saved] h2 svg')).toHaveCount(0);
     if (await page.locator('[data-jn-card]').count()) await expect(page.locator('[data-jn-card] svg.hi-journey')).toHaveCount(1);
     if (await page.locator('[data-du-home-link]').count()) {
-      // D-492: until the tags file is built, one duas card with the duas icon, no pair, no adhkar icon.
-      await expect(page.locator('[data-du-home-pair]')).toHaveCount(0);
-      await expect(page.locator('[data-du-home-link] svg.hi-duas')).toHaveCount(1);
-      await expect(page.locator('.home svg.hi-adhkar')).toHaveCount(0);
+      // D-492: without a tags file one duas card with the duas icon, no pair, no adhkar icon; with the
+      // tags (kit v55.3, D-532 B) in a build with the journey, the pair: the duas and the adhkar icons.
+      if (view?.tags && !release) {
+        await expect(page.locator('[data-du-home-pair]')).toHaveCount(1);
+        await expect(page.locator('[data-du-home-link="dua"] svg.hi-duas')).toHaveCount(1);
+        await expect(page.locator('[data-du-home-link="dhikr"] svg.hi-adhkar')).toHaveCount(1);
+      } else {
+        await expect(page.locator('[data-du-home-pair]')).toHaveCount(0);
+        await expect(page.locator('[data-du-home-link] svg.hi-duas')).toHaveCount(1);
+        await expect(page.locator('.home svg.hi-adhkar')).toHaveCount(0);
+      }
     }
     if (await page.locator('[data-du-dod]').locator('visible=true').count()) await expect(page.locator('#du-dod-h svg.hi-duas')).toHaveCount(1);
     // The start card (nothing saved) carries the same icon.
