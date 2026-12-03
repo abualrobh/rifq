@@ -218,7 +218,7 @@ for (const lang of LANGS) {
     await expect(cards.first()).toContainText(nameOf(lang, 2));
     await expect(cards.first().locator('bdi[dir="ltr"]')).toHaveText('2:255'); // kit v53 (D-470 A): rows with the reference
     await expect(page.locator('[data-view-all]')).toHaveAttribute('href', P(lang, 'saved/'));
-    await expect(page.locator('[data-saved-note]')).toHaveText(t(lang, 'bookmarksNote'));
+    await expect(page.locator('[data-saved-note]')).toHaveCount(0); // kit v54 (D-478 A): the privacy sentence is on Saved, once
     // AC17, kit v53 (D-471 A): no 30-tile grid; one juz row opens the index page's juz list (D-106).
     await expect(page.locator('[data-home-juz-link]')).toHaveCount(0);
     await expect(page.locator('a[data-home-juz-row]')).toHaveAttribute('href', P(lang, 'surahs/#juz-h'));
@@ -273,9 +273,9 @@ test('R8-08 (AC13, AC76): storage blocked: home shows storageBlocked once and no
   await expect(bottomBar(page).locator('a[data-tab="read"]')).toHaveAttribute('href', '/surahs/');
   await page.goto('/settings/');
   await hydrated(page);
-  const sw = page.locator('[data-night-switch]');
-  await sw.click();
-  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  const sw = page.locator('[data-set-theme="dark"]'); // kit v54 (D-475 A)
+  await sw.check();
+  await expect(sw).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
   await expect(page.locator('[data-settings-status]')).toHaveText(t('ar', 'settingsNotRemembered'));
   await page.locator('[data-set-larger]').click();
@@ -329,7 +329,9 @@ for (const lang of LANGS) {
     await expect(page.locator('#saved-h')).toBeFocused();
     expect(JSON.parse((await store(page, 'rifq.saves'))!)).toEqual({ v: 1, b: [[1, 1], [2, 5], [2, counts[2] + 1]], l: null });
     // Remove one; Clear all with its confirm step.
-    await page.locator('[data-bm="1:1"] button').click();
+    // Kit v54 (D-479 A): Remove is in the row's options menu.
+    await page.locator('[data-bm="1:1"] [data-bm-more]').click();
+    await page.locator('[data-bm="1:1"] [data-bm-remove]').click();
     logRemoval('R8-10', `bookmark 1:1 via Saved screen (${lang})`);
     await expect(page.locator('[data-saved-status]')).toHaveText(t(lang, 'removed'));
     await page.locator('[data-clear]').click();
@@ -372,26 +374,32 @@ for (const lang of LANGS) {
     if (await page.locator('[data-set-prayer]').count()) dates.push(t(lang, 'prayerSettingsPart'));
     // Kit v51 (RQ-014 AC42, AC57): builds with the duas add their section after the device data.
     const duas = (await page.locator('[data-du-settings]').count()) ? [t(lang, 'duasHubTitle')] : [];
-    expect(heads).toEqual([t(lang, 'appearance'), ...dates, t(lang, 'textSize'), ...view, t(lang, 'interfaceLanguage'), t(lang, 'audioReciter'), t(lang, 'deviceData'), ...duas]);
+    // Kit v54 (D-476 A): five groups (h2), the parts under them (h3); Prayer times keeps its h2.
+    const prayer = (await page.locator('[data-set-prayer]').count()) ? [t(lang, 'prayerSettingsPart')] : [];
+    expect(heads).toEqual([t(lang, 'groupReading'), t(lang, 'appearance'), ...prayer, t(lang, 'groupData'), t(lang, 'sourcesTitle')]);
+    const h3 = await page.locator('.settings-screen h3').allTextContents();
+    const want = [t(lang, 'textSize'), ...view, t(lang, 'audioReciter'), t(lang, 'themeLabel'), t(lang, 'interfaceLanguage'), ...dates.filter((x) => x === t(lang, 'dateCalendar')), t(lang, 'deviceData'), ...duas];
+    expect(h3.filter((x) => want.includes(x))).toEqual(want);
     // Kit v48.1 (D-414 A): one privacy link per page, the footer's (Settings' own link was a second one).
     await expect(page.locator('[data-set-privacy-link]')).toHaveCount(0);
     await expect(page.locator(`a[href="${P(lang, 'privacy/')}"]`)).toHaveCount(1);
     await expect(page.locator('footer [data-privacy-link]')).toHaveAttribute('href', P(lang, 'privacy/'));
     await expect(page.locator('[data-set-saved-link]')).toHaveAttribute('href', P(lang, 'saved/'));
-    // AC71: one switch with a visible label and its state exposed.
-    const sw = page.locator('[data-night-switch]');
-    await expect(sw).toHaveAttribute('role', 'switch');
-    await expect(sw).toHaveAttribute('aria-checked', 'false');
-    await expect(page.getByRole('switch', { name: t(lang, 'night') })).toHaveCount(1);
-    await sw.click();
-    await expect(sw).toHaveAttribute('aria-checked', 'true');
+    // AC71, kit v54 (D-475 A): one radio group (Colours) with visible labels and its state exposed.
+    const group = page.getByRole('radiogroup', { name: t(lang, 'themeLabel') });
+    await expect(group).toHaveCount(1);
+    const sw = group.getByRole('radio', { name: t(lang, 'themeDark') });
+    await expect(group.getByRole('radio', { name: t(lang, 'themeAuto') })).toBeChecked();
+    await sw.check();
+    await expect(sw).toBeChecked();
     expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
-    expect(JSON.parse((await store(page, 'rifq.settings'))!).dark).toBe(true);
+    expect(JSON.parse((await store(page, 'rifq.settings'))!).theme).toBe('dark');
+    // Keyboard: the arrow keys move the choice within the group.
     await sw.focus();
-    await page.keyboard.press('Space');
-    await expect(sw).toHaveAttribute('aria-checked', 'false');
-    await page.keyboard.press('Enter');
-    await expect(sw).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('ArrowUp');
+    await expect(group.getByRole('radio', { name: t(lang, 'themeLight') })).toBeChecked();
+    await page.keyboard.press('ArrowDown');
+    await expect(sw).toBeChecked();
     // AC72: the change applies on every page, before paint, and no header has a theme button.
     for (const path of ['', 'surahs/', '2/', 'tafseer/2/#a1', 'search/', 'saved/', 'settings/', 'privacy/']) {
       await page.goto(P(lang, path));
@@ -492,7 +500,7 @@ for (const mode of ['light', 'dark'] as const) for (const lang of LANGS) {
         if (!r.width || getComputedStyle(e).visibility === 'hidden') return false;
         if (e.closest('.hint, p.msg, .footer-links')) return false;
         return r.height < 43.5 || r.width < 43.5;
-      }).map((e) => (e.getAttribute('data-tab') ?? e.className) || e.tagName));
+      }).map((e) => ((e.getAttribute('data-tab') ?? e.className) || e.tagName) + ` [${[...e.attributes].map((x) => x.name).join(' ')}] ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
       expect(small, `${path} targets under 44 px`).toEqual([]);
       // Text contrast of the new parts against their own box.
       const pairs = await page.$$eval('nav[data-tabbar="bottom"] a, [data-continue] span:not(.cc-go), [data-bm-card] span, [data-home-juz-link], [data-recent-chip], .settings-screen h2, .switch-label, [data-set-lang-link], .set-link, [data-view-all], [data-all-surahs]', (els) => els.map((e) => {
@@ -505,8 +513,7 @@ for (const mode of ['light', 'dark'] as const) for (const lang of LANGS) {
     }
     await page.goto(P(lang, 'settings/'));
     await hydrated(page);
-    const sw = await page.locator('[data-night-switch] .switch-track').evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e.closest('.set-sec')!).backgroundColor]);
-    expect(ratio(rgb(sw[0]), rgb(sw[1])), 'switch border 3:1').toBeGreaterThanOrEqual(3);
+    // Kit v54 (D-475 A): the night switch (and its track border) is gone; the Colours choices are native radios.
     const tb = await bottomBar(page).evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(document.body).backgroundColor, getComputedStyle(e).backgroundColor]);
     expect(Math.max(ratio(rgb(tb[0]), rgb(tb[1])), ratio(rgb(tb[0]), rgb(tb[2]))), 'tab bar edge 3:1').toBeGreaterThanOrEqual(3);
   });

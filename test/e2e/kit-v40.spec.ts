@@ -325,8 +325,13 @@ test.describe('tips', () => {
       // Kit v43 (RQ-009 AC1): builds with page mode have the Reading view section after Text size.
       // Kit v45 (RQ-011 AC100, P-19): builds with the journey have the Dates section after Appearance.
       // Kit v47 (RQ-013 AC39, P-12): builds with the journey also have Prayer times after Dates.
-      const v = await page.locator('.settings-screen > section[data-set-view]').count() + await page.locator('.settings-screen > section[data-set-dates]').count() + await page.locator('.settings-screen > section[data-set-prayer]').count();
-      expect(await page.evaluate(() => { const s = [...document.querySelectorAll('.settings-screen > section')]; return [s.findIndex((x) => x.hasAttribute('data-set-reciter')), s.findIndex((x) => x.hasAttribute('data-set-tips')), s.findIndex((x) => x.hasAttribute('data-set-data'))]; })).toEqual([3 + v, 4 + v, 5 + v]);
+      // Kit v54 (D-476 A): Settings in groups (Reading, Appearance, Prayer times, Your data, Sources):
+      // the reciter in Reading, before the colours; Show tips again just before the device data.
+      const ix = await page.evaluate(() => { const s = [...document.querySelectorAll('.settings-screen > section')]; return [s.findIndex((x) => x.hasAttribute('data-set-reciter')), s.findIndex((x) => x.hasAttribute('data-set-theme-sec')), s.findIndex((x) => x.hasAttribute('data-set-tips')), s.findIndex((x) => x.hasAttribute('data-set-data'))]; });
+      expect(ix[0]).toBeGreaterThanOrEqual(0);
+      expect(ix[0]).toBeLessThan(ix[1]);
+      expect(ix[1]).toBeLessThan(ix[2]);
+      expect(ix[3]).toBe(ix[2] + 1);
       await b.click();
       await expect(page.locator('[data-set-tips-status]')).toHaveText(t(lang, 'tipsAgainDone'));
       expect(await page.evaluate(() => localStorage.getItem('rifq.tips'))).toBeNull();

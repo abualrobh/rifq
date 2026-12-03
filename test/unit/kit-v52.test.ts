@@ -8,10 +8,12 @@ const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 test('V52-U01 (D-466 A): the Home duas card follows the duas flag, reuses duasHubTitle, sits after the journey card and before the Daily link, and has a kept room', () => {
   const s = src('src/site/islands/HomeJourney.tsx');
   assert.match(s, /const DUAS = typeof __RIFQ_DUAS__ !== 'undefined' && __RIFQ_DUAS__;/);
-  assert.match(s, /const duasCard = DUAS \? <p className="jn-hcard du-hcard"><a href=\{duasPath\(lang\)\} data-du-home-link><span className="jn-hk">\{t\(lang, 'duasHubTitle'\)\}<\/span><\/a><\/p> : null;/);
+  // Kit v54 (D-492, D-497): the card is DuasCards: one card (duasHubTitle, duas icon) until the tags exist.
+  assert.match(s, /const duasCard = DUAS \? <DuasCards lang=\{lang\} \/> : null;/);
+  assert.match(s, /if \(!SPLIT\) return card\(duasPath\(lang\), '', 'duas', 'duasHubTitle'\);/);
   assert.match(s, /data-jn-card=\{kind\}>\{body\}<\/a><\/p>\s*\{duasCard\}\s*\{daily\}/);
   assert.match(s, /\{prayer\}\{duasCard\}\{daily\}/);
-  assert.match(s, /\{DUAS && <p className="jn-hcard du-hcard"><a><span className="jn-hk">\{t\(lang, 'duasHubTitle'\)\}<\/span><\/a><\/p>\}\s*<p className="pry-daily">/);
+  assert.match(s, /\{DUAS && <DuasCards lang=\{lang\} reserve \/>\}\s*<p className="pry-daily">/);
   const css = src('src/site/styles/global.css');
   const a = css.indexOf('/* @duas:start'), b = css.indexOf('/* @duas:end */'), c = css.indexOf('.jn-reserve-home .du-hcard a');
   assert.ok(a >= 0 && a < c && c < b, 'the reserve rule is inside the duas markers');
@@ -90,7 +92,7 @@ test('V52-U04 (D-468 B): checkDecisions accepts a complete file and names every 
 });
 
 test('V52-U05 (D-468 B): --from-decisions: the file becomes the review sheet, then the mapping, pool and title overrides', () => {
-  const sheet = decisionsToSheet(JSON.stringify(decisions()), d, draft, HELD);
+  const sheet = decisionsToSheet(JSON.stringify(decisions()), d, draft, HELD).sheet;
   // Ids, choices, references, notes and typed titles only: no item text in the sheet.
   for (const it of d.items) assert.ok(!sheet.includes(it.ar));
   const r = fromReview(sheet, d, draft, 'D-test');
@@ -101,7 +103,7 @@ test('V52-U05 (D-468 B): --from-decisions: the file becomes the review sheet, th
   assert.equal(m(4).decision, 'leave-out');
   assert.deepEqual(r.titles.map((x: { chapter: number; lang: string; date: string }) => [x.chapter, x.lang, x.date]), [[2, 'ar', '2026-12-02'], [2, 'en', '2026-12-02']]);
   // P as printed: shown as its text (before kit v52 a P item "show as N" stayed hidden).
-  const r2 = fromReview(decisionsToSheet(JSON.stringify(decisions({ items: decisions().items.map((x) => (x.id === 3 ? { id: 3, choice: 'printed' as const } : x)) })), d, draft, HELD), d, draft, 'D-test');
+  const r2 = fromReview(decisionsToSheet(JSON.stringify(decisions({ items: decisions().items.map((x) => (x.id === 3 ? { id: 3, choice: 'printed' as const } : x)) })), d, draft, HELD).sheet, d, draft, 'D-test');
   assert.equal(shownAs(r2.mapping.items.find((x: { id: number }) => x.id === 3)!), 'text');
   assert.deepEqual(r2.pool, [1, 6]);
   // A problem stops with its ids.

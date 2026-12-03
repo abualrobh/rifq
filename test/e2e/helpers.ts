@@ -5,7 +5,6 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { loadSource, readRecord, surahsOf } from '../../src/core/source-adapter.ts';
-import { bannerKey } from '../../src/core/strings.ts';
 
 const RECORD = process.env.RIFQ_RECORD;
 if (!RECORD) throw new Error('RIFQ_RECORD must name the source record used for the build');
@@ -14,7 +13,7 @@ export const surahs = surahsOf(src.list);
 // Kit v45 (D-339 A): the banner's key for this record, and whether page numbers come from the
 // development copy (the page note shows only then: RQ-009 AC50, RQ-011 AC6).
 const REC = readRecord(RECORD).record;
-export const BANNER = bannerKey(REC.status);
+// Kit v54 (D-491 A): no development banner on any page (the BANNER helper is gone).
 export const PAGES_DEV = !(REC.status === 'approved' && (REC.fields?.fromOfficial ?? []).includes('page'));
 export const N = surahs.length;
 export const BUILD = resolve(process.env.RIFQ_BUILD ?? '.out/synthetic');
@@ -231,9 +230,11 @@ export async function setNight(page: Page, on: boolean) {
     await expect(page).toHaveURL(/\/settings\/$/);
   }
   await hydrated(page);
-  const sw = page.locator('[data-night-switch]');
-  if ((await sw.getAttribute('aria-checked')) !== String(on)) await sw.click();
-  await expect(sw).toHaveAttribute('aria-checked', String(on));
+  // Kit v54 (D-475 A): the night switch became the Colours choices; on is Dark, off is Light.
+  const r = page.locator(`[data-set-theme="${on ? 'dark' : 'light'}"]`);
+  await r.check();
+  await expect(r).toBeChecked();
+  if (on) await expect(page.locator('html')).toHaveClass(/dark/); else await expect(page.locator('html')).not.toHaveClass(/dark/);
   if (!onSettings) {
     await page.goBack();
     await expect(page).toHaveURL(back);

@@ -1,0 +1,12 @@
+---
+// One chapter row of the duas hub (kit v51 markup, moved here in kit v54 so the one list and the two
+// tagged lists, D-492 A, draw the same row).
+import { t, duasChapterPath, type Lang } from '../../core/strings.ts';
+import { titleMatchForm } from '../../core/duas-match.ts';
+import { foldName } from '../../core/surah-match.ts';
+interface Props { lang: Lang; c: { id: number; titleAr: string; titleEn: string; shown: number } }
+const { lang, c } = Astro.props;
+---
+<li data-du-ch={c.id} data-du-match={foldName(titleMatchForm(lang === 'ar' ? c.titleAr : c.titleEn))} data-du-match-other={foldName(titleMatchForm(lang === 'ar' ? c.titleEn : c.titleAr))}>
+  <a href={duasChapterPath(lang, c.id)} data-du-ch-link><span class="du-ch-title" lang={lang === 'ar' ? 'ar' : 'en'}>{lang === 'ar' ? c.titleAr : c.titleEn}</span><span class="du-ch-count"><bdi dir="ltr">{t(lang, 'chapterItemsCount', { n: c.shown })}</bdi></span></a>
+</li>

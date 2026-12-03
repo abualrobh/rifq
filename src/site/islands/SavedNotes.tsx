@@ -47,7 +47,7 @@ export default function SavedNotes({ lang, counts, names }: Props) {
       {st.blocked && <p className="msg alert" data-nt-blocked>{t(lang, 'notesBlocked')}</p>}
       {!st.blocked && st.kind === 'bad' && <p className="msg alert" data-nt-unreadable>{t(lang, 'notesUnreadable')}</p>}
       {!unknown && <>
-        <p className="hint" data-nt-device>{t(lang, 'notesDeviceOnly')}</p>
+        {/* Kit v54 (D-478 A): the privacy sentence is once per page, at the top of Saved. */}
         {notes.length > 0 && <p className="hint" data-nt-safari>{t(lang, 'notesSafariNote')}</p>}
         {notes.length > 0 && <p className="hint" data-nt-last-export>{st.v.x ? fillNodes(lang, 'notesLastExport', { date: <DateShown lang={lang} d={st.v.x} /> }) : t(lang, 'notesNeverExported')}</p>}
       </>}

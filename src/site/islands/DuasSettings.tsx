@@ -23,7 +23,7 @@ export default function DuasSettings({ lang, pool }: { lang: Lang; pool: number 
   const flip = () => { const v = !on; setOn(v); if (!writeDod(v)) setMsg(t(lang, 'settingsNotRemembered')); };
   return (
     <section className="set-sec du-set" aria-labelledby="du-set-h" data-du-settings>
-      <h2 id="du-set-h">{t(lang, 'duasHubTitle')}</h2>
+      <h3 id="du-set-h">{t(lang, 'duasHubTitle')}</h3>
       {pool > 0 && <p className="du-switch-row">
         <button type="button" role="switch" aria-checked={on ? 'true' : 'false'} className="du-switch" onClick={flip} id="du-dod-sw" data-du-dod-switch><span className="du-switch-track" aria-hidden="true"><span className="du-switch-thumb" /></span><span>{t(lang, 'settingDuaOfDay')}</span></button>
       </p>}

@@ -544,7 +544,7 @@ test('CN-08 (AC70, R-9): settings, search, bookmarks, index filter, Tafseer and 
   // Kit v37 (RQ-008 AC71): night mode on the Settings screen, reached in place; Back to the reader.
   await hop(page, () => page.click('nav[data-tabbar]:visible a[data-tab="settings"]'), '/settings/');
   await hydrated(page);
-  await page.click('[data-night-switch]');
+  await page.check('[data-set-theme="dark"]'); // kit v54 (D-475 A): the Colours choice Dark
   await hop(page, () => page.goBack(), '/2/');
   if (await page.locator('[data-display-toggle]').isVisible()) await page.click('[data-display-toggle]');
   await page.click('[data-larger]');
@@ -556,7 +556,7 @@ test('CN-08 (AC70, R-9): settings, search, bookmarks, index filter, Tafseer and 
   await hop(page, () => toHome(page), '/');
   expect(await look()).toEqual(l0);
   expect(await page.evaluate(() => (window as unknown as { __flash: boolean[] }).__flash)).toEqual([true]);
-  await expect(page.locator('[data-dev-banner]')).toBeVisible();
+  await expect(page.locator('[data-dev-banner]')).toHaveCount(0); // kit v54 (D-491 A): no development banner
   await expect(page.locator('footer.site-footer [data-privacy-link]')).toHaveCount(1); // D-426: no source box in the footer
   // Search (RQ-002) works on the swapped page, by its island (no full load to the Worker page).
   // Kit v40 (D-213 A): Enter on 2:255 opens its first direct result in place; then Back to home.

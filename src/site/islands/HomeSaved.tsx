@@ -4,6 +4,7 @@
 // With storage blocked, the storageBlocked message shows once here and no cards show (AC13).
 // The full list, Remove, Clear all and clear last position are on the Saved screen (AC22).
 import { useEffect, useState } from 'react';
+import { Icon } from './Icon.tsx';
 import { getStorage, load, refExists, type Saves } from '../../core/store.ts';
 import { juzOfAyah } from '../../core/recent.ts';
 import { ayahPath, indexPath, savedPath, searchPath, surahPath, t, type Lang } from '../../core/strings.ts';
@@ -52,7 +53,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
     <div className="home-start" data-home-start>
       <p className="continue home-continue home-start-card">
         <a data-start-link href={surahPath(lang, 1)}>
-          <span className="cc-kicker">{t(lang, 'startKicker')}</span>
+          <span className="cc-kicker"><Icon name="continue" />{t(lang, 'startKicker')}</span>
           <span className="cc-name"><bdi lang={nameLang} data-start-name>{t(lang, 'pageSurahTitle', { name: name(1) })}</bdi></span>
           <span className="cc-sub">{t(lang, 'startOr')}</span>
           <span className="cc-go" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" focusable="false"><path className="cc-arrow" d="M9 6l6 6-6 6" fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
@@ -70,7 +71,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
       {ready && ok && last && (refExists(counts, last)
         ? <p className="continue home-continue">
             <a data-continue href={ayahPath(lang, last[0], last[1])}>
-              <span className="cc-kicker">{t(lang, 'continueCard')}</span>
+              <span className="cc-kicker"><Icon name="continue" />{t(lang, 'continueCard')}</span>
               <span className="cc-name"><bdi lang={nameLang} data-continue-name>{name(last[0])}</bdi></span>
               <span className="cc-sub" data-continue-sub>{j ? t(lang, 'cardAyahJuz', { a: last[1], j }) : t(lang, 'audioNowAyah', { a: last[1] })}</span>
               <span className="cc-go" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" focusable="false"><path className="cc-arrow" d="M9 6l6 6-6 6" fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
@@ -79,7 +80,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
         : <p className="msg alert" data-bad-last>{t(lang, 'badRef', { s: last[0], a: last[1] })}</p>)}
       {/* AC93 (P-4): before the island loads, room for the card when the early script saw a saved
           position (html.rifq-last), drawn as a quiet shape (D-480 A); no text. */}
-      {!ready && <p className="continue home-continue reserve-last ph" aria-hidden="true"><a><span className="cc-kicker">{'\u00a0'}</span><span className="cc-name">{'\u00a0'}</span><span className="cc-sub">{'\u00a0'}</span><span className="cc-go" /></a></p>}
+      {!ready && <p className="continue home-continue reserve-last ph" aria-hidden="true"><a><span className="cc-kicker"><Icon name="continue" />{'\u00a0'}</span><span className="cc-name">{'\u00a0'}</span><span className="cc-sub">{'\u00a0'}</span><span className="cc-go" /></a></p>}
       {/* D-469 A: with no last position, the start card in Continue's place. It is static, so it is in
           the first paint too (hidden there by CSS when html.rifq-last says a position is saved). */}
       {(!ready || !last) && startCard}
@@ -95,8 +96,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
             <h2 id={ready ? 'my-saved-h' : undefined}>{t(lang, 'mySaved')}</h2>
             {ready ? <a href={savedPath(lang)} data-view-all>{t(lang, 'viewAll')}</a> : <a>{t(lang, 'viewAll')}</a>}
           </div>
-          {ready && <p className="hint" data-saved-note>{t(lang, 'bookmarksNote')}</p>}
-          {!ready && <p className="hint">{t(lang, 'bookmarksNote')}</p>}
+          {/* Kit v54 (D-478 A): no privacy sentence on Home (it is on Saved and Settings). */}
           {ready
             ? <ul className="bm-rows" data-bm-cards>
                 {cards.map(([s, a]) => (

@@ -136,12 +136,14 @@ function onBeforeSwap(ev: Event) {
   window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' as ScrollBehavior });
   const root = document.documentElement;
   const dark = root.classList.contains('dark');
+  const theme = root.getAttribute('data-theme'); // kit v54 (D-475 A)
   const props = [...root.style].map((p) => [p, root.style.getPropertyValue(p)] as const);
   const swap = e.swap;
   e.swap = () => {
     swap();
     // Set through the CSS object model, which the policy allows (no style attribute is written).
     root.classList.toggle('dark', dark);
+    if (theme) root.setAttribute('data-theme', theme);
     for (const [p, v] of props) root.style.setProperty(p, v);
   };
 }

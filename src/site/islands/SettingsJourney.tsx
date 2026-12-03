@@ -29,7 +29,7 @@ export function DatesPart({ lang }: { lang: Lang }) {
   const opts: [Cal, 'calGregorian' | 'calHijri' | 'calBoth'][] = [['g', 'calGregorian'], ['h', 'calHijri'], ['b', 'calBoth']];
   return (
     <section className="set-sec" aria-labelledby="set-dates-h" data-set-dates>
-      <h2 id="set-dates-h">{t(lang, 'dateCalendar')}</h2>
+      <h3 id="set-dates-h">{t(lang, 'dateCalendar')}</h3>
       <div className="set-choices set-radios" role="radiogroup" aria-labelledby="set-dates-h" aria-describedby="set-dates-help">
         {opts.map(([c, k]) => (
           <label key={c} className="ap-choice set-radio"><input type="radio" name="set-cal" value={c} checked={cal === c} onChange={() => store(c, adj)} data-set-cal={c}

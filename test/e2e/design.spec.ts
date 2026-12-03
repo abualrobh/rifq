@@ -24,11 +24,15 @@ const ratio = (a: string, b: string) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-test('DS-01: light is the default palette; the night setting switches to the dark palette and back', async ({ page }) => {
+test('DS-01: the default (Automatic) follows the phone; the Dark and Light choices switch the palette', async ({ page }) => {
+  // Kit v54 (D-475 A): Automatic, the default, follows prefers-color-scheme (before, it was not used).
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/2/');
   await hydrated(page);
-  // prefers-color-scheme is not used: the mode follows the reading setting only, as before.
+  expect(await tokens(page, ['bg'])).toEqual({ bg: DARK.bg });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await hydrated(page);
   expect(await tokens(page, Object.keys(LIGHT))).toEqual(LIGHT);
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(247, 244, 236)');
   await setNight(page, true);
@@ -73,11 +77,12 @@ test('DS-02: body text and links meet 4.5:1 on background and surface in both mo
       }
       return o;
     }, sel);
-    const r = await measure({ title: '.home-title', link: '.footer-links a', continue: '[data-continue]', index: '[data-all-surahs]', hint: '.hint', card: '[data-bm-card]' });
+    const r = await measure({ title: '.home-title', link: '.footer-links a', continue: '[data-continue]', index: '[data-all-surahs]', card: '[data-bm-card]' });
     await page.goto('/saved/');
     await hydrated(page);
     await expect(page.locator('[data-bm-link]')).toBeVisible();
-    Object.assign(r, await measure({ bookmark: '[data-bm-link]', button: '[data-clear-last]' }));
+    // Kit v54 (D-478 A): the privacy hint is on Saved only.
+    Object.assign(r, await measure({ bookmark: '[data-bm-link]', button: '[data-clear-last]', hint: '[data-saved-privacy]' }));
     for (const [k, v] of Object.entries(r)) { out[`${mode}.page.${k}`] = Math.round(v * 100) / 100; expect(v, `${mode} ${k}`).toBeGreaterThanOrEqual(4.5); }
     expect(Object.keys(r).length).toBe(8);
   }

@@ -14,21 +14,35 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { anomalies, anomalyKey, classify, parseRef, quranWords, refText, shownAs, titleFor, type HisnData, type MapEntry, type Match, type Ref, type Run, type Shown, type TitleOverride } from '../src/core/duas.ts';
+import { anomalies, anomalyKey, classify, parseRef, quranWords, refText, shownAs, surahsCuts, surahsMatch, titleFor, type HisnData, type MapEntry, type Match, type Ref, type Run, type Shown, type SurahsShow, type TitleOverride } from '../src/core/duas.ts';
+import { TAGS, type Tag } from '../src/core/duas-review.ts';
+import { splitAyahNumber } from '../src/core/ayah-number.ts';
 import type { Ayah } from '../src/core/source-adapter.ts';
 import { t } from '../src/core/strings.ts';
-import { loadHisn, type HisnRecord } from './duas.ts';
+import { hisnAudio, loadHisn, type HisnRecord } from './duas.ts';
+import type { AudioLink } from '../src/core/duas-audio.ts';
 import { hitsIn, probesFrom } from './letters-scan.ts';
 
-export type DuasOpts = { src: string; record: string; mapping?: string; titles?: string; approval?: string };
+export type DuasOpts = { src: string; record: string; mapping?: string; titles?: string; approval?: string; tags?: string };
 // held: why a shown item is held back for now ('d157': its source text holds a whole ayah in bare
 // letters, which the D-157 build check forbids in served files; a decision is needed).
-export type ViewItem = { id: number; chapter: number; ar: string; repeat: number; cls: Match['cls']; refs: Ref[]; shown: Shown; flags: string[]; runs: Run[]; diff: Match['diff']; words: number; confirmed: boolean; held?: 'd157'; shortRun?: Match['shortRun']; occurrences?: Match['occurrences'] };
+// Kit v54 (D-498 to D-502): surahs, for an item shown as whole surahs: the surahs and the source text
+// above and below them, cut code point for code point (core/duas.ts surahsCuts); the pages never show
+// the item's own text (ar) for such an item.
+export type ViewItem = { id: number; chapter: number; ar: string; repeat: number; cls: Match['cls']; refs: Ref[]; shown: Shown; flags: string[]; runs: Run[]; diff: Match['diff']; words: number; confirmed: boolean; held?: 'd157'; shortRun?: Match['shortRun']; occurrences?: Match['occurrences']; surahs?: { decision: string; list: number[]; before: string | null; after: string | null } };
 export type DuasView = {
   draft: boolean; source: { name: string; date: string; files: Record<string, string> };
   chapters: { id: number; titleAr: string; titleEn: string; items: number[]; shown: number; hidden: number }[];
   items: ViewItem[]; pool: number[]; counts: Record<string, number>; anomalyCounts: Record<string, number>; anomaliesEqualRecord: boolean;
   titleFlags: Record<number, string[]>; fingerprints: Record<string, string>; checkPage: boolean;
+  // Kit v54 (D-492): Hamzeh's chapter tags, only with a tags file (--duas-tags) that tags every chapter;
+  // with them the Home duas card becomes two cards and the hub two lists. Null: one card, one list.
+  tags: Record<number, Tag> | null;
+  // D-499: the basmala shown above each surah of a surahs item: 1:1 from RIFQ's file without its number.
+  basmala: string;
+  // Kit v54 (D-510 A): the audio links for /dev/duas-audio-check/, development builds only (null in a
+  // release build). URLs only.
+  audio: AudioLink[] | null;
 };
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
@@ -61,7 +75,7 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
     const e = entries[i];
     const x = matches.get(it.id);
     const refs = e.refs.map(parseRef).filter((r): r is Ref => r !== null);
-    return { id: it.id, chapter: it.chapter, ar: it.ar, repeat: it.repeat, cls: e.cls, refs, shown: shownAs(e), flags: an.filter((a) => a.id === it.id && !a.kind.startsWith('title')).map((a) => a.kind), runs: x?.runs ?? [], diff: x?.diff ?? null, words: x?.words ?? 0, confirmed: e.confirmed, shortRun: x?.shortRun ?? null, occurrences: x?.occurrences };
+    return { id: it.id, chapter: it.chapter, ar: it.ar, repeat: it.repeat, cls: e.cls, refs, shown: shownAs(e), ...(e.surahs ? { surahs: surahsView(it.id, it.ar, e.surahs, quran) } : {}), flags: an.filter((a) => a.id === it.id && !a.kind.startsWith('title')).map((a) => a.kind), runs: x?.runs ?? [], diff: x?.diff ?? null, words: x?.words ?? 0, confirmed: e.confirmed, shortRun: x?.shortRun ?? null, occurrences: x?.occurrences };
   });
   // D-157: the static site may not hold the letters-only form of any ayah (scripts/letters-scan.ts).
   // A source text written in bare letters can hold one whole; such an item is held back (not shown)
@@ -69,19 +83,32 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
   const probes = probesFrom(quran);
   const held: number[] = [];
   // Kit v51.1 (FIND-FK): every item, shown or not, since the check page lists hidden items too.
-  for (const x of items) if (hitsIn(x.ar, probes) > 0) { x.shown = 'hidden'; x.held = 'd157'; held.push(x.id); }
+  // Kit v54 (D-498, D-502): an item shown as surahs serves only its cut text and RIFQ's ayat; the cut
+  // text itself must not hold a whole ayah in bare letters (else the build stops).
+  for (const x of items) {
+    if (x.surahs) { if (hitsIn(`${x.surahs.before ?? ''} ${x.surahs.after ?? ''}`, probes) > 0) throw new Error(`duas check failed: surahs-cut-d157 (id ${x.id})`); continue; }
+    if (hitsIn(x.ar, probes) > 0) { x.shown = 'hidden'; x.held = 'd157'; held.push(x.id); }
+  }
   // D-447 A: the pool is the shown Quranic items (Q and P), in id order.
   const pool = items.filter((x) => x.shown === 'quran').map((x) => x.id);
   const dataRaw = JSON.stringify(data);
   // The mapping and title files are hashed by their bytes, as scripts/duas.ts --from-review prints them.
-  const fingerprints = { data: sha(dataRaw), mapping: sha(mapRaw), pool: sha(JSON.stringify(pool)), titles: sha(titlesRaw) };
+  // D-492: the tags file, when given, must tag every chapter dua or dhikr; it is hashed like the others.
+  const tagsRaw = o.tags ? readFileSync(o.tags, 'utf8') : null;
+  let tags: Record<number, Tag> | null = null;
+  if (tagsRaw !== null) {
+    const tl = JSON.parse(tagsRaw) as { chapter: number; tag: Tag }[];
+    tags = Object.fromEntries(tl.map((g) => [g.chapter, g.tag]));
+    if (!Array.isArray(tl) || tl.length !== data.chapters.length || data.chapters.some((c) => !TAGS.includes(tags![c.id]))) throw new Error('duas check failed: tags');
+  }
+  const fingerprints: Record<string, string> = { data: sha(dataRaw), mapping: sha(mapRaw), pool: sha(JSON.stringify(pool)), titles: sha(titlesRaw), ...(tagsRaw !== null ? { tags: sha(tagsRaw) } : {}) };
   // Approved data (D-435 A): an approval file whose hashes equal these, every item decided, and the
   // anomaly list equal to the recorded one. Anything else is draft data.
   let why = '';
   if (!o.approval) why = 'no approval file (D-440 A: no release without an approved list)';
   else {
     const ap = JSON.parse(readFileSync(o.approval, 'utf8')) as Record<string, string>;
-    if (ap.data !== fingerprints.data || ap.mapping !== fingerprints.mapping || ap.pool !== fingerprints.pool || ap.titles !== fingerprints.titles) why = 'approval hashes differ';
+    if (ap.data !== fingerprints.data || ap.mapping !== fingerprints.mapping || ap.pool !== fingerprints.pool || ap.titles !== fingerprints.titles || ap.tags !== fingerprints.tags) why = 'approval hashes differ';
     else if (entries.some((e) => !e.decision)) why = 'an item has no decision';
     else if (!equal) why = 'the anomaly list differs from the recorded one';
   }
@@ -95,12 +122,25 @@ export function makeDuasView(o: DuasOpts, quran: Ayah[], mode: 'release' | 'deve
   for (const a of an) if (a.kind.startsWith('title')) (titleFlags[a.id] ??= []).push(a.detail ? `${a.kind}(${a.detail})` : a.kind);
   const counts: Record<string, number> = { Q: 0, P: 0, M: 0, X: 0, N: 0, shown: 0, quran: 0, hidden: 0 };
   for (const x of items) { counts[x.cls]++; counts[x.shown === 'hidden' ? 'hidden' : 'shown']++; if (x.shown === 'quran') counts.quran++; }
-  const view: DuasView = { draft, source: { name: rec.name, date: data.source.date, files: data.source.files }, chapters, items, pool, counts, anomalyCounts: byKind, anomaliesEqualRecord: equal, titleFlags, fingerprints, checkPage: mode !== 'release' };
+  const b1 = quran.find((a) => a.sora === 1 && a.aya_no === 1);
+  const basmala = b1 ? (splitAyahNumber(b1.aya_text)?.head ?? b1.aya_text) : '';
+  // D-437 (kit v54): the pages get the dua-of-the-day pool only with approved data; a reviewed mapping
+  // that is not yet approved (D-435) has a pool (hashed above) but no card on Home.
+  const view: DuasView = { draft, source: { name: rec.name, date: data.source.date, files: data.source.files }, chapters, items, pool: draft ? [] : pool, counts, anomalyCounts: byKind, anomaliesEqualRecord: equal, titleFlags, fingerprints, checkPage: mode !== 'release', tags, basmala, audio: mode !== 'release' ? hisnAudio(o.src) : null };
   const path = join(outDir, 'duas-view.json');
   writeFileSync(path, JSON.stringify(view));
-  log({ step: 'duas', mode, draft, chapters: chapters.length, items: items.length, classes: { Q: counts.Q, P: counts.P, M: counts.M, X: counts.X, N: counts.N }, shown: counts.shown, quran: counts.quran, hidden: counts.hidden, pool: pool.length, heldD157: held, anomalies: byKind, anomaliesEqualRecord: equal, overrides: overrides.length, fingerprints });
+  log({ step: 'duas', mode, draft, chapters: chapters.length, items: items.length, classes: { Q: counts.Q, P: counts.P, M: counts.M, X: counts.X, N: counts.N }, shown: counts.shown, quran: counts.quran, hidden: counts.hidden, pool: pool.length, heldD157: held, surahs: items.filter((x) => x.surahs).map((x) => x.id), split: tags !== null, anomalies: byKind, anomaliesEqualRecord: equal, overrides: overrides.length, fingerprints });
   if (mode === 'release' && !equal) throw new Error('duas check failed: anomalies differ from the record');
   return { view, path };
+}
+
+// Kit v54 (D-498, D-502): the view of an item shown as surahs, after the checks: the cuts hold the
+// item's words exactly, and the words between are, surah by surah, the basmala and every ayah.
+function surahsView(id: number, ar: string, sh: SurahsShow, quran: Ayah[]) {
+  const c = surahsCuts(id, ar, sh);
+  const errs = surahsMatch(ar, sh, c.quranWords, quran);
+  if (errs.length) throw new Error(`duas check failed: surahs (id ${id}): ${errs.join('; ')}`);
+  return { decision: sh.decision, list: sh.surahs, before: c.before, after: c.after };
 }
 
 // HTML text of an element: entities decoded (the pages escape & < > " ' only).
@@ -108,7 +148,8 @@ const decode = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').repl
 export function checkDuasBuilt(view: DuasView, quran: Ayah[], slices: Buffer[], site: string, log: (x: object) => void): boolean {
   const byId = new Map(view.items.map((x) => [x.id, x]));
   const idx = new Map(quran.map((a, n) => [`${a.sora}:${a.aya_no}`, n]));
-  let textOk = 0, textBad: number[] = [], titleBad: string[] = [], ayahOk = 0, ayahBad: string[] = [], pages = 0;
+  let textOk = 0, textBad: number[] = [], titleBad: string[] = [], ayahOk = 0, ayahBad: string[] = [], pages = 0, cutOk = 0, basmOk = 0;
+  const cutBad: string[] = [];
   const sizes: { chapterMax: number; hub: number; quran: number } = { chapterMax: 0, hub: 0, quran: 0 };
   for (const lang of ['ar', 'en'] as const) {
     const base = join(site, ...(lang === 'en' ? ['en'] : []), 'duas');
@@ -124,6 +165,13 @@ export function checkDuasBuilt(view: DuasView, quran: Ayah[], slices: Buffer[], 
         const it = byId.get(Number(m[1]));
         if (it && decode(m[2]) === it.ar) textOk++; else textBad.push(Number(m[1]));
       }
+      // Kit v54 (D-499, D-500, D-502): the cut text equals the view's cut (itself checked against the
+      // source); each basmala equals 1:1 of RIFQ's file without its number, byte for byte.
+      for (const m of html.matchAll(/<p[^>]*data-du-cut="(\d+):(before|after)"[^>]*>([\s\S]*?)<\/p>/g)) {
+        const sx = byId.get(Number(m[1]))?.surahs;
+        if (sx && decode(m[3]) === sx[m[2] as 'before' | 'after']) cutOk++; else cutBad.push(`${m[1]}:${m[2]}`);
+      }
+      for (const m of html.matchAll(/<p[^>]*data-du-basmala[^>]*>([\s\S]*?)<\/p>/g)) { if (Buffer.from(decode(m[1]), 'utf8').equals(Buffer.from(view.basmala, 'utf8'))) basmOk++; else cutBad.push('basmala'); }
       for (const m of html.matchAll(/<p class="ayah"[^>]*data-r="(\d+):(\d+)"[^>]*>([\s\S]*?)<\/p>/g)) {
         const n = idx.get(`${m[1]}:${m[2]}`);
         const got = decode(m[3].replace(/<span class="ayah-no(?: ayah-mark)?">([^<]*)<\/span>/, '$1'));
@@ -135,17 +183,20 @@ export function checkDuasBuilt(view: DuasView, quran: Ayah[], slices: Buffer[], 
     }
   }
   const want = view.items.filter((x) => x.shown === 'text').length * 2;
-  const ok = !textBad.length && !titleBad.length && !ayahBad.length && textOk === want;
-  log({ step: 'duas-built', chapterPages: pages, itemTexts: textOk, itemTextsExpected: want, itemTextMismatches: textBad.slice(0, 20), titleMismatches: titleBad.slice(0, 20), quranBlocksEqual: ayahOk, quranMismatches: ayahBad.slice(0, 20), gzip: sizes, budgets: { chapter: 40960, hub: 25600 }, overBudget: sizes.chapterMax > 40960 || sizes.hub > 25600 });
+  const sv = view.items.filter((x) => x.shown === 'surahs' && x.surahs);
+  const cutWant = sv.reduce((n, x) => n + (x.surahs!.before !== null ? 1 : 0) + (x.surahs!.after !== null ? 1 : 0), 0) * 2;
+  const basmWant = sv.reduce((n, x) => n + x.surahs!.list.length, 0) * 2;
+  const ok = !textBad.length && !titleBad.length && !ayahBad.length && textOk === want && !cutBad.length && cutOk === cutWant && basmOk === basmWant;
+  log({ step: 'duas-built', chapterPages: pages, itemTexts: textOk, itemTextsExpected: want, itemTextMismatches: textBad.slice(0, 20), titleMismatches: titleBad.slice(0, 20), quranBlocksEqual: ayahOk, surahsItems: sv.map((x) => x.id), cutTexts: cutOk, cutTextsExpected: cutWant, basmalas: basmOk, basmalasExpected: basmWant, cutMismatches: cutBad.slice(0, 20), quranMismatches: ayahBad.slice(0, 20), gzip: sizes, budgets: { chapter: 40960, hub: 25600 }, overBudget: sizes.chapterMax > 40960 || sizes.hub > 25600 });
   return ok;
 }
 
 // A build without the duas: no duas folder and none of their markers in any page, script or style.
 export function duasMarkers(): string[] {
-  return ['rifq.duas', 'data-du-', 'data-dod', 'rifq-du-', '.du-', 'hisnmuslim', t('ar', 'duasHubTitle'), t('en', 'duasHubTitle'), t('ar', 'duaOfDayTitle'), t('en', 'duaOfDayTitle')];
+  return ['rifq.duas', 'data-du-', 'data-dod', 'rifq-du-', '.du-', 'hisnmuslim', 'data-da-', 'duas-audio-check', '.da-', t('ar', 'duasHubTitle'), t('en', 'duasHubTitle'), t('ar', 'duaOfDayTitle'), t('en', 'duaOfDayTitle')];
 }
 export function duasCodeIn(site: string): { folders: string[]; hits: string[] } {
-  const folders = [join(site, 'duas'), join(site, 'en', 'duas'), join(site, 'dev', 'duas-check')].filter(existsSync).map((f) => relative(site, f));
+  const folders = [join(site, 'duas'), join(site, 'en', 'duas'), join(site, 'dev', 'duas-check'), join(site, 'dev', 'duas-audio-check')].filter(existsSync).map((f) => relative(site, f));
   const hits: string[] = [];
   const marks = duasMarkers();
   const walk = (d: string) => {

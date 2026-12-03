@@ -22,14 +22,25 @@ export const needsRef = (cls: Match['cls'], c: Choice) => (cls === 'Q' && c === 
 
 export type ItemDecision = { id: number; choice: Choice; ref?: string; note?: string };
 export type TitleFix = { chapter: number; lang: 'ar' | 'en'; text: string };
-export type Decisions = { format: typeof DECISIONS_FORMAT; v: 1; commit: string; data: string; created: string; items: ItemDecision[]; titles: TitleFix[] };
+// Kit v54 (D-492 A): each chapter tagged dua or dhikr by Hamzeh on the page (no AI classification).
+// Format v2 adds tags (chapter ids and tags only); a v1 file (no tags) is still read.
+export type Tag = 'dua' | 'dhikr';
+export const TAGS: readonly Tag[] = ['dua', 'dhikr'];
+export type ChapterTag = { chapter: number; tag: Tag };
+export const DECISIONS_V = 2;
+export type Decisions = { format: typeof DECISIONS_FORMAT; v: 1 | 2; commit: string; data: string; created: string; items: ItemDecision[]; titles: TitleFix[]; tags?: ChapterTag[] };
+// What checkDecisions is told besides the file: overridden, the ids decided by a converter override
+// keyed by a decision ID (kit v54, D-498, D-502: no choice needed, any choice in the file is replaced);
+// split, building the two Home cards (D-492): every chapter must then be tagged.
+export type CheckOpts = { overridden?: number[]; split?: boolean };
 export type ReviewItem = { id: number; cls: Match['cls']; refs: string[]; held: boolean };
 
 // Every problem, by kind, with the ids (never any text). An empty list means the file can be used.
-export function checkDecisions(x: unknown, items: ReviewItem[], chapters: number[], dataSha: string): string[] {
+export function checkDecisions(x: unknown, items: ReviewItem[], chapters: number[], dataSha: string, o: CheckOpts = {}): string[] {
+  const over = new Set(o.overridden ?? []);
   const errs: string[] = [];
   const d = x as Partial<Decisions> | null;
-  if (!d || typeof d !== 'object' || d.format !== DECISIONS_FORMAT || d.v !== 1) return ['not a decisions file (format, v)'];
+  if (!d || typeof d !== 'object' || d.format !== DECISIONS_FORMAT || (d.v !== 1 && d.v !== 2)) return ['not a decisions file (format, v)'];
   if (d.data !== dataSha) errs.push('data SHA-256 differs from the files being built');
   if (!Array.isArray(d.items) || !Array.isArray(d.titles)) return [...errs, 'items or titles missing'];
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -39,6 +50,7 @@ export function checkDecisions(x: unknown, items: ReviewItem[], chapters: number
     const it = byId.get(Number(e?.id));
     if (!it) { bad['unknown id'].push(Number(e?.id)); continue; }
     seen.set(it.id, (seen.get(it.id) ?? 0) + 1);
+    if (over.has(it.id)) continue;
     if (!choicesFor(it.cls, it.held).includes(e.choice)) { bad['choice not allowed for the class'].push(it.id); continue; }
     if (needsRef(it.cls, e.choice)) {
       if (e.ref === undefined ? it.refs.length > 1 : !it.refs.includes(e.ref)) bad[e.ref === undefined ? 'reference missing (several candidates)' : 'reference not a candidate'].push(it.id);
@@ -46,7 +58,7 @@ export function checkDecisions(x: unknown, items: ReviewItem[], chapters: number
     if (e.note !== undefined && typeof e.note !== 'string') bad['note not text'].push(it.id);
   }
   for (const [id, n] of seen) if (n > 1) bad['twice'].push(id);
-  const missing = items.filter((i) => !seen.has(i.id)).map((i) => i.id);
+  const missing = items.filter((i) => !seen.has(i.id) && !over.has(i.id)).map((i) => i.id);
   if (missing.length) bad['undecided'] = missing;
   const tb: number[] = [];
   const tk = new Set<string>();
@@ -56,6 +68,15 @@ export function checkDecisions(x: unknown, items: ReviewItem[], chapters: number
     tk.add(k);
   }
   if (tb.length) bad['title fix not valid (chapter, language, empty or twice)'] = tb;
+  // D-492: tags (v2 only). A bad or repeated tag always stops; an untagged chapter only with split.
+  if (d.tags !== undefined && (d.v !== 2 || !Array.isArray(d.tags))) errs.push('tags not valid (v2 list only)');
+  else {
+    const tg = Array.isArray(d.tags) ? d.tags : [];
+    const bt: number[] = [], st = new Set<number>();
+    for (const g of tg) { const c = Number(g?.chapter); if (!chapters.includes(c) || !TAGS.includes(g?.tag) || st.has(c)) bt.push(c); st.add(c); }
+    if (bt.length) bad['tag not valid (chapter, tag or twice)'] = bt;
+    if (o.split) { const un = chapters.filter((c) => !st.has(c)); if (un.length) bad['chapter not tagged'] = un; }
+  }
   for (const [k, ids] of Object.entries(bad)) if (ids.length) errs.push(`${k}: ${[...new Set(ids)].sort((a, b) => a - b).join(', ')}`);
   return errs;
 }
@@ -68,3 +89,5 @@ export function sheetDecision(it: ReviewItem, e: ItemDecision): string {
   if (needsRef(it.cls, e.choice)) return `reference is ${e.ref ?? it.refs[0]}`;
   return 'ok';
 }
+// The tags of a checked file, by chapter (empty for a v1 file).
+export const tagsOf = (d: Decisions): Map<number, Tag> => new Map((d.tags ?? []).map((g) => [g.chapter, g.tag]));

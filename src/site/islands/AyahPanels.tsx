@@ -43,6 +43,7 @@ import { goReplace } from '../client/nav.ts';
 import { asPageHref, pageHref } from '../client/view.ts';
 import { mushafHash } from '../../core/mushaf.ts';
 import { revealRow } from '../client/reveal.ts';
+import { headerBottom } from '../client/place.ts';
 import { useRecitation } from '../client/use-recitation.ts';
 import type { Engine, Names } from '../client/recitation.ts';
 import { fill, refNode } from '../client/fill.ts';
@@ -286,7 +287,29 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
   }
   // FIND-BX: a slower double click (past DOUBLE_CLICK_MS) has its second click land on the dimmed
   // area just after the panel opened; that click does not close it again, so the panel never flickers.
-  useEffect(() => { if (act) { actAt.current = performance.now(); openModal(actDlg.current, '[data-act-title]'); } }, [act]);
+  useEffect(() => {
+    if (!act) return;
+    actAt.current = performance.now();
+    openModal(actDlg.current, '[data-act-title]');
+    // Kit v54 (D-474 A, mockup P4): the ayah the panel acts on is marked (tint and start edge) and
+    // brought just above the panel, or to the top under the header when it is taller than the room
+    // left, in one jump. The page lock (D-425) does not stop a scroll
+    // made by the page itself.
+    const row = rowOf(act);
+    if (!row) return;
+    row.classList.add('ayah-chosen');
+    const place = () => {
+      const sheet = actDlg.current?.getBoundingClientRect();
+      if (!sheet) return;
+      const r = row.getBoundingClientRect();
+      const top = headerBottom() + 8, bottom = sheet.top - 8;
+      const delta = r.height > bottom - top ? r.top - top : r.bottom > bottom ? r.bottom - bottom : r.top < top ? r.top - top : 0;
+      // A jump, not a glide: the panel's page lock (D-425, D-412) must not meet a scroll still running.
+      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+    };
+    requestAnimationFrame(place);
+    return () => row.classList.remove('ayah-chosen');
+  }, [act]);
 
   function playFrom(a: number) {
     if (!engine) return;
@@ -513,7 +536,7 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
             <span>{fill(lang, 'copyRef', { ref: refNode(s, a) })}</span></button>
         </div>
-        <p className="hint sheet-note" data-act-note>{t(lang, 'bookmarkDeviceOnly')}</p>
+        {/* Kit v54 (D-478 A): no privacy sentence in the panel (it is on Saved and Settings). */}
         <p className="msg sheet-status" role="status" aria-live="polite" data-act-status>{msgNode(msg, a)}</p>
       </div>
     );

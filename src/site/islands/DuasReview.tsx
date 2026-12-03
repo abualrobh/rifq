@@ -10,11 +10,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { STRINGS } from '../../core/strings.ts';
-import { checkDecisions, choicesFor, DECISIONS_FORMAT, needsRef, REVIEW_KEY, type Choice, type Decisions, type ReviewItem } from '../../core/duas-review.ts';
+import { checkDecisions, choicesFor, DECISIONS_FORMAT, DECISIONS_V, needsRef, REVIEW_KEY, TAGS, type Choice, type Decisions, type ReviewItem, type Tag } from '../../core/duas-review.ts';
 
 type Entry = { choice?: Choice; ref?: string; note?: string };
-type Saved = { v: 1; data: string; items: Record<string, Entry>; titles: Record<string, string> };
-type Props = { items: ReviewItem[]; chapters: number[]; data: string; commit: string };
+// Kit v54 (D-492 A): tags, each chapter's tag (dua or dhikr), kept in the same review state (a state
+// saved before kit v54 has none and is still read).
+type Saved = { v: 1; data: string; items: Record<string, Entry>; titles: Record<string, string>; tags?: Record<string, Tag> };
+type Props = { items: ReviewItem[]; chapters: number[]; data: string; commit: string; overridden?: number[] };
+const TAG_LABEL: Record<Tag, string> = { dua: `${STRINGS.ar.duasCardDuas} · ${STRINGS.en.duasCardDuas}`, dhikr: `${STRINGS.ar.duasCardAdhkar} · ${STRINGS.en.duasCardAdhkar}` };
 
 const both = (k: 'devReviewOk' | 'devReviewRemove') => `${STRINGS.ar[k]} · ${STRINGS.en[k]}`;
 function label(c: Choice, it: ReviewItem): string {
@@ -32,16 +35,17 @@ function readSaved(data: string): { s: Saved | null; warn: string } {
   if (raw === null) return { s: null, warn: '' };
   try {
     const s = JSON.parse(raw) as Saved;
-    if (!s || s.v !== 1 || typeof s.items !== 'object' || typeof s.titles !== 'object') throw new Error('shape');
+    if (!s || s.v !== 1 || typeof s.items !== 'object' || typeof s.titles !== 'object' || (s.tags !== undefined && typeof s.tags !== 'object')) throw new Error('shape');
     if (s.data !== data) return { s: null, warn: 'Choices saved on this device are for other data files (a different data SHA-256): they are not loaded. Choices you make now replace them.' };
     return { s, warn: '' };
   } catch { return { s: null, warn: 'The choices saved on this device could not be read: they are not loaded. Choices you make now replace them.' }; }
 }
 
-export default function DuasReview({ items, chapters, data, commit }: Props) {
+export default function DuasReview({ items, chapters, data, commit, overridden = [] }: Props) {
   const [ready, setReady] = useState(false);
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const [titles, setTitles] = useState<Record<string, string>>({});
+  const [tags, setTags] = useState<Record<string, Tag>>({});
   const [warn, setWarn] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [undecided, setUndecided] = useState(false);
@@ -52,7 +56,7 @@ export default function DuasReview({ items, chapters, data, commit }: Props) {
 
   useEffect(() => {
     const r = readSaved(data);
-    if (r.s) { setEntries(r.s.items); setTitles(r.s.titles); }
+    if (r.s) { setEntries(r.s.items); setTitles(r.s.titles); setTags(r.s.tags ?? {}); }
     setWarn(r.warn);
     if (r.warn.startsWith('Storage is blocked')) setBlocked(true);
     const it = new Map<number, Element>(), tt = new Map<number, Element>();
@@ -65,29 +69,32 @@ export default function DuasReview({ items, chapters, data, commit }: Props) {
   // Saved on every change (after the first read).
   useEffect(() => {
     if (!ready || blocked) return;
-    try { localStorage.setItem(REVIEW_KEY, JSON.stringify({ v: 1, data, items: entries, titles } satisfies Saved)); }
+    try { localStorage.setItem(REVIEW_KEY, JSON.stringify({ v: 1, data, items: entries, titles, tags } satisfies Saved)); }
     catch { setBlocked(true); setWarn('Storage is blocked on this device: your choices are kept only while this page stays open. Export before you leave.'); }
-  }, [entries, titles, ready, blocked, data]);
+  }, [entries, titles, tags, ready, blocked, data]);
 
-  const decided = useMemo(() => items.filter((it) => done(it, entries[it.id])).length, [items, entries]);
+  // Kit v54 (D-498, D-502): items decided in the decision log count as decided; no choice is shown.
+  const isDone = (it: ReviewItem, e: Entry | undefined) => overridden.includes(it.id) || done(it, e);
+  const decided = useMemo(() => items.filter((it) => isDone(it, entries[it.id])).length, [items, entries]);
   // The cards show whether they are decided (for the "undecided only" filter).
   useEffect(() => {
     if (!ready) return;
-    for (const it of items) document.querySelector(`[data-du-check="${it.id}"]`)?.toggleAttribute('data-rv-decided', done(it, entries[it.id]));
+    for (const it of items) document.querySelector(`[data-du-check="${it.id}"]`)?.toggleAttribute('data-rv-decided', isDone(it, entries[it.id]));
   }, [entries, items, ready]);
   useEffect(() => { document.body.toggleAttribute('data-rv-undecided', undecided); }, [undecided]);
 
   const set = (id: number, e: Entry) => setEntries((x) => ({ ...x, [id]: { ...x[id], ...e } }));
-  const allNM = items.filter((it) => !it.held && (it.cls === 'N' || it.cls === 'M') && !entries[it.id]?.choice);
+  const allNM = items.filter((it) => !it.held && !overridden.includes(it.id) && (it.cls === 'N' || it.cls === 'M') && !entries[it.id]?.choice);
   const markAll = () => { setEntries((x) => { const y = { ...x }; for (const it of allNM) y[it.id] = { ...y[it.id], choice: 'ok' }; return y; }); setConfirmAll(false); };
 
   const build = (): Decisions => ({
-    format: DECISIONS_FORMAT, v: 1, commit, data, created: new Date().toISOString(),
-    items: items.filter((it) => entries[it.id]?.choice).map((it) => {
+    format: DECISIONS_FORMAT, v: DECISIONS_V, commit, data, created: new Date().toISOString(),
+    items: items.filter((it) => entries[it.id]?.choice && !overridden.includes(it.id)).map((it) => {
       const e = entries[it.id]!;
       const ref = needsRef(it.cls, e.choice!) ? (e.ref ?? (it.refs.length === 1 ? it.refs[0] : undefined)) : undefined;
       return { id: it.id, choice: e.choice!, ...(ref ? { ref } : {}), ...(e.note?.trim() ? { note: e.note.trim() } : {}) };
     }),
+    tags: chapters.filter((c) => TAGS.includes(tags[c])).map((c) => ({ chapter: c, tag: tags[c] })),
     titles: Object.entries(titles).filter(([, v]) => v.trim()).map(([k, v]) => { const [c, lang] = k.split('-'); return { chapter: Number(c), lang: lang as 'ar' | 'en', text: v.trim() }; }).sort((a, b) => a.chapter - b.chapter || a.lang.localeCompare(b.lang)),
   });
   const doExport = async () => {
@@ -104,7 +111,8 @@ export default function DuasReview({ items, chapters, data, commit }: Props) {
     try { await navigator.clipboard.writeText(text); setCopied('Copied to the clipboard.'); }
     catch { setCopied('The clipboard is not available: select the text below and copy it.'); }
   };
-  const problems = out ? checkDecisions(JSON.parse(out), items, chapters, data) : [];
+  const problems = out ? checkDecisions(JSON.parse(out), items, chapters, data, { overridden }) : [];
+  const tagged = chapters.filter((c) => TAGS.includes(tags[c])).length;
 
   return (
     <section className="du-rv-bar" aria-labelledby="du-rv-h" data-rv>
@@ -112,6 +120,7 @@ export default function DuasReview({ items, chapters, data, commit }: Props) {
       <p>Choose for each item below. Your choices stay on this device until you export them; this page sends nothing anywhere.</p>
       {warn && <p className="msg" role="status" data-rv-warn>{warn}</p>}
       <p data-rv-progress><strong>{decided}</strong> / {items.length} decided</p>
+      <p data-rv-tag-progress><strong>{tagged}</strong> / {chapters.length} chapters tagged (D-492 A, in Chapter titles and tags at the end)</p>
       <div className="du-rv-row">
         <button type="button" className="btn" aria-pressed={undecided} onClick={() => setUndecided(!undecided)} data-rv-filter>Undecided only</button>
         {!confirmAll
@@ -124,7 +133,7 @@ export default function DuasReview({ items, chapters, data, commit }: Props) {
         {problems.length > 0 && <p className="msg" data-rv-problems>Not complete yet (the converter will stop on these): {problems.join('; ')}</p>}
         <textarea className="du-rv-out" readOnly value={out} aria-label="Decisions file" rows={6} data-rv-out />
       </>}
-      {ready && items.map((it) => { const el = slots.items.get(it.id); if (!el) return null; const e = entries[it.id] ?? {}; return createPortal(
+      {ready && items.map((it) => { const el = slots.items.get(it.id); if (!el) return null; const e = entries[it.id] ?? {}; if (overridden.includes(it.id)) return createPortal(<p className="du-rv-state" data-rv-state="override">Decided in the decision log (D-498 or D-502, kit v54): shown as surahs 112 to 114. No choice needed.</p>, el, `i${it.id}`); return createPortal(
         <div className="du-rv-item" role="group" aria-label={`Decision for item ${it.id}`}>
           <div className="du-rv-row">
             {choicesFor(it.cls, it.held).map((c) => <button key={c} type="button" className="btn du-rv-b" aria-pressed={e.choice === c} onClick={() => set(it.id, { choice: c })} data-rv-choice={c}>{label(c, it)}</button>)}
@@ -138,6 +147,9 @@ export default function DuasReview({ items, chapters, data, commit }: Props) {
         </div>, el, `i${it.id}`); })}
       {ready && chapters.map((c) => { const el = slots.titles.get(c); if (!el) return null; return createPortal(
         <div className="du-rv-row">
+          <span className="du-rv-row" role="group" aria-label={`Tag for chapter ${c}`} data-rv-tag-group={c}>
+            {TAGS.map((g) => <button key={g} type="button" className="btn du-rv-b" aria-pressed={tags[c] === g} onClick={() => setTags((x) => ({ ...x, [c]: g }))} data-rv-tag={g}>{TAG_LABEL[g]}</button>)}
+          </span>
           <label className="du-rv-note">Arabic fix (optional) <input type="text" lang="ar" dir="rtl" value={titles[`${c}-ar`] ?? ''} onChange={(ev) => setTitles((x) => ({ ...x, [`${c}-ar`]: ev.target.value }))} data-rv-title-ar /></label>
           <label className="du-rv-note">English fix (optional) <input type="text" lang="en" value={titles[`${c}-en`] ?? ''} onChange={(ev) => setTitles((x) => ({ ...x, [`${c}-en`]: ev.target.value }))} data-rv-title-en /></label>
         </div>, el, `t${c}`); })}

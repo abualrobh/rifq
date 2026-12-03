@@ -99,6 +99,9 @@ for (const [lang, vp] of [['ar', DESKTOP], ['en', DESKTOP], ['ar', MOBILE], ['en
     await page.goto(`${base(lang)}settings/`);
     await hydrated(page);
     await page.click(`[data-set-lang-link="${lang === 'ar' ? 'en' : 'ar'}"]`);
+    // Kit v54: wait for the other language's Settings page before tapping Saved (the old page was
+    // already hydrated, so the tap could land on it while the in-place change was still loading).
+    await expect(page).toHaveURL(new RegExp(`${base(lang === 'ar' ? 'en' : 'ar')}settings/$`));
     await hydrated(page);
     await page.click('nav[data-tabbar]:visible a[data-tab="saved"]');
     await hydrated(page);
@@ -111,7 +114,8 @@ test('TP3-08: removing one bookmark through the product removes only that one', 
   await seed(context, { v: 1, b: [[1, 1], [2, 2], [3, 3]], l: null });
   await page.goto('/saved/');
   await hydrated(page);
-  await page.click('[data-bm="2:2"] button');
+  await page.click('[data-bm="2:2"] [data-bm-more]'); // kit v54 (D-479 A): Remove is under the options button
+  await page.click('[data-bm="2:2"] [data-bm-remove]');
   logRemoval('TP3-08', 'removed bookmark 2:2 through the Saved screen, disposable profile');
   await expect(page.locator('[data-saved-status]')).toHaveText(t('ar', 'removed'));
   await page.reload();

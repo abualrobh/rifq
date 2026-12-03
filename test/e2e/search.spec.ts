@@ -1,7 +1,7 @@
 // RQ-002 browser tests against the local build. Queries are picked from the source by program at
 // run time (never typed by hand), and expected results come from a brute-force scan of the source.
 // The search form is the D-027 rules approved under D-072 and D-073 (src/core/variants.ts).
-import { test, expect, src, surahs, N, MOBILE, STRICT, hydrated, noOverflow, utf8, sliceOf, NET4G, openSearch, settle, BANNER } from './helpers.ts';
+import { test, expect, src, surahs, N, MOBILE, STRICT, hydrated, noOverflow, utf8, sliceOf, NET4G, openSearch, settle } from './helpers.ts';
 import { NOT_WORD, WORD_SPLIT } from '../../src/core/fold.ts';
 import { foldQuery, foldTerm } from '../../src/core/variants.ts';
 import { t } from '../../src/core/strings.ts';
@@ -84,7 +84,7 @@ test('prototype fix: a search sent before the island loads works, by POST, with 
   expect(refs).toEqual(brute(PHRASE).slice(0, 50));
   const texts = await page.$$eval('li[data-res] p.ayah', (ps) => ps.map((p) => p.textContent!));
   texts.forEach((x, i) => { const [s, a] = refs[i].split(':').map(Number); expect(utf8(x).equals(sliceOf(s, a)), refs[i]).toBe(true); });
-  await expect(page.locator('.banner')).toHaveText(t('ar', BANNER));
+  await expect(page.locator('.banner')).toHaveCount(0); // kit v54 (D-491 A)
   expect(await page.locator('script').count()).toBe(0);
   for (const x of seen) expect(new URL(x.url).hostname).toBe('127.0.0.1');
   await ctx.close();

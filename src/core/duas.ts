@@ -151,7 +151,7 @@ export const anomalyKey = (a: Anomaly) => `${a.kind}|${a.id}|${a.detail}`;
 // hamza seats (U+0623 to U+0626) already match: the folding composes their decomposed forms. Never
 // applied to displayed text, which stays as stored.
 const MADDA = String.fromCodePoint(0x622), MADDA_DEC = String.fromCodePoint(0x627, 0x653);
-export const matchWords = (s: string) => lettersOnlyWords(s.split(MADDA).join(MADDA_DEC));
+export const matchWords = (s: string): string[] => lettersOnlyWords(s.split(MADDA).join(MADDA_DEC));
 export type QuranAyah = { sora: number; aya_no: number; aya_text: string; aya_text_emlaey?: string };
 type QWord = { w: string; s: number; a: number; k: number; first: boolean; last: boolean };
 export type QuranWords = { form: 'uthmani' | 'emlaey'; words: QWord[]; tri: Map<string, number[]> };
@@ -298,13 +298,21 @@ export function dayIndex(y: number, m: number, d: number, n: number): number {
 // decision from the review sheet (none in the draft mapping).
 // Kit v52 (D-468 B): exception 'd157' records Hamzeh's choice to show a held item as printed; the
 // build still holds it (D-157) until that exception is decided and built.
-export type MapEntry = { id: number; cls: Match['cls']; refs: string[]; confirmed: boolean; decision?: 'ok' | 'leave-out' | 'as-n'; exception?: 'd157' };
-export type Shown = 'quran' | 'text' | 'hidden';
+// Kit v54 (D-498 to D-502): surahs, an item shown as whole surahs from RIFQ's file (each under its
+// surah title, the basmala above each, D-499), recorded by a converter override keyed by its decision
+// ID (scripts/duas.ts DECISION_OVERRIDES). before: the last item word of the source text shown above
+// the surahs; after: the first item word of the source text shown below them (D-500, D-502). Word
+// numbers count matchWords() words from 1.
+export type SurahsShow = { decision: string; surahs: number[]; before?: number; after?: number };
+export type MapEntry = { id: number; cls: Match['cls']; refs: string[]; confirmed: boolean; decision?: 'ok' | 'leave-out' | 'as-n'; exception?: 'd157'; surahs?: SurahsShow };
+export type Shown = 'quran' | 'text' | 'hidden' | 'surahs';
 // quran: the ayat from RIFQ's file (confirmed Q or P). text: the source text unchanged in the
 // interface font (N; M, with links only to confirmed ayat; X shown as N by decision). hidden: left
 // out, an unconfirmed Q or P, or an undecided X (AC18).
 export function shownAs(e: MapEntry): Shown {
   if (e.decision === 'leave-out') return 'hidden';
+  if (e.surahs) return 'surahs'; // D-498, D-502
+
   // Kit v52 (D-468 B): "as printed in the book" shows the source text for any class (P and X; Q is
   // never offered it). Before, a P item marked "show as N" stayed hidden.
   if (e.decision === 'as-n') return 'text';
@@ -324,4 +332,63 @@ export type TitleOverride = { chapter: number; lang: 'ar' | 'en'; text: string; 
 export function titleFor(c: HisnChapter, lang: 'ar' | 'en', o: TitleOverride[]): string {
   const x = o.find((t) => t.chapter === c.id && t.lang === lang);
   return x ? x.text : lang === 'ar' ? c.titleAr : c.titleEn;
+}
+
+// ----- Kit v54 (D-498 to D-502): the source text around the surahs, cut code point for code point -----
+// The words of the item (matchWords) give the cut: the text above the surahs is the source from its
+// first character to the first letter of word before+1, without the spaces and ornate brackets
+// (U+FD3E, U+FD3F) that end it; the text below is the source from the first character after word
+// after-1 that is not a space or an ornate bracket, to the end. Either cut must hold exactly the item's
+// words 1..before (or after..last), and the source must start (or end) with it; otherwise the build
+// stops (DuasCheckError 'surahs-cut'). Nothing is ever added or changed.
+const isOrn = (c: string) => c === ORN_C || c === ORN_O;
+function wordStart(ar: string, k: number): number {
+  for (let c = 1; c <= ar.length; c++) if (matchWords(ar.slice(0, c)).length >= k) return c - 1;
+  return -1;
+}
+function wordEnd(ar: string, W: string[], k: number): number {
+  for (let c = 1; c <= ar.length; c++) { const w = matchWords(ar.slice(0, c)); if (w.length >= k && w[k - 1] === W[k - 1]) { while (c < ar.length && MARK.test(ar[c])) c++; return c; } }
+  return -1;
+}
+export function surahsCuts(id: number, ar: string, sh: SurahsShow): { before: string | null; after: string | null; quranWords: [number, number] } {
+  const W = matchWords(ar);
+  let before: string | null = null, after: string | null = null;
+  if (sh.before) {
+    let x = wordStart(ar, sh.before + 1);
+    if (x < 0) fail('surahs-cut', id);
+    while (x > 0 && (/\s/.test(ar[x - 1]) || isOrn(ar[x - 1]))) x--;
+    before = ar.slice(0, x);
+    if (!ar.startsWith(before) || JSON.stringify(matchWords(before)) !== JSON.stringify(W.slice(0, sh.before))) fail('surahs-cut', id);
+  }
+  if (sh.after) {
+    let y = wordEnd(ar, W, sh.after - 1);
+    if (y < 0) fail('surahs-cut', id);
+    while (y < ar.length && (/\s/.test(ar[y]) || isOrn(ar[y]))) y++;
+    after = ar.slice(y);
+    if (!ar.endsWith(after) || JSON.stringify(matchWords(after)) !== JSON.stringify(W.slice(sh.after - 1))) fail('surahs-cut', id);
+  }
+  return { before, after, quranWords: [(sh.before ?? 0) + 1, sh.after ? sh.after - 1 : W.length] };
+}
+// The words between the cuts must be, letters only with spaces removed (the classifier's tolerance),
+// for each surah in order: the letters of 1:1 (the basmala) when the item has it there, then each of
+// its ayat, in either spelling of RIFQ's file. Returns the problems (refs and word numbers only).
+export function surahsMatch(ar: string, sh: SurahsShow, cut: [number, number], list: QuranAyah[]): string[] {
+  const W = matchWords(ar).slice(cut[0] - 1, cut[1]);
+  const I = W.join('');
+  const at = (s: number, a: number) => list.find((y) => y.sora === s && y.aya_no === a);
+  const forms = (x: QuranAyah | undefined) => (x ? [lettersOnlyWords(x.aya_text).join(''), lettersOnlyWords(x.aya_text_emlaey ?? '').join('')].filter(Boolean) : []);
+  const basm = forms(at(1, 1));
+  const errs: string[] = [];
+  let p = 0;
+  for (const s of sh.surahs) {
+    const b = basm.find((f) => I.startsWith(f, p));
+    if (b) p += b.length;
+    for (let a = 1; at(s, a); a++) {
+      const f = forms(at(s, a)).find((x) => I.startsWith(x, p));
+      if (!f) { errs.push(`${s}:${a} not at its place`); return errs; }
+      p += f.length;
+    }
+  }
+  if (p !== I.length) errs.push('words left over between the cuts');
+  return errs;
 }
