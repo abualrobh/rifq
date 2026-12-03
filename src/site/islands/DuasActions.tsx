@@ -31,8 +31,9 @@ export function itemShareText(card: HTMLElement, btn: HTMLElement): string {
 // (the text as stored, RIFQ's ayat as the reader shows them) and the data the page gives on the Share
 // button. Items 70, 76 and 99: one surah per image, with its title and the basmala (D-512), the
 // source text before (99) or after it on the first or last image.
-export function hisnCards(lang: Lang, card: HTMLElement, b: HTMLElement): Card[] {
-  const tx = (e: Element | null) => e?.textContent ?? '';
+// Kit v55.1 (FIND-GS): `used` receives every element whose text is drawn, for verifySource.
+export function hisnCards(lang: Lang, card: HTMLElement, b: HTMLElement, used: Element[] = []): Card[] {
+  const tx = (e: Element | null) => { if (e) used.push(e); return e?.textContent ?? ''; };
   const d = b.dataset;
   const base = { lang, t1: d.shareT1 ?? '', t2: d.shareT2 ?? '' };
   const quranSrc = t(lang, 'shareQuranSource', { quranSource: t(lang, 'quranSourceShort') }), hisnSrc = t(lang, 'shareHisnSource');
@@ -45,16 +46,16 @@ export function hisnCards(lang: Lang, card: HTMLElement, b: HTMLElement): Card[]
       if (i === 0 && before) blocks.push({ font: 'text', src: tx(before) });
       blocks.push({ font: 'title', src: tx(sec.querySelector('[data-du-surah-title]')), dir: lang === 'ar' ? 'rtl' : 'ltr' });
       blocks.push({ font: 'quran', src: tx(sec.querySelector('[data-du-basmala]')) });
-      blocks.push({ font: 'quran', src: [...sec.querySelectorAll('p.ayah')].map(tx).join(' ') });
+      blocks.push({ font: 'quran', src: [...sec.querySelectorAll('p.ayah')].map((e) => tx(e)).join(' ') });
       if (i === surahs.length - 1 && after) blocks.push({ font: 'text', src: tx(after) });
       return { ...base, what: `hisn-${d.id ?? ''}-${i + 1}of${surahs.length}`, t3: t(lang, 'sharePartOf', { i: i + 1, n: surahs.length }), body: { kind: 'blocks', blocks: blocks.filter((x) => x.src) }, pill: i === surahs.length - 1 ? pill : undefined, sources: [quranSrc, hisnSrc] } as Card;
     });
   }
-  const ayat = [...card.querySelectorAll('[data-du-q] p.ayah')].map(tx);
-  if (ayat.length) return [{ ...base, what: `hisn-${d.id ?? ''}`, body: { kind: 'flow', font: 'quran', src: ayat.join(' ') }, pill, refs: tx(card.querySelector('[data-du-ref]')) || undefined, sources: [quranSrc, hisnSrc] }];
+  const ayat = [...card.querySelectorAll('[data-du-q] p.ayah')].map((e) => tx(e));
+  if (ayat.length) return [{ ...base, what: `hisn-${d.id ?? ''}`, body: { kind: 'flow', font: 'quran', src: ayat.join(' ') }, pill, refs: card.querySelector('[data-du-ref]')?.textContent || undefined, sources: [quranSrc, hisnSrc] }];
   const text = tx(card.querySelector('[data-du-text]'));
   if (!text) return [];
-  const refs = card.querySelector('.du-ayat') ? tx(card.querySelector('.du-ayat')) : undefined;
+  const refs = card.querySelector('.du-ayat')?.textContent ?? undefined;
   return [{ ...base, what: `hisn-${d.id ?? ''}`, body: { kind: 'flow', font: 'text', src: text }, pill, refs, sources: [hisnSrc] }];
 }
 
@@ -115,9 +116,10 @@ export default function DuasActions({ lang }: { lang: Lang }) {
           if (r === 'copied') say(t(lang, 'shareCopied'));
           else if (r === 'dialog') setCopy(text);
         };
-        const cards = hisnCards(lang, card, b);
+        const used: Element[] = [];
+        const cards = hisnCards(lang, card, b, used);
         if (!cards.length) { void textShare(); return; }
-        void import('../client/share-sheet.ts').then((m) => m.openShare({ lang, sub: b.dataset.shareT1 ?? '', previewRef: b.dataset.shareT1 ?? '', primary: 'shareImageBtn', cards, textShare: () => void textShare() }, b));
+        void import('../client/share-sheet.ts').then((m) => m.openShare({ lang, sub: b.dataset.shareT1 ?? '', previewRef: b.dataset.shareT1 ?? '', primary: 'shareImageBtn', cards, textShare: () => void textShare(), verify: () => m.verify(used) }, b));
         return;
       }
       if (b.hasAttribute('data-du-play') && eng) {

@@ -72,7 +72,10 @@ export const sizesFrom = (max: number, min: number, step = 2) => { const out: nu
 // near the even split, the best has (1) the fewest images whose last line is a single word, then
 // (2) the most even character counts. Null when no cut fits.
 export type Split = { parts: { range: Range; lines: Range[] }[] };
-export function balancedSplit(src: string, measure: Measure, width: number, maxLines: number, n: number): Split | null {
+// maxLines may differ for the last image (kit v55.1, QA v55 FIND-GR: the repeat count and the ayat line
+// go on the last image only, so the other images have room for more lines).
+export function balancedSplit(src: string, measure: Measure, width: number, maxLines: number | ((k: number, n: number) => number), n: number): Split | null {
+  const maxOf = typeof maxLines === 'number' ? () => maxLines : maxLines;
   const toks = tokens(src);
   const N = toks.length;
   if (N < n) return null;
@@ -91,7 +94,7 @@ export function balancedSplit(src: string, measure: Measure, width: number, maxL
     for (let k = 0; k < n; k++) {
       if (b[k + 1] <= b[k]) return;
       const r = lay(b[k], b[k + 1]);
-      if (r.over || r.lines.length > maxLines) return;
+      if (r.over || r.lines.length > maxOf(k, n)) return;
       if (r.words[r.words.length - 1] === 1 && b[k + 1] - b[k] > 1) lonely++;
       const l = len(b[k], b[k + 1]); mx = Math.max(mx, l); mn = Math.min(mn, l);
     }

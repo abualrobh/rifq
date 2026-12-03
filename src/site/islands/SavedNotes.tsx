@@ -11,6 +11,9 @@ import NotesData, { useNotes } from './NotesData.tsx';
 import NoteSheet, { type NoteDone } from './NoteSheet.tsx';
 import { DateShown, fillNodes, N } from './JourneyParts.tsx';
 
+// Kit v55.1 (V54-H1): "{surah name} · {ayah}", with a space each side of the dot, as the duas rows
+// (V51-H1). The line is one span, so the link's inline-flex box keeps the spaces.
+const SEP = ' \u00b7 ';
 type Props = { lang: Lang; counts: number[]; names: [string, string][] };
 export const PAGE = 50;
 const utcDay = (edited: string) => { const d = new Date(edited.replace('Z', ':00Z')); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
@@ -61,7 +64,7 @@ export default function SavedNotes({ lang, counts, names }: Props) {
           return (
             <li key={`${n.s}:${n.a}`} data-nt-row={`${n.s}:${n.a}`} data-nt-row-i={i}>
               {ok
-                ? <a id={id} className="nts-ref" href={ayahPath(lang, n.s, n.a)} data-nt-ref><bdi lang={nameLang}>{name(n.s)}</bdi>{' '}<bdi dir="ltr">{n.a}</bdi></a>
+                ? <a id={id} className="nts-ref" href={ayahPath(lang, n.s, n.a)} data-nt-ref><span data-nt-ref-line><bdi lang={nameLang}>{name(n.s)}</bdi>{SEP}<bdi dir="ltr">{n.a}</bdi></span></a>
                 : <p className="msg alert" id={id} data-nt-bad-ref>{t(lang, 'badRef', { s: n.s, a: n.a })}</p>}
               <p className="nts-text-row" dir="auto" data-nt-row-text>{n.text}</p>
               <div className="nts-row-foot">

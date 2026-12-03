@@ -19,9 +19,9 @@ const items = ch.items.map((id) => itemById(id)!).filter((x) => x.shown !== 'hid
 <Layout lang={lang} title={`${title} - ${t(lang, 'duasHubTitle')}`} alt={duasChapterPath(other, c)} tab="home" duasFooter>
   <div class="du-page" data-du-chapter={c}>
     {duas?.draft && <p class="banner du-dev-note" role="note" data-du-dev-note>{t(lang, 'duasDevNote')}</p>}
-    <div class="jn-head">
+    <div class="du-head">
       <a class="btn icon-btn rh-back" href={duasPath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-du-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-      <h1 class="home-title jn-title du-h1" tabindex="-1" lang={lang === 'ar' ? 'ar' : 'en'} data-du-title>{title}</h1>
+      <h1 class="home-title du-title du-h1" tabindex="-1" lang={lang === 'ar' ? 'ar' : 'en'} data-du-title>{title}</h1>
     </div>
     {dev && ch.hidden > 0 && <p class="hint du-hidden" data-du-hidden={ch.hidden}>{t(lang, 'itemsHidden', { n: ch.hidden })}</p>}
     <div class="du-items">

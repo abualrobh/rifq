@@ -341,7 +341,8 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
   // slices of it and checks the cut before drawing. The panel closes; the share sheet returns focus
   // to the ayah's actions button.
   function shareImage(a: number) {
-    const src = document.querySelector(`p.ayah[data-r="${s}:${a}"]`)?.textContent ?? '';
+    const el = document.querySelector(`p.ayah[data-r="${s}:${a}"]`);
+    const src = el?.textContent ?? '';
     if (!src) return;
     const j = juzOk ? juzOfAyah(juz, s, a) : 0;
     const t1 = t(lang, 'ayahActionsTitle', { name, a });
@@ -349,7 +350,7 @@ export default function AyahPanels({ lang, s, count, names, prevCount, last, juz
     const opener = rowOf(a)?.querySelector<HTMLElement>('button.ayah-act') ?? null;
     closeAct(false);
     void import('../client/share-sheet.ts').then((m) => m.openShare({
-      lang, sub: t2, previewRef: t1, primary: 'shareBtn',
+      lang, sub: t2, previewRef: t1, primary: 'shareBtn', verify: () => m.verify([el]),
       cards: [{ lang, what: `${s}-${a}`, t1, t2, body: { kind: 'flow', font: 'quran', src }, sources: [t(lang, 'shareQuranSource', { quranSource: t(lang, 'quranSourceShort') })] }],
     }, opener));
   }

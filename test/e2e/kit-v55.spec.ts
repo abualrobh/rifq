@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildSync } from 'esbuild';
 import { test, expect, hydrated, noOverflow, openAyah, BUILD, src, surahs, sliceOf, utf8 } from './helpers.ts';
-import { t, type Lang } from '../../src/core/strings.ts';
+import { duasChapterPath, t, type Lang } from '../../src/core/strings.ts';
 import { basmalaHead, hasBasmala } from '../../src/core/ayah-number.ts';
 import type { DuasView } from '../../scripts/duas-build.ts';
 
@@ -112,7 +112,7 @@ for (const lang of LANGS) {
   });
 }
 
-test('V55-03 (D-508 byte check, every ayah and every shown duas item, both sizes): the drawn lines, joined back, are RIFQ\'s file; at most 4 images; one image at most 1080x4096', async ({ browser }) => {
+test('V55-03 (D-508 byte check, every ayah, both sizes): the drawn lines, joined back, are RIFQ\'s file; at most 4 images; one image at most 1080x4096', async ({ browser }) => {
   test.setTimeout(900_000);
   const bundle = buildSync({ stdin: { contents: "import * as I from './src/site/client/share-image.ts'; import * as L from './src/core/share-layout.ts'; (window as any).__rs = { I, L };", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, format: 'iife', write: false, platform: 'browser', target: 'es2022' }).outputFiles[0].text;
   const { page } = await open(browser, '/2/', { lang: 'ar', w: 1280, bypassCSP: true });
@@ -151,44 +151,80 @@ test('V55-03 (D-508 byte check, every ayah and every shown duas item, both sizes
   expect(ok.checked).toBe(src.list.length * 2);
   expect(ok.maxParts).toBeLessThanOrEqual(4);
   expect(ok.maxTall).toBeLessThanOrEqual(4096);
-  // Shown duas items (development builds with the duas): text items, Quranic items, surahs items.
-  if (view) {
-    const items = view.items.filter((x) => x.shown !== 'hidden');
-    const ayahText = (s: number, a: number) => src.list.find((y) => y.sora === s && y.aya_no === a)!.aya_text;
-    const cards = items.map((x) => {
-      if (x.shown === 'text') return { id: x.id, blocks: [{ font: 'text', src: x.ar }] };
-      if (x.shown === 'quran') { const r = x.refs[0]; const srcs: string[] = []; for (let a = r.a; a <= r.b; a++) srcs.push(ayahText(r.s, a)); return { id: x.id, blocks: [{ font: 'quran', src: srcs.join(' ') }] }; }
-      return { id: x.id, surahs: x.surahs!.list.map((s, i, all) => ({ blocks: [...(i === 0 && x.surahs!.before ? [{ font: 'text', src: x.surahs!.before }] : []), { font: 'title', src: surahs[s - 1].ar }, { font: 'quran', src: B11 }, { font: 'quran', src: surahs[s - 1].items.map((y) => y.aya_text).join(' ') }, ...(i === all.length - 1 && x.surahs!.after ? [{ font: 'text', src: x.surahs!.after }] : [])] })) };
-    });
-    const r = await page.evaluate(async (cs) => {
-      const { I, L } = (window as unknown as { __rs: { I: typeof import('../../src/site/client/share-image.ts'); L: typeof import('../../src/core/share-layout.ts') } }).__rs;
-      await I.loadFonts([{ kind: 'text', px: 48, text: cs.map((c) => (('blocks' in c ? c.blocks : undefined) ?? []).map((b) => b.src).join(' ')).join(' ').slice(0, 20000) }, { kind: 'text', px: 40, text: 'a' }, { kind: 'title', px: 40, text: 'a' }]);
-      const out = { checked: 0, bad: [] as string[], none: [] as number[], maxParts: 0, tallBlocks: [] as string[] };
-      for (const size of ['portrait', 'square'] as const) for (const c of cs) {
-        if ('surahs' in c && c.surahs) {
-          for (const s of c.surahs) { const card = { lang: 'ar' as const, what: 'x', t1: 'a', t2: 'b', t3: 'c', body: { kind: 'blocks' as const, blocks: s.blocks as never }, sources: ['s1', 's2'] }; const o = I.options(card, size); if (o.none) out.none.push(c.id); if (o.blocksPx === null) out.tallBlocks.push(`${size}:${c.id}`); }
-          out.checked++; continue;
-        }
-        const b = c.blocks[0];
-        const card = { lang: 'ar' as const, what: 'x', t1: 'a', t2: 'b', body: { kind: 'flow' as const, font: b.font as 'text' | 'quran', src: b.src }, sources: ['s1'] };
-        const o = I.options(card, size); const p = o.plan!;
-        if (o.none) { out.none.push(c.id); continue; }
-        const lines = p.fixed ? L.slices(b.src, p.fixed.lines) : p.several ? p.several.split.parts.flatMap((q) => L.slices(b.src, q.lines)) : L.slices(b.src, p.tall!.lines);
-        if (p.several) out.maxParts = Math.max(out.maxParts, p.several.split.parts.length);
-        if (!L.checkDrawn(b.src, lines)) out.bad.push(`${size}:${c.id}`);
-        out.checked++;
-      }
-      return out;
-    }, cards);
-    test.info().annotations.push({ type: 'duas items', description: JSON.stringify({ ...r, bad: r.bad.length }) });
-    expect(r.bad).toEqual([]);
-    expect(r.maxParts).toBeLessThanOrEqual(4);
-    expect(r.none, 'every shown item has an image').toEqual([]);
-    test.info().annotations.push({ type: 'duas items without an image', description: JSON.stringify(r.none) });
-    console.log('V55-03 duas (counts and ids only):', JSON.stringify(r));
-  }
   await page.context().close();
 });
+
+// Kit v55.1 (QA v55 FIND-GR): the duas byte check measures the real cards, as the Share button makes
+// them on the chapter page (hisnCards: the hisn number head, the chapter title, the repeat pill, the
+// refs line, both source lines), with the product's own code, for every shown item, both sizes, both
+// languages. Every item has an image at both sizes; each flow card's lines joined back are the item's
+// text; the surahs cards are made in full (make() runs the D-508 check itself). The source check
+// (FIND-GS) passes on every unchanged item.
+for (const lang of LANGS) {
+  test(`V55-03b (D-508 byte check, FIND-GR, FIND-GS): every shown duas item, real cards, both sizes, an image at each; ${lang}`, async ({ browser }) => {
+    test.skip(!view, 'needs the duas');
+    test.setTimeout(900_000);
+    const bundle = buildSync({ stdin: { contents: "import * as I from './src/site/client/share-image.ts'; import * as L from './src/core/share-layout.ts'; import { hisnCards } from './src/site/islands/DuasActions.tsx'; import { verifySource } from './src/site/client/source-check.ts'; (window as any).__rs = { I, L, hisnCards, verifySource };", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, format: 'iife', write: false, platform: 'browser', target: 'es2022', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' } }).outputFiles[0].text;
+    const chapters = [...new Set(view!.items.filter((x) => x.shown !== 'hidden').map((x) => x.chapter))];
+    const { page } = await open(browser, home(lang), { lang, w: 1280, bypassCSP: true });
+    const tot = { items: 0, cases: 0, cards: 0, none: [] as string[], bad: [] as string[], unverified: [] as number[], maxParts: 0, partsOf: {} as Record<string, number> };
+    for (const ch of chapters) {
+      await page.goto(duasChapterPath(lang, ch));
+      await page.addScriptTag({ content: bundle });
+      const r = await page.evaluate(async (lang) => {
+        type RS = { I: typeof import('../../src/site/client/share-image.ts'); L: typeof import('../../src/core/share-layout.ts'); hisnCards: typeof import('../../src/site/islands/DuasActions.tsx').hisnCards; verifySource: typeof import('../../src/site/client/source-check.ts').verifySource };
+        const { I, L, hisnCards, verifySource } = (window as unknown as { __rs: RS }).__rs;
+        const out = { items: 0, cases: 0, cards: 0, none: [] as string[], bad: [] as string[], unverified: [] as number[], maxParts: 0, partsOf: {} as Record<string, number> };
+        for (const card of document.querySelectorAll<HTMLElement>('[data-du-item]')) {
+          const b = card.querySelector<HTMLElement>('[data-du-share]');
+          if (!b) continue;
+          const id = Number(card.dataset.duItem);
+          const used: Element[] = [];
+          const cards = hisnCards(lang, card, b, used);
+          if (!cards.length) { out.none.push(`${id}:no-card`); continue; }
+          if (!(await verifySource(used))) out.unverified.push(id);
+          out.items++;
+          for (const size of ['portrait', 'square'] as const) {
+            out.cases++;
+            let parts = 0;
+            for (const c of cards) {
+              out.cards++;
+              await I.cardFonts(c);
+              const o = I.options(c, size);
+              if (o.none) { out.none.push(`${size}:${id}`); continue; }
+              if (c.body.kind === 'flow') {
+                const src = c.body.src, p = o.plan!;
+                const lines = p.fixed ? L.slices(src, p.fixed.lines) : p.several ? p.several.split.parts.flatMap((q) => L.slices(src, q.lines)) : L.slices(src, p.tall!.lines);
+                if (!L.checkDrawn(src, lines) || lines.join(' ') !== src.trim().split(/[ \t\r\n]+/).join(' ')) out.bad.push(`${size}:${id}`);
+                parts += p.fixed ? 1 : p.several ? p.several.split.parts.length : 1;
+                if (p.tall && p.tall.height > 4096) out.bad.push(`${size}:${id}:tall`);
+              } else {
+                const m = await I.make(c, size, 'several').catch(() => null);
+                if (!m) { out.bad.push(`${size}:${id}:make`); continue; }
+                for (const u of m.urls) URL.revokeObjectURL(u);
+                parts += m.parts;
+              }
+            }
+            if (cards.length === 1) out.maxParts = Math.max(out.maxParts, parts);
+            if (id === 4) out.partsOf[size] = parts;
+          }
+        }
+        return out;
+      }, lang);
+      tot.items += r.items; tot.cases += r.cases; tot.cards += r.cards; tot.none.push(...r.none); tot.bad.push(...r.bad); tot.unverified.push(...r.unverified);
+      tot.maxParts = Math.max(tot.maxParts, r.maxParts); Object.assign(tot.partsOf, r.partsOf);
+    }
+    test.info().annotations.push({ type: 'duas items (real cards)', description: JSON.stringify(tot) });
+    console.log(`V55-03b ${lang} (counts and ids only):`, JSON.stringify(tot));
+    expect(tot.items).toBe(view!.items.filter((x) => x.shown !== 'hidden').length);
+    expect(tot.none, 'every shown item has an image at both sizes').toEqual([]);
+    expect(tot.bad).toEqual([]);
+    expect(tot.unverified).toEqual([]);
+    expect(tot.maxParts).toBeLessThanOrEqual(4);
+    expect(tot.partsOf.square, 'item 4 square').toBeGreaterThanOrEqual(1);
+    await page.context().close();
+  });
+}
 
 test('V55-04 (SP-3, SP-10, SP-11): duas: one Share opens the sheet, image first, text share kept; items 70, 76, 99 one surah per image', async ({ browser }) => {
   test.skip(!view || !view.items.some((x) => x.surahs), 'needs the reviewed duas mapping');
@@ -329,6 +365,166 @@ for (const lang of LANGS) {
     }
     expect((await page.request.get('/dev/duas-check/')).status()).toBe(404);
     expect((await page.request.get('/dev/duas-audio-check/')).status()).toBe(404);
+    await page.context().close();
+  });
+}
+
+// ---------- Kit v55.1 ----------
+const PG = (l: Lang, p: number) => `${home(l)}page/${p}/`;
+// Changes one code point of an element's first text node (no text is written here: the code point is
+// the next one after the element's own first letter).
+const TAMPER = (e: Element) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); const n = w.nextNode() as Text; const c = n.data.codePointAt(0)!; n.data = String.fromCodePoint(c + 1) + n.data.slice(String.fromCodePoint(c).length); };
+
+for (const lang of LANGS) {
+  test(`V55-10 (QA v55 FIND-GS): translate="no" on the reader and Mushaf ayat and the basmala; a changed ayah text in the page is not drawn or shared (data-share-check="source"), an unchanged one is; ${lang}`, async ({ browser }) => {
+    const { page } = await open(browser, `${home(lang)}2/`, { lang });
+    expect(await page.locator('p.ayah[data-r]').evaluateAll((es) => es.filter((e) => e.getAttribute('translate') !== 'no' || !/^[0-9a-f]{64}$/.test(e.getAttribute('data-h') ?? '')).length)).toBe(0);
+    await expect(page.locator('[data-basmala]')).toHaveAttribute('translate', 'no');
+    // Unchanged: shared.
+    await openAyah(page, 255);
+    await page.locator('dialog[data-ayah-panel] [data-act-share-image]').click();
+    await ready(page);
+    await expect(sheet(page)).toHaveAttribute('data-share-check', 'ok');
+    await sheet(page).locator('[data-share-close]').click();
+    // One letter changed in the page: refused, nothing drawn, Share and Save stay off.
+    await page.locator('p.ayah[data-r="2:255"]').evaluate(TAMPER);
+    await openAyah(page, 255);
+    await page.locator('dialog[data-ayah-panel] [data-act-share-image]').click();
+    await expect(sheet(page)).toHaveAttribute('data-share-state', 'failed', { timeout: 15000 });
+    await expect(sheet(page)).toHaveAttribute('data-share-check', 'source');
+    await expect(sheet(page).locator('[data-share-status]')).toHaveText(t(lang, 'shareFailed'));
+    await expect(sheet(page).locator('img[data-share-img]')).toHaveCount(0);
+    await expect(sheet(page).locator('[data-share-go]')).toBeDisabled();
+    await expect(sheet(page).locator('[data-share-save]')).toBeDisabled();
+    // The size change does not get past the check.
+    await sheet(page).locator('[data-share-size="square"]').check();
+    await expect(sheet(page)).toHaveAttribute('data-share-check', 'source');
+    await expect(sheet(page)).toHaveAttribute('data-share-state', 'failed');
+    expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared.length)).toBe(0);
+    await sheet(page).locator('[data-share-close]').click();
+    // Page mode: the same attributes.
+    await page.goto(PG(lang, 50));
+    await hydrated(page);
+    expect(await page.locator('p.ayah[data-r]').evaluateAll((es) => es.length > 0 && es.every((e) => e.getAttribute('translate') === 'no' && /^[0-9a-f]{64}$/.test(e.getAttribute('data-h') ?? '')))).toBe(true);
+    await page.context().close();
+  });
+
+  test(`V55-11 (QA v55 FIND-GS): duas: the item text, cut text, surah title, basmala and ayat carry translate="no" and the build-time hash; a changed item text is refused, the text share stays; ${lang}`, async ({ browser }) => {
+    test.skip(!view, 'needs the duas');
+    const it = view!.items.find((x) => x.shown === 'text')!;
+    const { page } = await open(browser, duasChapterPath(lang, it.chapter), { lang });
+    const bad = await page.locator('[data-du-text], [data-du-cut], [data-du-surah-title], [data-du-q] p.ayah').evaluateAll((es) => es.filter((e) => e.getAttribute('translate') !== 'no' && !e.closest('[translate="no"]')).length + es.filter((e) => !/^[0-9a-f]{64}$/.test(e.getAttribute('data-h') ?? '')).length);
+    expect(bad).toBe(0);
+    await page.locator(`[data-du-item="${it.id}"] [data-du-text]`).evaluate(TAMPER);
+    await page.locator(`[data-du-item="${it.id}"] [data-du-share]`).click();
+    await expect(sheet(page)).toHaveAttribute('data-share-state', 'failed', { timeout: 15000 });
+    await expect(sheet(page)).toHaveAttribute('data-share-check', 'source');
+    await expect(sheet(page).locator('[data-share-text]')).toBeEnabled();
+    expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared.length)).toBe(0);
+    // Items 70, 76, 99 (surahs): every part is checked; unchanged, they are shared.
+    const sx = view!.items.find((x) => x.surahs);
+    if (sx) {
+      await page.goto(duasChapterPath(lang, sx.chapter));
+      await hydrated(page);
+      const card = page.locator(`[data-du-item="${sx.id}"]`);
+      expect(await card.locator('[data-du-surah-title], [data-du-basmala], p.ayah').evaluateAll((es) => es.every((e) => /^[0-9a-f]{64}$/.test(e.getAttribute('data-h') ?? '')))).toBe(true);
+      await card.locator('[data-du-share]').click();
+      await ready(page);
+      await expect(sheet(page)).toHaveAttribute('data-share-check', 'ok');
+      await sheet(page).locator('[data-share-close]').click();
+      await card.locator('[data-du-basmala]').first().evaluate(TAMPER);
+      await card.locator('[data-du-share]').click();
+      await expect(sheet(page)).toHaveAttribute('data-share-check', 'source', { timeout: 15000 });
+    }
+    await page.context().close();
+  });
+}
+
+test('V55-12 (QA v55 FIND-GT): with the Quran font held back 4 s, the plan waits for it: the lines and images of 2:255, 2:102 and 2:282 equal those made with the font loaded', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const run = async (slow: boolean) => {
+    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: 390, height: 844 }, locale: 'ar', reducedMotion: 'reduce' });
+    await ctx.addInitScript(() => { try { localStorage.setItem('rifq.tips', '1p'); } catch { /* blocked */ } });
+    await ctx.addInitScript(CAPTURE);
+    if (slow) await ctx.route(/noto-naskh-arabic/, async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
+    const page = await ctx.newPage();
+    await page.goto('/2/');
+    await hydrated(page);
+    const out: Record<string, string> = {};
+    let early = false;
+    for (const a of [255, 102, 282]) {
+      await openAyah(page, a);
+      if (slow && a === 255) early = !(await page.evaluate(() => document.fonts.check('64px "Noto Naskh Arabic"', String.fromCodePoint(0x628))));
+      await page.locator('dialog[data-ayah-panel] [data-act-share-image]').click();
+      await ready(page);
+      out[a] = `${await sheet(page).getAttribute('data-share-parts')}|${await sheet(page).getAttribute('data-share-lines')}|${await sheet(page).getAttribute('data-share-px')}`;
+      await sheet(page).locator('[data-share-close]').click();
+    }
+    await ctx.close();
+    return { out, early };
+  };
+  const fast = await run(false), slow = await run(true);
+  test.info().annotations.push({ type: 'plans', description: JSON.stringify({ fast: fast.out, slow: slow.out, fontNotYetLoadedAtFirstTap: slow.early }) });
+  expect(slow.out).toEqual(fast.out);
+});
+
+for (const lang of LANGS) {
+  test(`V55-13 (QA v55 FIND-GU, D-520): the duas headings use their own classes (no journey class in a build without the journey), back link and title on one row; the surah blocks of items 70, 76, 99 centred, the reader not; ${lang}`, async ({ browser }) => {
+    test.skip(!view, 'needs the duas');
+    const { page } = await open(browser, `${home(lang)}duas/`, { lang });
+    for (const p of ['duas/', `duas/${view!.chapters[0].id}/`, 'duas/quran/']) {
+      await page.goto(`${home(lang)}${p}`);
+      await hydrated(page);
+      await expect(page.locator('.jn-head, .jn-title'), p).toHaveCount(0);
+      const h = page.locator('.du-head');
+      await expect(h, p).toHaveCount(1);
+      expect(await h.evaluate((e) => getComputedStyle(e).display), p).toBe('flex');
+      const [a, t1] = await Promise.all([h.locator('a').first().boundingBox(), h.locator('h1').boundingBox()]);
+      expect(Math.abs((a!.y + a!.height / 2) - (t1!.y + t1!.height / 2)), `${p}: back link and title on one row`).toBeLessThan(t1!.height / 2);
+      if (RELEASE) expect(await page.evaluate(() => [...document.querySelectorAll('[class]')].filter((e) => /(^|\s)(jn|nts|pry|pw)-/.test(e.getAttribute('class') ?? '')).length), p).toBe(0);
+    }
+    for (const id of [70, 76, 99]) {
+      const x = view!.items.find((y) => y.id === id);
+      if (!x?.surahs) continue;
+      await page.goto(duasChapterPath(lang, x.chapter));
+      const card = page.locator(`[data-du-item="${id}"]`);
+      for (const sel of ['[data-du-surah-title]', '[data-du-basmala]', '[data-du-q]']) expect(await card.locator(sel).first().evaluate((e) => getComputedStyle(e).textAlign), `${id} ${sel}`).toBe('center');
+    }
+    await page.goto(`${home(lang)}2/`);
+    expect(await page.locator('p.ayah[data-r="2:1"]').evaluate((e) => getComputedStyle(e).textAlign)).not.toBe('center');
+    await page.context().close();
+  });
+
+  test(`V55-14 (D-521): the "ayat in this text" line only on items that hold a whole ayah or surah; counted by id; items 92 and 93 without it; ${lang}`, async ({ browser }) => {
+    test.skip(!view || !view.items.some((x) => x.confirmed), 'needs the reviewed duas mapping');
+    const cand = view!.items.filter((x) => x.shown === 'text' && x.cls === 'M' && x.confirmed && x.refs.length);
+    const want = new Set(cand.filter((x) => (x.wholeRefs ?? []).length > 0).map((x) => x.id));
+    const { page } = await open(browser, home(lang), { lang });
+    const withLine: number[] = [], without: number[] = [];
+    for (const ch of [...new Set(view!.items.filter((x) => x.shown !== 'hidden').map((x) => x.chapter))]) {
+      await page.goto(duasChapterPath(lang, ch));
+      const r = await page.locator('[data-du-item]').evaluateAll((es) => es.map((e) => [Number((e as HTMLElement).dataset.duItem), e.querySelectorAll('.du-ayat').length, e.querySelectorAll('.du-ayat a').length] as const));
+      for (const [id, n] of r) (n ? withLine : without).push(id);
+      for (const [id, n, links] of r) if (n) expect(links, `item ${id}: one link per whole ref`).toBe(view!.items.find((y) => y.id === id)!.wholeRefs!.length);
+    }
+    test.info().annotations.push({ type: 'ayat line', description: JSON.stringify({ with: withLine.length, without: without.length, withIds: withLine, candidates: cand.length }) });
+    expect(withLine.sort((a, b) => a - b)).toEqual([...want].sort((a, b) => a - b));
+    expect(withLine).not.toContain(92);
+    expect(withLine).not.toContain(93);
+    expect(withLine.length + without.length).toBe(view!.items.filter((x) => x.shown !== 'hidden').length);
+    await page.context().close();
+  });
+
+  test(`V55-15 (V54-H1): Saved: each tadabbur row reads "{surah name} · {ayah}" with a space each side of the dot, as the duas rows; ${lang}`, async ({ browser }) => {
+    const { page } = await open(browser, `${home(lang)}saved/`, { lang, items: [['rifq.notes', JSON.stringify({ v: 1, n: [[2, 255, 'n', 29000000], [18, 10, 'n', 29000001]], x: null })]] });
+    test.skip(!(await page.locator('[data-nt-heading]').count()), 'no tadabbur notes in this build');
+    const lines = page.locator('[data-nt-ref] [data-nt-ref-line]');
+    await expect(lines).toHaveCount(2);
+    for (const [i, [s, a]] of [[2, 255], [18, 10]].entries()) {
+      const r = await lines.nth(i).evaluate((l) => { const k = [...l.childNodes]; const tr = (k[0] as Element).getClientRects(), nr = (k[2] as Element).getClientRects(); return { n: k.length, name: k[0].textContent, sep: k[1].textContent, num: k[2].textContent, gap: tr.length && nr.length && Math.abs(tr[tr.length - 1].top - nr[0].top) < 4 ? Math.max(nr[0].left - tr[tr.length - 1].right, tr[tr.length - 1].left - nr[0].right) : null }; });
+      expect(r).toMatchObject({ n: 3, name: lang === 'ar' ? surahs[s - 1].ar : surahs[s - 1].en, sep: ' · ', num: String(a) });
+      if (r.gap !== null) expect(r.gap, 'room for the spaces and the dot').toBeGreaterThan(6);
+    }
     await page.context().close();
   });
 }

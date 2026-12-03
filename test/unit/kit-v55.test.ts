@@ -9,6 +9,12 @@ import { balancedSplit, breakLines, checkDrawn, planText, shareFileName, slices,
 import { basmalaHead, hasBasmala, splitAyahNumber } from '../../src/core/ayah-number.ts';
 import { BRAND } from '../../src/core/brand.ts';
 import { PRAYER_ICONS } from '../../src/core/prayer-icons.ts';
+import { FEATURE_HTML_CLASS, journeyCodeIn } from '../../scripts/build.ts';
+import { textHash } from '../../src/site/lib/text-hash.ts';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const cp = (...n: number[]) => String.fromCodePoint(...n);
@@ -103,7 +109,7 @@ test('V55-U07 (D-512, D-513): the basmala is the head of 1:1 without its sign an
   assert.equal(basmalaHead(a11), splitAyahNumber(a11)!.head);
   assert.deepEqual([1, 2, 8, 9, 10, 114].map(hasBasmala), [false, true, true, false, true, true]);
   const r = src('src/site/components/Reader.astro');
-  assert.match(r, /\{hasBasmala\(surah\.n\) && <p class="basmala" lang="ar" dir="rtl" data-basmala>\{basmala\}<\/p>\}\n  <ol class="ayat"/);
+  assert.match(r, /\{hasBasmala\(surah\.n\) && <p class="basmala" lang="ar" dir="rtl" translate="no" data-basmala>\{basmala\}<\/p>\}\n  <ol class="ayat"/);
   assert.match(src('src/site/components/MushafPage.astro'), /\{part\.starts && hasBasmala\(part\.s\) && <p class="basmala mp-basmala"/);
   assert.match(src('scripts/build.ts'), /const bad0 = !bas\.ok \|\|/);
   // Not an ayah: no row, no number, no actions button, not p.ayah (what every ayah rule selects).
@@ -149,4 +155,75 @@ test('V55-U11 (D-505): the page policy allows images only from the site and from
   assert.match(p, /(^|; )img-src 'self' blob:(;|$)/);
   assert.match(p, /(^|; )connect-src 'self'(;|$)/);
   assert.doesNotMatch(src('src/site/client/share-sheet.ts'), /style: '/, 'no inline style attribute');
+});
+
+// ---------- Kit v55.1 ----------
+test('V55-U12 (QA v55 FIND-GR): the split may give the last image fewer lines (repeat count, ayat line) than the others', () => {
+  const t = words(40);
+  // 10 words of 3 letters = 1 line at width 400 per 10 words: 4 images of 10 words each need 1 line.
+  const w = 10 * 30 + 9 * 10;
+  assert.equal(balancedSplit(t, m10, w, 1, 3), null);
+  const s = balancedSplit(t, m10, w, (k, n) => (k === n - 1 ? 1 : 2), 3);
+  assert.ok(s);
+  const last = s!.parts[s!.parts.length - 1];
+  assert.equal(last.lines.length, 1);
+  assert.ok(checkDrawn(t, s!.parts.flatMap((p) => slices(t, p.lines))));
+  // A number still works as before.
+  assert.deepEqual(balancedSplit(t, m10, w, 2, 3), balancedSplit(t, m10, w, () => 2, 3));
+  assert.match(src('src/site/client/share-image.ts'), /innerLast = boxInner\(card, size, partLine\), innerOther = boxInner\(\{ \.\.\.card, pill: undefined, refs: undefined \}/);
+});
+
+test('V55-U13 (QA v55 FIND-GS): pages carry the build-time SHA-256 of each shared text and translate="no"; the sheet draws only after the check', () => {
+  assert.equal(textHash('abc'), createHash('sha256').update('abc').digest('hex'));
+  assert.equal(textHash(cp(0x628, 0xa0, 0x661)), createHash('sha256').update(Buffer.from(cp(0x628, 0xa0, 0x661), 'utf8')).digest('hex'));
+  for (const f of ['Reader', 'MushafPage', 'DuaItem']) {
+    const a = src(`src/site/components/${f}.astro`);
+    const tags = a.match(/<p class="ayah"[^>]*>/g) ?? [];
+    assert.ok(tags.length >= 2, f);
+    for (const x of tags) { assert.match(x, /translate="no"/, f); assert.match(x, /data-h=\{textHash\(a\.aya_text\)\}/, f); }
+  }
+  for (const f of ['Reader', 'MushafPage']) assert.match(src(`src/site/components/${f}.astro`), /translate="no" data-basmala/);
+  const d = src('src/site/components/DuaItem.astro');
+  for (const k of ['data-du-text={item.id} data-h={textHash(item.ar)}', 'data-du-basmala data-h=', 'data-du-surah-title data-h={textHash(n2)}', ':before`} data-h={textHash(sx.before)}', ':after`} data-h={textHash(sx.after)}']) assert.ok(d.includes(k), k);
+  const sh = src('src/site/client/share-sheet.ts');
+  assert.ok(sh.indexOf("fail('source')") < sh.indexOf('options(req.cards[0], size)'));
+  assert.ok(src('src/site/client/source-check.ts').includes("crypto.subtle.digest('SHA-256'"));
+  assert.ok(src('src/site/islands/AyahPanels.tsx').includes('verify: () => m.verify([el])'));
+  assert.ok(src('src/site/islands/DuasActions.tsx').includes('verify: () => m.verify(used)'));
+});
+
+test('V55-U14 (QA v55 FIND-GT): fonts are loaded and checked before the plan is measured (make and the sheet)', () => {
+  const im = src('src/site/client/share-image.ts');
+  const mk = im.slice(im.indexOf('export async function make('));
+  assert.ok(mk.indexOf('await cardFonts(card);') >= 0 && mk.indexOf('await cardFonts(card);') < mk.indexOf('options(card, size)'));
+  const sh = src('src/site/client/share-sheet.ts');
+  assert.ok(sh.indexOf('await cardFonts(c)') < sh.indexOf('options(req.cards[0], size)'));
+});
+
+test('V55-U15 (QA v55 FIND-GU): duas headings have their own classes; a journey, notes or prayer class in a page is a leftover', () => {
+  for (const f of ['DuasHub', 'DuasChapter', 'DuasQuran']) { const a = src(`src/site/components/${f}.astro`); assert.ok(!/jn-/.test(a), f); assert.ok(a.includes('class="du-head"'), f); }
+  const css = src('src/site/styles/global.css');
+  const duas = css.slice(css.indexOf('/* @duas:start'), css.indexOf('/* @duas:end */'));
+  assert.ok(duas.includes('.du-head { display: flex;'));
+  assert.match('<div class="jn-head">', FEATURE_HTML_CLASS);
+  assert.match('<h1 class="home-title jn-title">', FEATURE_HTML_CLASS);
+  assert.match('<li class="a pw-row">', FEATURE_HTML_CLASS);
+  assert.doesNotMatch('<div class="du-head"><a class="njn-x">', FEATURE_HTML_CLASS);
+  const d = mkdtempSync(join(tmpdir(), 'v551-'));
+  mkdirSync(join(d, 'duas'));
+  writeFileSync(join(d, 'duas', 'index.html'), '<div class="du-head"><h1 class="home-title du-title">x</h1></div>');
+  assert.deepEqual(journeyCodeIn(d), { files: [], hits: [] });
+  writeFileSync(join(d, 'duas', 'index.html'), '<div class="jn-head"><h1 class="home-title jn-title">x</h1></div>');
+  assert.deepEqual(journeyCodeIn(d).hits, ['duas/index.html: class jn-head']);
+});
+
+test('V55-U16 (FIND-GW, D-520, D-521, V54-H1): page-mode basmala smaller at large text; surah blocks centred; ayat line from whole refs; tadabbur row separator', () => {
+  const css = src('src/site/styles/global.css');
+  assert.ok(css.includes(':root.rifq-big .mp-basmala { font-size: calc(var(--ayah-size, 1.5rem) * .75); }'));
+  assert.ok(css.includes('.du-surah .du-q { text-align: center; }'));
+  assert.ok(src('src/site/components/DuaItem.astro').includes('item.confirmed ? item.wholeRefs ?? [] : []'));
+  assert.ok(src('scripts/duas-build.ts').includes('x.wholeRefs = x.refs.filter((r) => whole.some((w) => w.s1 === r.s && w.a1 <= r.a && w.a2 >= r.b));'));
+  const sn = src('src/site/islands/SavedNotes.tsx');
+  assert.ok(sn.includes("const SEP = ' \\u00b7 ';"));
+  assert.ok(sn.includes('<span data-nt-ref-line><bdi lang={nameLang}>{name(n.s)}</bdi>{SEP}<bdi dir="ltr">{n.a}</bdi></span>'));
 });

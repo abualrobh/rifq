@@ -10,6 +10,7 @@ import Bidi from './Bidi.astro';
 import { dev, surahs } from '../lib/data';
 import { t, surahPath, tafseerPath, type Lang } from '../../core/strings.ts';
 import type { Surah } from '../../core/source-adapter.ts';
+import { textHash } from '../lib/text-hash';
 interface Props { surah: Surah; lang: Lang }
 const { surah, lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -31,7 +32,7 @@ const prevCount = surah.n > 1 ? surahs[surah.n - 2].items.length : 0;
       {surah.items.map((a) => (
         <li class="tf-row" data-a={a.aya_no} hidden={a.aya_no !== 1}>
           <p class="tf-ref" tabindex="-1" data-tf-ref><bdi lang={lang === 'ar' ? 'ar' : 'en'}>{name}</bdi>{t(lang, 'resultRef', { s: a.sora, a: a.aya_no })}</p>
-          <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>
+          <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{a.aya_text}</p>
         </li>
       ))}
     </ol>

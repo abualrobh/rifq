@@ -63,6 +63,7 @@ export const JOURNEY_MARKERS = ['rifq.journey', 'journeySwitch', 'journeyTitle',
   // Kit v50 (QA v49 FIND-FD): the prayer widget's list class and the note sheet's page lock class.
   'rifq-pw-', 'rifq-sheet-open'];
 export const FEATURE_CSS_MARKERS = ['.jn-', 'rifq-jn-', '.nts-', 'rifq-nt-', '.pry-', 'rifq-pr-', '.pw-', 'rifq-pw-', 'rifq-sheet-open'];
+export const FEATURE_HTML_CLASS = /\bclass="(?:[^"]*\s)?((jn|nts|pry|pw)-[\w-]*)/;
 export function journeyCodeIn(siteDir: string): { files: string[]; hits: string[] } {
   const files: string[] = [], hits: string[] = [];
   const walk = (d: string) => {
@@ -75,6 +76,9 @@ export function journeyCodeIn(siteDir: string): { files: string[]; hits: string[
       if (!css && !/\.(js|mjs|html)$/.test(e.name)) continue;
       const text = readFileSync(f, 'utf8');
       for (const m of css ? FEATURE_CSS_MARKERS : JOURNEY_MARKERS) if (text.includes(m)) hits.push(`${rel}: ${m}`);
+      // Kit v55.1 (QA v55 FIND-GU): a journey, notes or prayer class name in a page, whose rules such a
+      // build leaves out (the duas headings once used .jn-head and .jn-title).
+      if (/\.html$/.test(e.name)) { const c = FEATURE_HTML_CLASS.exec(text); if (c) hits.push(`${rel}: class ${c[1]}`); }
     }
   };
   walk(siteDir);

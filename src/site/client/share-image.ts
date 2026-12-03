@@ -45,15 +45,27 @@ function measureCtx(): CanvasRenderingContext2D {
 const measurer = (spec: string, dir: 'rtl' | 'ltr' = 'rtl') => (s: string) => { const c = measureCtx(); c.font = spec; c.direction = dir; return c.measureText(s).width; };
 
 // Fonts first (builder note 2): each face used is loaded for the very text to draw, then checked.
-export async function loadFonts(texts: { kind: 'quran' | 'text' | 'title'; px: number; text: string }[]) {
+export async function loadFonts(texts: { kind: 'quran' | 'text' | 'title'; px: number; text: string }[], ui = 'a') {
   const f = (document as Document & { fonts?: FontFaceSet }).fonts;
   if (!f) throw new ShareError('fonts');
   const specs = new Map<string, string>();
   for (const x of texts) specs.set(font(x.kind, x.px), (specs.get(font(x.kind, x.px)) ?? '') + x.text);
-  specs.set(`500 31px ${TF}`, 'a'); specs.set(`700 50px ${TF}`, 'a');
+  specs.set(`500 31px ${TF}`, ui); specs.set(`700 50px ${TF}`, ui);
   await Promise.all([...specs].map(([s, txt]) => f.load(s, txt || 'a').catch(() => [])));
   await f.ready;
   for (const [s, txt] of specs) if (!f.check(s, txt || 'a')) throw new ShareError('fonts');
+}
+
+// Kit v55.1 (QA v55 FIND-GT): the plan measures text with canvas measureText, so every face a card
+// uses (the body faces and the three interface weights) is loaded for the card's own text, and
+// checked, before the plan is made: make() and the sheet's render() call this first.
+export async function cardFonts(card: Card) {
+  const ui = [card.t1, card.t2, card.t3 ?? '', card.pill ?? '', card.refs ?? '', ...card.sources].join(' ') || 'a';
+  const b = card.body;
+  const body: { kind: 'quran' | 'text' | 'title'; px: number; text: string }[] = b.kind === 'flow' ? [{ kind: b.font, px: flowSpec(b).max, text: b.src }]
+    : b.kind === 'blocks' ? b.blocks.map((x) => ({ kind: x.font, px: x.font === 'text' ? TEXT.max : QURAN.max, text: x.src }))
+    : [{ kind: 'text', px: 42, text: b.rows.map((r) => r.name + r.time).join('') + (b.note ?? '') }, { kind: 'title', px: 46, text: b.rows.map((r) => r.time).join('') }];
+  await loadFonts([...body, { kind: 'text', px: TEXT.max, text: ui }, { kind: 'title', px: 46, text: ui }], ui);
 }
 
 // Lines of plain interface text (head, sources, refs) within a width, cut at spaces.
@@ -115,8 +127,9 @@ export function options(card: Card, size: Size): Options {
   });
   // A split image's box is smaller (the extra head line): split again with that height.
   if (!plan.fixed) {
-    const inner = boxInner(card, size, partLine);
-    const maxL = Math.floor(inner / (sp.min * sp.lh) + 1e-6);
+    // The repeat count and the ayat line are drawn on the last image only (FIND-GR).
+    const innerLast = boxInner(card, size, partLine), innerOther = boxInner({ ...card, pill: undefined, refs: undefined }, size, partLine);
+    const maxL = (k: number, n: number) => Math.floor((k === n - 1 ? innerLast : innerOther) / (sp.min * sp.lh) + 1e-6);
     plan.several = null;
     for (let n = 2; n <= MAX_PARTS && !plan.several; n++) { const s = balancedSplit(b.src, measurer(font(b.font, sp.min)), TEXT_W, maxL, n); if (s) plan.several = { size: sp.min, split: s }; }
   }
@@ -219,6 +232,7 @@ const toBlob = (cv: HTMLCanvasElement) => new Promise<Blob>((ok, no) => cv.toBlo
 
 // Makes the files. long: 'several' or 'one' (D-507), used only when the plan needs the choice.
 export async function make(card: Card, size: Size, long: 'several' | 'one'): Promise<Made> {
+  await cardFonts(card);
   const o = options(card, size);
   if (o.none) throw new ShareError('too long');
   const ex = () => extras(card);

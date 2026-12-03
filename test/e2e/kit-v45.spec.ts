@@ -240,10 +240,12 @@ for (const lang of LANGS) {
   });
 
   test(`V45-07 (D-288 A, QA v43 FIND-DA): at 200% on a 390 x 844 phone a full line of page text shows on the first screen; the top turn row and the Play row are one 44 px line each; ${lang}`, async ({ page }) => {
+    test.setTimeout(150_000);
     await page.addInitScript(BOTH_TIPS);
     await page.addInitScript(ROOT_200);
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const p of [1, 50, 552, 585]) {
+    // Kit v55.1 (QA v55 FIND-GW): and the 7 pages where a surah starts at the top with its basmala.
+    for (const p of [1, 50, 552, 585, 342, 367, 507, 542, 549, 556, 574]) {
       await page.goto(PG(lang, p));
       await hydrated(page);
       await page.evaluate(() => document.fonts.ready);

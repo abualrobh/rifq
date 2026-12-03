@@ -28,6 +28,7 @@ import { t, surahPath, type Lang } from '../../core/strings.ts';
 import { splitAyahNumber, hasBasmala } from '../../core/ayah-number.ts';
 import { mushafPath, pageJuz, partsOf, PAGES } from '../../core/mushaf.ts';
 import type { Ayah } from '../../core/source-adapter.ts';
+import { textHash } from '../lib/text-hash';
 interface Props { p: number; items: Ayah[]; lang: Lang }
 const { p, items, lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -60,15 +61,15 @@ const prevName = t(lang, 'mushafGoPage', { label: t(lang, 'prevPage'), p: p - 1 
         <Fragment>
           {part.starts && <h2 class="mp-title" data-mp-title={part.s}>{t(lang, 'pageSurahTitle').split('{name}')[0]}<bdi lang={nameLang}>{nameOf(part.s)}</bdi>{t(lang, 'pageSurahTitle').split('{name}')[1]}</h2>}
           {/* Kit v55 (D-513): the basmala under the surah title where a surah starts (not 1 or 9). */}
-          {part.starts && hasBasmala(part.s) && <p class="basmala mp-basmala" lang="ar" dir="rtl" data-basmala>{basmala}</p>}
+          {part.starts && hasBasmala(part.s) && <p class="basmala mp-basmala" lang="ar" dir="rtl" translate="no" data-basmala>{basmala}</p>}
           {i === 0 && audioOn && <div class="surah-audio mp-audio" data-surah-audio>
             <noscript><p class="msg" data-audio-noscript>{t(lang, 'audioNoScript')}</p></noscript>
             <AudioPlayer lang={lang} s={part.s} count={info(part.s).items.length} names={{ ar: info(part.s).ar, en: info(part.s).en }} dev={dev} client:idle />
           </div>}
           <ol class="ayat mp-flow" lang="ar" dir="rtl" aria-label={t(lang, 'ayatLabel')} data-surah={part.s}>{part.items.map((a, k) => (
             <Fragment><li class="ayah-row" id={`m${a.sora}-${a.aya_no}`} data-s={a.sora} data-a={a.aya_no}>{(() => { const x = splitAyahNumber(a.aya_text); return x
-              ? <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
-              : <p class="ayah" lang="ar" dir="rtl" data-r={`${a.sora}:${a.aya_no}`}>{a.aya_text}</p>; })()}<span class="ayah-tools"><button type="button" class="ayah-act" data-act={a.aya_no} aria-label={t(lang, 'ayahActions', { a: a.aya_no })} aria-haspopup="dialog" data-pending tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button></span></li>{k < part.items.length - 1 ? ' ' : ''}</Fragment>
+              ? <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
+              : <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{a.aya_text}</p>; })()}<span class="ayah-tools"><button type="button" class="ayah-act" data-act={a.aya_no} aria-label={t(lang, 'ayahActions', { a: a.aya_no })} aria-haspopup="dialog" data-pending tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button></span></li>{k < part.items.length - 1 ? ' ' : ''}</Fragment>
           ))}</ol>
         </Fragment>
       ))}

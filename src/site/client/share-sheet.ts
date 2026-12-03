@@ -5,8 +5,9 @@
 // the device cannot share files: Save (a download link) and, where the browser has ClipboardItem, Copy.
 // Nothing is sent anywhere. Focus goes to the heading and back to the opener on close.
 import { t, type Key, type Lang } from '../../core/strings.ts';
-import { make, options, ShareError, type Card, type Made } from './share-image.ts';
+import { cardFonts, make, options, ShareError, type Card, type Made } from './share-image.ts';
 import { FOCUSABLE } from './modal.ts';
+export { verifySource as verify } from './source-check.ts';
 
 export type ShareReq = {
   lang: Lang;
@@ -15,6 +16,9 @@ export type ShareReq = {
   primary: 'shareBtn' | 'shareImageBtn';
   textShare?: () => void; // duas and adhkar: the D-438 text share, unchanged (SP-3)
   previewRef: string; // {ref} of the preview's alt text
+  // Kit v55.1 (QA v55 FIND-GS): true when every text the cards draw equals RIFQ's build-time data
+  // (verifySource in source-check.ts). False: nothing is drawn or shared (data-share-check="source").
+  verify?: () => Promise<boolean>;
 };
 const SIZE_KEY = 'rifq.shareSize';
 type Size = 'portrait' | 'square';
@@ -71,12 +75,25 @@ export async function openShare(req: ShareReq, opener: HTMLElement | null) {
   const revoke = () => { for (const m of made) for (const u of m.urls) URL.revokeObjectURL(u); };
   const files = () => made.flatMap((m) => m.files);
   const setBusy = (b: boolean) => { for (const x of [go, save, copy]) if (x) (x as HTMLButtonElement).disabled = b; };
+  const fail = (check?: string) => {
+    d.dataset.shareState = 'failed';
+    if (check !== undefined) d.dataset.shareCheck = check;
+    prev.replaceChildren();
+    status.textContent = T('shareFailed');
+    setBusy(true);
+  };
+  const sourceOk = (req.verify ?? (() => Promise.resolve(true)))().catch(() => false);
   const render = async () => {
     const my = ++seq;
     d.dataset.shareState = 'preparing';
     setBusy(true);
     status.textContent = T('sharePreparing');
     sp.i.checked = size === 'portrait'; sq.i.checked = size === 'square';
+    // FIND-GS: the texts are RIFQ's (build-time SHA-256), else nothing is planned or drawn.
+    if (!(await sourceOk)) { if (my === seq) fail('source'); return; }
+    // FIND-GT: the fonts are loaded and checked before the plan is measured.
+    try { for (const c of req.cards) await cardFonts(c); } catch { if (my === seq) fail(); return; }
+    if (my !== seq) return;
     // The long-text choice shows only when the text needs it (SP-15): a single flow card whose fixed
     // fit fails and that can be both several images and one tall image.
     const o = req.cards.length === 1 ? options(req.cards[0], size) : null;
@@ -111,11 +128,7 @@ export async function openShare(req: ShareReq, opener: HTMLElement | null) {
       setBusy(false);
     } catch (e) {
       if (my !== seq) return;
-      d.dataset.shareState = 'failed';
-      d.dataset.shareCheck = e instanceof ShareError && e.message === 'check' ? 'failed' : (d.dataset.shareCheck ?? '');
-      prev.replaceChildren();
-      status.textContent = T('shareFailed');
-      setBusy(true);
+      fail(e instanceof ShareError && e.message === 'check' ? 'failed' : undefined);
     }
   };
   const saveAll = () => {

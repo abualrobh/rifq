@@ -248,6 +248,10 @@ bdi[data-ltr-run] { white-space: nowrap; }
 /* In page mode the basmala sits between the surah title and the flowing text with no extra space and
    a tighter line, so at 200% a full line of the page text still shows on the first screen (D-288 A). */
 .mp-basmala { margin: 0; line-height: 1.6; }
+/* Kit v55.1 (QA v55 FIND-GW): at large text the page-mode basmala is a quarter smaller, so on pages
+   where a surah starts at the top (342, 367, 507, 542, 549, 556, 574) a full line of the page text
+   still shows above the tab bar at 200% in English pages (D-288 A). */
+:root.rifq-big .mp-basmala { font-size: calc(var(--ayah-size, 1.5rem) * .75); }
 /* Design review M-3 and M-6: a borderless 44 px bookmark control; the border shows on focus only. */
 /* RQ-006 player (reader pages only). The per-ayah play button sits with the bookmark button and
    the Tafseer link, a 44 px target each with 8 px between (AC42). The current ayah is marked on the
@@ -1258,6 +1262,9 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 .du-surahs { display: flex; flex-direction: column; gap: .75rem; }
 .du-surah { display: flex; flex-direction: column; gap: .25rem; padding-block-start: .5rem; border-block-start: 1px solid var(--line); }
 .du-surah-h { margin: 0; font-weight: 700; text-align: center; }
+/* Kit v55.1 (D-520): the surah blocks of items 70, 76 and 99 (title, basmala, ayat) centred, like a
+   Mushaf page; the text is unchanged. */
+.du-surah .du-q { text-align: center; }
 .du-basmala { margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; text-align: center; }
 /* Kit v54 (D-492, D-494): with the chapter tags, Home's two duas cards side by side as two equal
    cards; one under the other below 20rem and at large text. */
@@ -1281,6 +1288,12 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 .du-hcard-static a:hover { background: var(--selected); }
 .du-hk { font-weight: 600; }
 @media (forced-colors: active) { .du-hcard-static a { border: 1px solid LinkText; } }
+/* Kit v55.1 (QA v55 FIND-GU): the duas pages' heading row (back link and title) has its own classes,
+   so a release without the journey keeps it (the journey's .jn-head rules are left out there). */
+.du-head { display: flex; align-items: center; gap: .5rem; }
+.du-head .du-title { margin-block: .75rem; }
+.du-title:focus { outline: none; }
+.du-title:focus-visible { outline: 3px solid var(--focus); }
 /* @duas:end */
 
 /* Kit v53 (D-473 A, mockup P3): the reader header below 24rem: the meta line hidden visually (the
