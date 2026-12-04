@@ -42,7 +42,10 @@ async function savedChapters(): Promise<number[]> {
 // The same-origin files a page loads: scripts, styles, islands' modules, fonts, icons, the map. Then
 // the modules those scripts import (by relative path), once each.
 const ASSET_RE = /(?:src|href|component-url|renderer-url|before-hydration-url)="(\/[^"#?]+)"/g;
-const IMPORT_RE = /["'](\.\.?\/[^"'\s]+?\.(?:js|mjs|css))["']/g;
+// Relative imports in any quote (the bundler writes dynamic imports with backticks), and the
+// bundler's preload list, which names files from the site root without the first slash.
+const IMPORT_RE = /["'`](\.\.?\/[^"'`\s]+?\.(?:js|mjs|css))["'`]/g;
+const DEPS_RE = /["'`](_astro\/[^"'`\s]+?\.(?:js|mjs|css))["'`]/g;
 async function cachePage(path: string, cache: Cache): Promise<void> {
   const res = await fetch(path, { cache: 'no-store', credentials: 'same-origin' });
   if (!res.ok || res.redirected) return;
@@ -61,6 +64,7 @@ async function cachePage(path: string, cache: Cache): Promise<void> {
     if (/\.m?js$/.test(p)) {
       const js = await r.clone().text();
       for (const m of js.matchAll(IMPORT_RE)) todo.push(new URL(m[1], location.origin + p).pathname);
+      for (const m of js.matchAll(DEPS_RE)) todo.push(`/${m[1]}`);
     } else if (/\.css$/.test(p)) {
       const css = await r.clone().text();
       for (const m of css.matchAll(/url\(["']?([^"')]+)["']?\)/g)) if (!m[1].startsWith('data:')) todo.push(new URL(m[1], location.origin + p).pathname);
