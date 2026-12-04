@@ -58,6 +58,28 @@ const duasOff = {
   },
 };
 
+// Kit v56 (RQ-014 v1.3 R10, D-562 A): the duas audio module only with --duas-audio (RIFQ_DUAS_AUDIO=on,
+// with the duas); otherwise an empty stand-in, as above.
+const DUAS_AUDIO_ONLY = /[\\/]src[\\/]site[\\/]client[\\/]duas-audio\.ts$/;
+const DUAS_AUDIO_STUB = '\0rifq-duas-audio-off:';
+const duasAudioOn = () => process.env.RIFQ_DUAS === 'on' && process.env.RIFQ_DUAS_AUDIO === 'on';
+const duasAudioOff = {
+  name: 'rifq-duas-audio-off',
+  enforce: 'pre',
+  async resolveId(source, importer, options) {
+    if (duasAudioOn() || this.environment?.name !== 'client' || !/duas-audio/.test(source)) return null;
+    const r = await this.resolve(source, importer, { ...options, skipSelf: true });
+    if (!r || !DUAS_AUDIO_ONLY.test(r.id.split('?')[0])) return r;
+    return DUAS_AUDIO_STUB + r.id.split('?')[0];
+  },
+  load(id) {
+    if (!id.startsWith(DUAS_AUDIO_STUB)) return null;
+    const src = readFileSync(id.slice(DUAS_AUDIO_STUB.length), 'utf8');
+    const names = [...new Set([...src.matchAll(/^export (?:async )?(?:function\*?|const|let|class) ([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]))];
+    return `${names.map((n) => `export const ${n} = undefined;`).join('\n')}\n`;
+  },
+};
+
 // Kit v47 (D-397, QA v46 FIND-EA): in a build without the journey, the journey, notes and prayer
 // times rules of global.css (between the /* @feature:start */ and /* @feature:end */ markers) are
 // left out of the stylesheet; scripts/build.ts now also scans .css files for their class names.
@@ -126,7 +148,7 @@ export default defineConfig({
   // text), set by scripts/build.ts in development builds, for the browser's page lookups. null in a
   // release build: page mode is left out (AC50). Kit v45: __RIFQ_META__ is the surah list data
   // (D-342 A) and the page-number and journey flags (RQ-011), set by scripts/build.ts.
-  vite: { plugins: [featureCssOff, tailwindcss(), journeyOff, duasOff], define: { __RIFQ_DUAS__: process.env.RIFQ_DUAS === 'on' ? 'true' : 'false', __RIFQ_DUAS_SPLIT__: process.env.RIFQ_DUAS === 'on' && process.env.RIFQ_DUAS_SPLIT === 'on' ? 'true' : 'false', __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false', __RIFQ_CITIES__: process.env.RIFQ_CITIES ?? 'null' } },
+  vite: { plugins: [featureCssOff, tailwindcss(), journeyOff, duasAudioOff, duasOff], define: { __RIFQ_DUAS_AUDIO__: duasAudioOn() ? 'true' : 'false', __RIFQ_DUAS__: process.env.RIFQ_DUAS === 'on' ? 'true' : 'false', __RIFQ_DUAS_SPLIT__: process.env.RIFQ_DUAS === 'on' && process.env.RIFQ_DUAS_SPLIT === 'on' ? 'true' : 'false', __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false', __RIFQ_CITIES__: process.env.RIFQ_CITIES ?? 'null' } },
   devToolbar: { enabled: false },
   prefetch: false,
 });

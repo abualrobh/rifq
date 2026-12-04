@@ -28,7 +28,7 @@ const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
 ---
-<Layout lang={lang} title={t(lang, 'siteName')} alt={homePath(other)} wide tab="home" homeDate>
+<Layout lang={lang} title={t(lang, 'siteName')} alt={homePath(other)} wide tab="home" homeDate audioPage>
   <div class="home">
     {/* Kit v53 (D-472 A): the page heading stays for screen readers; the header already shows the brand. */}
     <h1 class="home-title sr-only">{t(lang, 'siteName')}</h1>

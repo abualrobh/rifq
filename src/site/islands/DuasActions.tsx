@@ -14,7 +14,9 @@ import { t, type Lang } from '../../core/strings.ts';
 import { addBookmark, getStorage, isBookmarked, load, removeBookmark } from '../../core/store.ts';
 import { DUAS_EVENT, DUAS_MAX, readDuas, shareOrCopy, shareText, toggleDua } from '../client/duas.ts';
 import { closeModal, openModal, trap } from '../client/modal.ts';
-import { getEngine } from '../client/recitation.ts';
+import { DUA_AUDIO, getEngine } from '../client/recitation.ts';
+// Kit v56 (RQ-014 v1.3): the duas audio module, loaded when the page has a dua Play or save box.
+type DuaAudio = typeof import('../client/duas-audio.ts');
 import type { Block, Card } from '../client/share-image.ts';
 
 type Msg = { text: string; alert: boolean; seq: number } | null;
@@ -85,9 +87,22 @@ export default function DuasActions({ lang }: { lang: Lang }) {
         b.setAttribute('aria-label', (on ? b.dataset.labelPause : b.dataset.labelPlay) ?? '');
       }
     };
-    for (const b of document.querySelectorAll<HTMLElement>('.du-btn[data-pending]')) { b.removeAttribute('data-pending'); b.removeAttribute('tabindex'); }
+    for (const b of document.querySelectorAll<HTMLElement>('.du-btn[data-pending]:not([data-du-audio]):not([data-du-chapter-play])')) { b.removeAttribute('data-pending'); b.removeAttribute('tabindex'); }
     sync(); paint();
     const off = eng?.subscribe(paint);
+    // Kit v56: item and chapter Play show once the audio module is here (a press then starts at once,
+    // inside the tap, as iPhone needs); the chapter's save box is wired.
+    let da: DuaAudio | null = null, offDa: (() => void) | null = null, offSave: (() => void) | null = null, gone = false;
+    if (DUA_AUDIO && eng && document.querySelector('[data-du-audio], [data-du-chapter-play], [data-du-save-box]')) {
+      void import('../client/duas-audio.ts').then((m) => {
+        if (gone || !m.paintButtons) return;
+        da = m;
+        offSave = m.mountSave(lang);
+        offDa = eng.subscribe(m.paintButtons);
+        m.paintButtons();
+        for (const b of document.querySelectorAll<HTMLElement>('[data-du-audio][data-pending], [data-du-chapter-play][data-pending]')) { b.removeAttribute('data-pending'); b.removeAttribute('tabindex'); }
+      }).catch(() => undefined);
+    }
     const onClick = async (e: MouseEvent) => {
       const b = (e.target as Element | null)?.closest<HTMLButtonElement>('.du-btn');
       if (!b || b.hasAttribute('data-pending')) return;
@@ -122,6 +137,7 @@ export default function DuasActions({ lang }: { lang: Lang }) {
         void import('../client/share-sheet.ts').then((m) => m.openShare({ lang, sub: b.dataset.shareT1 ?? '', previewRef: b.dataset.shareT1 ?? '', primary: 'shareImageBtn', cards, textShare: () => void textShare(), verify: () => m.verify(used) }, b));
         return;
       }
+      if (DUA_AUDIO && da && da.onPlayClick(b)) return;
       if (b.hasAttribute('data-du-play') && eng) {
         const s = Number(b.dataset.s), a = Number(b.dataset.a), z = Number(b.dataset.b);
         if (b.getAttribute('aria-pressed') === 'true') { eng.pauseOrResume(); return; }
@@ -132,7 +148,7 @@ export default function DuasActions({ lang }: { lang: Lang }) {
     const onStore = (e: StorageEvent) => { if (e.key === null || e.key === 'rifq.duas' || e.key === 'rifq.saves') sync(); };
     window.addEventListener('storage', onStore);
     document.addEventListener(DUAS_EVENT, sync);
-    return () => { off?.(); document.removeEventListener('click', onClick); window.removeEventListener('storage', onStore); document.removeEventListener(DUAS_EVENT, sync); };
+    return () => { gone = true; off?.(); offDa?.(); offSave?.(); document.removeEventListener('click', onClick); window.removeEventListener('storage', onStore); document.removeEventListener(DUAS_EVENT, sync); };
   }, []);
 
   return (<>

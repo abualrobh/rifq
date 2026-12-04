@@ -10,6 +10,7 @@
 import Layout from '../layouts/Layout.astro';
 import Bidi from './Bidi.astro';
 import { duas } from '../lib/duas';
+import { duasAudioOn } from '../lib/duas-audio';
 import { audioOn, tafseerOn, journeyOn, record } from '../lib/data';
 import { t, settingsPath, sourcesPath, prayerSettingsPath, type Lang } from '../../core/strings.ts';
 import { withoutDecisionIds } from '../../core/decision-ids.ts';
@@ -42,6 +43,8 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
   {duas && <section class="set-sec src-duas" aria-labelledby="src-duas-h" data-src-duas>
     <h2 class="src-h" id="src-duas-h">{t(lang, 'duasHubTitle')}</h2>
     <p data-src-duas-item>{t(lang, 'duasSourceItem', { date: duas.source.date })}</p>
+    {/* Kit v56 (RQ-014 v1.3 R5, AC111): after the duas source item. */}
+    {duasAudioOn && <p data-src-duas-audio>{t(lang, 'duasAudioSourceItem')}</p>}
     <details data-src-duas-files><summary>{t(lang, 'duasSourcesLink')}</summary>
       <dl class="src-dl" dir="ltr">{Object.entries(duas.source.files).map(([f, h]) => <><dt>{f}</dt><dd><code>{h}</code></dd></>)}</dl>
     </details>

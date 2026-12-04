@@ -9,20 +9,55 @@ import DuasActions from '../islands/DuasActions.tsx';
 import { t, duasPath, duasChapterPath, type Lang } from '../../core/strings.ts';
 import { duas, itemById } from '../lib/duas';
 import { audioOn, dev } from '../lib/data';
+import { chapterSave, hasChapterPlay } from '../lib/duas-audio';
 interface Props { lang: Lang; c: number }
 const { lang, c } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const ch = duas!.chapters.find((x) => x.id === c)!;
 const title = lang === 'ar' ? ch.titleAr : ch.titleEn;
 const items = ch.items.map((id) => itemById(id)!).filter((x) => x.shown !== 'hidden');
+// Kit v56 (RQ-014 v1.3 R2, R7): Chapter Play (130 chapters: not 1 and 28, D-568 A) and the offline save
+// box (every chapter with a file to save). Ids and sizes only; the box shows once the island loads.
+const cp = hasChapterPlay(c);
+const sv = chapterSave(c);
+const play = '<svg class="du-ic-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg><svg class="du-ic-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>';
 ---
 <Layout lang={lang} title={`${title} - ${t(lang, 'duasHubTitle')}`} alt={duasChapterPath(other, c)} tab="home" duasFooter>
   <div class="du-page" data-du-chapter={c}>
     {duas?.draft && <p class="banner du-dev-note" role="note" data-du-dev-note>{t(lang, 'duasDevNote')}</p>}
     <div class="du-head">
       <a class="btn icon-btn rh-back" href={duasPath(lang)} aria-label={t(lang, 'back')} title={t(lang, 'back')} data-du-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-      <h1 class="home-title du-title du-h1" tabindex="-1" lang={lang === 'ar' ? 'ar' : 'en'} data-du-title>{title}</h1>
+      <h1 class="home-title du-title du-h1" tabindex="-1" lang={lang === 'ar' ? 'ar' : 'en'} id="du-h1" data-du-title>{title}</h1>
     </div>
+    {(cp || sv) && <div class="du-audio" data-du-audio-bar>
+      {cp && <button type="button" class="btn du-btn du-cplay" data-du-chapter-play={c} data-title-ar={ch.titleAr} data-title-en={ch.titleEn} data-label-play={t(lang, 'duaPlayChapter')} data-label-pause={t(lang, 'duaPauseChapter')} aria-describedby="du-h1" aria-pressed="false" data-pending tabindex="-1"><Fragment set:html={play} /><span data-du-cp-label>{t(lang, 'duaPlayChapter')}</span></button>}
+      {sv && <div class="du-save" data-du-save-box={c} data-files={sv.files} data-mb={sv.mb} data-state="none" hidden>
+        <button type="button" class="btn du-save-btn" data-du-save-btn aria-describedby="du-h1">{t(lang, 'duaSaveOffline')}</button>
+        <p class="hint" data-du-save-blocked hidden>{t(lang, 'duaSaveBlocked')}</p>
+        <div class="du-save-row" data-du-saving hidden>
+          <p class="du-progress" role="progressbar" aria-valuemin="0" aria-valuenow="0" aria-valuemax={sv.files} aria-describedby="du-h1" data-du-progress>{t(lang, 'duaSaving', { n: 0, m: sv.files })}</p>
+          <button type="button" class="btn" data-du-save-cancel>{t(lang, 'duaSaveCancel')}</button>
+        </div>
+        <div class="du-save-row" data-du-saved hidden>
+          <p data-du-saved-text>{t(lang, 'duaSavedOffline')}</p>
+          <button type="button" class="btn" data-du-remove aria-describedby="du-h1">{t(lang, 'duaRemoveChapter')}</button>
+        </div>
+        <div class="du-save-row" data-du-incomplete hidden>
+          <p>{t(lang, 'duaSaveIncomplete')}</p>
+          <button type="button" class="btn" data-du-retry aria-describedby="du-h1">{t(lang, 'duaSaveRetry')}</button>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" data-du-save-status></p>
+        <p class="msg alert" role="alert" data-du-save-alert hidden></p>
+      </div>}
+      {sv && <dialog class="du-dlg" aria-modal="true" aria-labelledby="du-save-h" aria-describedby="du-save-b" data-du-save-confirm>
+        <h2 id="du-save-h" tabindex="-1" data-dlg-h>{t(lang, 'duaSaveConfirmTitle')}</h2>
+        <p id="du-save-b" data-du-save-body>{t(lang, 'duaSaveConfirmBody', { size: sv.mb })}</p>
+        <p class="du-dlg-actions">
+          <button type="button" class="btn primary" data-du-save-yes>{t(lang, 'duaSaveConfirmYes')}</button>
+          <button type="button" class="btn" data-du-save-no>{t(lang, 'duaSaveCancel')}</button>
+        </p>
+      </dialog>}
+    </div>}
     {dev && ch.hidden > 0 && <p class="hint du-hidden" data-du-hidden={ch.hidden}>{t(lang, 'itemsHidden', { n: ch.hidden })}</p>}
     <div class="du-items">
       {items.map((x, i) => <DuaItem lang={lang} item={x} n={i + 1} total={items.length} audio={audioOn} />)}

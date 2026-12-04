@@ -7,6 +7,7 @@
 import Layout from '../layouts/Layout.astro';
 import { t, privacyPath, CLOUDFLARE_PRIVACY_URL, privacyItems, type Key, type Lang } from '../../core/strings.ts';
 import { duas } from '../lib/duas';
+import { duasAudioOn } from '../lib/duas-audio';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -28,6 +29,8 @@ const parts = (s: string) => (lang === 'ar' ? s.split(/([A-Za-z]+(?:[ .][A-Za-z]
       {/* Kit v51 (RQ-014 AC61): the duas item, a PLACEHOLDER draft for D-099 (Hamzeh writes or approves
           the wording), in builds with the duas only; never in a release before his approval. */}
       {duas && <li data-pv-item="duas" data-pv-draft><strong>{t(lang, 'duasHubTitle')}:</strong>{' '}{parts(t(lang, 'pvDuas')).map((p, i) => (i % 2 ? <bdi lang="en" dir="ltr">{p}</bdi> : p))}</li>}
+      {/* Kit v56 (RQ-014 v1.3 AC112, D-599: approved under D-099): listening and offline save. */}
+      {duas && duasAudioOn && <li data-pv-item="duas-audio"><strong>{t(lang, 'pvDuasAudioL')}:</strong>{' '}{parts(t(lang, 'pvDuasAudio')).map((p, i) => (i % 2 ? <bdi lang="en" dir="ltr">{p}</bdi> : p))}{' '}{parts(t(lang, 'pvDuasAudioOffline')).map((p, i) => (i % 2 ? <bdi lang="en" dir="ltr">{p}</bdi> : p))}</li>}
     </ul>
     {/* Kit v55 (D-505, builder note 7): share as image: made on the device, sent only to the app chosen. */}
     <p data-pv-share-image>{t(lang, 'pvShareImage')}</p>
