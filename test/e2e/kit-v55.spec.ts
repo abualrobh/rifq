@@ -641,12 +641,14 @@ for (const lang of LANGS) {
   test(`V55-18 (V553-H1): the dua of the day after in-app navigation to Home (tab, link, Back), and none with the switch off; the root marks kept; ${lang}`, async ({ browser }) => {
     test.skip(!view || view.draft || !view.pool.length, 'needs approved duas with a pool');
     const { page } = await open(browser, `${home(lang)}2/`, { lang, items: [['rifq.saves', JSON.stringify({ v: 1, b: [[2, 255]], l: [2, 3] })], ['rifq.recent', JSON.stringify({ v: 1, s: [2] })]] });
+    // The whole address (a pattern ending in "/" alone would also match /settings/).
+    const atHome = new RegExp(`^http://127\\.0\\.0\\.1:8812${home(lang)}$`);
     const shown = () => page.locator('[data-du-dod]');
     const marks = () => page.evaluate(() => { const d = document.documentElement; return { dod: d.getAttribute('data-dod'), last: d.classList.contains('rifq-last'), bm: d.classList.contains('rifq-bm'), bmn: d.getAttribute('data-bmn'), rc: d.classList.contains('rifq-rc'), jn: [...d.classList].some((c) => c.startsWith('rifq-jn-')), pr: [...d.classList].some((c) => c.startsWith('rifq-pr-')) }; });
     // 1. The Home tab from a reader page (an in-app page change, no reload).
     await page.evaluate(() => { (window as unknown as { __noReload: boolean }).__noReload = true; });
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
-    await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    await expect(page).toHaveURL(atHome);
     expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload), 'an in-app page change, not a load').toBe(true);
     await hydrated(page);
     await expect(shown()).toBeVisible();
@@ -656,33 +658,35 @@ for (const lang of LANGS) {
     if (!RELEASE) expect(m).toMatchObject({ jn: true, pr: true });
     // 2. Away by the Saved tab, then Back.
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="saved"]').click();
-    await expect(page).toHaveURL(new RegExp(`${home(lang)}saved/$`));
+    await expect(page).toHaveURL(new RegExp(`^http://127\\.0\\.0\\.1:8812${home(lang)}saved/$`));
     await hydrated(page);
     await page.goBack();
-    await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    await expect(page).toHaveURL(atHome);
     await hydrated(page);
     await expect(shown()).toBeVisible();
-    // 3. By a link on another page (Settings › Saved link, then the Home tab is not used: the page's own link).
-    await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
+    // 3. By a link on another page: the duas hub's back link to Home.
+    await page.goto(`${home(lang)}duas/`);
     await hydrated(page);
-    await page.evaluate((h) => { const a = document.createElement('a'); a.href = h; a.id = 'to-home'; a.textContent = 'home'; document.body.append(a); }, home(lang));
-    await page.locator('#to-home').click();
-    await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    await page.evaluate(() => { (window as unknown as { __noReload: boolean }).__noReload = true; });
+    await page.locator('a[data-du-back]').click();
+    await expect(page).toHaveURL(atHome);
     await hydrated(page);
     await expect(shown()).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
     // 4. The switch off (Settings), then Home by the tab: no card; on again: the card.
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
     await hydrated(page);
+    await expect(page.locator('astro-island:not([ssr]) [data-du-dod-switch]')).toHaveCount(1);
     await page.locator('[data-du-dod-switch]').click();
     await expect(page.locator('[data-du-dod-switch]')).toHaveAttribute('aria-checked', 'false');
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
-    await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    await expect(page).toHaveURL(atHome);
     await hydrated(page);
     await expect(shown()).toBeHidden();
     expect((await marks()).dod).toBeNull();
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
     await hydrated(page);
+    await expect(page.locator('astro-island:not([ssr]) [data-du-dod-switch]')).toHaveCount(1);
     await page.locator('[data-du-dod-switch]').click();
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
     await hydrated(page);
