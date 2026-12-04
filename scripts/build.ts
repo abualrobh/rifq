@@ -476,8 +476,9 @@ export default makeWorker(idx as ArrayBuffer, withWorkerData(cfg, data as ArrayB
 // release whose R10 gates are not all recorded (AC136: the log names the missing gates).
 export function duasAudioPart(da: DuasAudioOpts, duasOpts: DuasOpts | null, duas: ReturnType<typeof makeDuasView>, audio: boolean, mode: Mode, outDir: string, log: (o: object) => void) {
   if (!da.on) { log({ step: 'duas-audio', on: false, reason: 'no --duas-audio' }); return null; }
-  if (!duasOpts) throw new Error('--duas-audio needs --duas');
-  if (!audio) throw new Error('--duas-audio needs --audio on');
+  // R10: it needs --duas and the audio flag; without them there is no audio part (logged).
+  if (!duasOpts) { log({ step: 'duas-audio', on: false, reason: 'no --duas' }); return null; }
+  if (!audio) { log({ step: 'duas-audio', on: false, reason: 'no --audio on' }); return null; }
   if (!duas) { log({ step: 'duas-audio', on: false, reason: 'no duas in this build' }); return null; }
   const view = duas.view;
   // AC85, R1.4: data equals the D-533 data SHA-256 (the approval file, when given).
