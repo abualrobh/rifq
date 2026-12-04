@@ -20,7 +20,7 @@ for (const cors of [true, false]) {
     test.skip(!view?.audio?.length, 'needs the duas with their audio links (development build)');
     const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812' });
     let gets = 0;
-    await ctx.route(`${HOST}/**`, (r) => { if (r.request().method() === 'GET') gets++; return r.fulfill({ status: 200, headers: { 'content-type': 'audio/mpeg', ...(cors ? { 'access-control-allow-origin': '*' } : {}) }, body: Buffer.alloc(1234, 1) }); });
+    await ctx.route(`${HOST}/**`, (r) => { if (r.request().method() === 'GET') gets++; return r.fulfill({ status: 200, headers: { 'content-type': 'audio/mpeg', 'access-control-allow-origin': cors ? '*' : 'https://example.invalid' }, body: Buffer.alloc(1234, 1) }); });
     const page = await ctx.newPage();
     await page.goto('/dev/duas-audio-check/');
     await hydrated(page);
@@ -57,7 +57,8 @@ async function host(ctx: BrowserContext, o: { ms?: (u: string) => number; cors?:
     if (f === 'abort') return route.abort('failed');
     if (f === 404) return route.fulfill({ status: 404, body: 'no', headers: { 'access-control-allow-origin': '*' } });
     const body = wav(o.ms?.(u) ?? 1000);
-    const cors: Record<string, string> = o.cors === false ? {} : { 'access-control-allow-origin': '*' };
+    // A refusal names another origin: Playwright adds an allowing header to a fulfilled cross-origin answer that has none.
+    const cors: Record<string, string> = { 'access-control-allow-origin': o.cors === false ? 'https://example.invalid' : '*' };
     const m = /bytes=(\d+)-(\d*)/.exec(req.headers()['range'] ?? '');
     if (!m) return route.fulfill({ status: 200, body, headers: { 'content-type': 'audio/wav', 'accept-ranges': 'bytes', 'content-length': String(body.length), ...cors } });
     const a = Number(m[1]), z = m[2] ? Math.min(Number(m[2]), body.length - 1) : body.length - 1;
@@ -165,9 +166,8 @@ test('V56-04 (AC102, AC104, AC106): item mode previous and next in the chapter; 
   await expect(page.locator('[data-mini-prev]')).toBeDisabled();
   await page.locator('[data-mini-next]').click();
   await expect.poll(async () => (await engine(page)).id).toBe(order[1]);
-  const md = await page.evaluate(() => ({ title: navigator.mediaSession.metadata?.title, artist: navigator.mediaSession.metadata?.artist }));
-  expect(md.title).toBe(`${AR.hisnNumber.replace('{n}', String(order[1]))} · ${view!.chapters.find((c) => c.id === 27)!.titleAr}`);
-  expect(md.artist).toBe(AR.duaAudioCredit);
+  await expect.poll(() => page.evaluate(() => navigator.mediaSession.metadata?.title)).toBe(`${AR.hisnNumber.replace('{n}', String(order[1]))} · ${view!.chapters.find((c) => c.id === 27)!.titleAr}`);
+  expect(await page.evaluate(() => navigator.mediaSession.metadata?.artist)).toBe(AR.duaAudioCredit);
   await page.locator('[data-mini-prev]').click();
   await expect.poll(async () => (await engine(page)).id).toBe(order[0]);
   // AC110: More shows the credit and a link to the sources.
@@ -199,8 +199,7 @@ test('V56-05 (AC103, AC104, AC106): chapter Play plays the chapter file to its e
   await expect(page.locator('[data-mini-prev], [data-mini-next]')).toHaveCount(0);
   await expect(page.locator('[data-mini-dua-sub]')).toHaveText(AR.miniDuaWhole);
   await expect(page.locator('[data-mini-dua-time]')).toBeVisible();
-  const md = await page.evaluate(() => navigator.mediaSession.metadata?.title);
-  expect(md).toBe(`${view!.chapters.find((c) => c.id === 27)!.titleAr} · ${AR.miniDuaWhole}`);
+  await expect.poll(() => page.evaluate(() => navigator.mediaSession.metadata?.title)).toBe(`${view!.chapters.find((c) => c.id === 27)!.titleAr} · ${AR.miniDuaWhole}`);
   await expect(page.locator('[data-mini-player]')).toHaveAttribute('data-phase', 'ended', { timeout: 15000 });
   expect([...new Set(hits.map((h) => fileOf(h.url)))]).toEqual([fileOf(chUrl(27))]);
   // Switching: an item Play during chapter play stops the chapter (AC99: one sound).
@@ -433,29 +432,27 @@ test('V56-11 (AC123, AC125, AC126, AC128): network cut, CORS refusal, blocked st
   await c3.close();
 });
 
-test('V56-12 (D-572 A): a new worker deletes older page caches and keeps the saved chapters again', async ({ browser }) => {
+test('V56-12 (D-572 A): a worker taking over deletes older page caches and keeps the saved chapters again', async ({ browser }) => {
   needAudio();
   const ctx = await ctxOf(browser, true);
   await host(ctx);
   const page = await ctx.newPage();
+  // Before any worker: chapter 52 saved (its marker and file) and a page cache of an older build.
+  await page.goto('/settings/');
+  await hydrated(page);
+  await page.evaluate(async ([u, mark]) => {
+    const a = await caches.open('rifq-duas-audio-v1');
+    await a.put(u, new Response('x'));
+    await a.put(mark, new Response(JSON.stringify([u])));
+    await (await caches.open('rifq-duas-pages-0000000000000000')).put('/duas/52/', new Response('old'));
+  }, [chUrl(52), `${new URL(page.url()).origin}/duas/saved-chapter/52`]);
   await page.goto('/duas/52/');
   await ready(page);
-  await page.locator('[data-du-save-btn]').click();
-  await page.locator('[data-du-save-yes]').click();
-  await expect(page.locator('[data-du-save-box="52"]')).toHaveAttribute('data-state', 'saved', { timeout: 20000 });
+  await expect(page.locator('[data-du-save-box="52"]')).toHaveAttribute('data-state', 'saved');
+  await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('rifq-duas-pages-'))), { timeout: 20000 }).toHaveLength(1);
+  expect(await page.evaluate(async () => (await caches.keys()).includes('rifq-duas-pages-0000000000000000'))).toBe(false);
   await expect.poll(() => pageKeys(page), { timeout: 20000 }).toContain('/duas/52/');
-  const r = await page.evaluate(async () => {
-    const old = await caches.open('rifq-duas-pages-0000000000000000');
-    await old.put('/duas/52/', new Response('old'));
-    const reg = await navigator.serviceWorker.getRegistration('/duas/');
-    await reg!.unregister();
-    const now = await navigator.serviceWorker.register('/duas/sw.js', { scope: '/duas/' });
-    await new Promise<void>((res) => { const w = now.installing ?? now.waiting; if (!w) return res(); w.addEventListener('statechange', () => { if (w.state === 'activated') res(); }); });
-    return (await caches.keys()).filter((k) => k.startsWith('rifq-duas-pages-'));
-  });
-  expect(r.length).toBe(1);
-  expect(r[0]).not.toBe('rifq-duas-pages-0000000000000000');
-  await expect.poll(() => pageKeys(page), { timeout: 20000 }).toContain('/duas/52/');
+  expect(await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('rifq-duas-pages-')) return (await (await (await caches.open(k)).match('/duas/52/'))!.text()).includes('data-du-title'); return false; })).toBe(true);
   await ctx.close();
 });
 

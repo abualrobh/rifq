@@ -337,9 +337,13 @@ test('V54-11 (D-510 A): /dev/duas-audio-check/ tests links after a tap, a few at
   expect(ex.links.filter((x: { result: unknown }) => x.result).length).toBe(6);
   expect(Object.keys(ex.links[0]).filter((k) => k !== 'given').sort()).toEqual(['duplicateOf', 'host', 'id', 'kind', 'path', 'result', 'scheme', 'url']);
   // The check page only: other pages keep their policy (no hisnmuslim host).
-  for (const p of ['/dev/duas-check/', '/', '/duas/']) {
+  // Kit v56 (D-600 B): a build with --duas-audio adds the host to media-src on every page and to
+  // connect-src on the duas pages; then only the other pages' connect-src is checked here.
+  const withAudio = existsSync(join(BUILD, 'duas-audio-map.json'));
+  for (const p of withAudio ? ['/dev/duas-check/', '/'] : ['/dev/duas-check/', '/', '/duas/']) {
     const r = await page.request.get(p);
-    for (const h of origins) expect(r.headers()['content-security-policy'] ?? '', p).not.toContain(h);
+    const pol = r.headers()['content-security-policy'] ?? '';
+    for (const h of origins) expect(withAudio ? (/connect-src [^;]*/.exec(pol)?.[0] ?? '') : pol, p).not.toContain(h);
   }
   await ctx.close();
 });

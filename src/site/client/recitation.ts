@@ -574,11 +574,13 @@ function create(el: HTMLAudioElement, dev: boolean) {
   el.addEventListener('ended', () => ended());
   // A policy that blocks the audio host (for example after a redirect to another host) shows here.
   document.addEventListener('securitypolicyviolation', (e) => {
-    if (!/^media-src/.test(e.effectiveDirective || e.violatedDirective) || x.mode === 'idle') return;
+    if (!/^media-src/.test(e.effectiveDirective || e.violatedDirective)) return;
+    // Kit v56 (AC133): a blocked dua file says duaAudioUnavailable and logs the code csp in a
+    // development build, also when the element's own error came first and already stopped it.
+    if (DUA_AUDIO && (x.mode === 'dua' || (snap.dua && snap.phase !== 'none'))) { if (x.mode === 'dua') fail('duaAudioUnavailable', 'csp'); else why('csp'); return; }
+    if (x.mode === 'idle') return;
     let host = 'unknown';
     try { host = new URL(e.blockedURI).host || e.blockedURI.slice(0, 20); } catch { /* not a URL */ }
-    // Kit v56 (AC133): a blocked dua file logs the code csp in a development build.
-    if (DUA_AUDIO && x.mode === 'dua') { fail('duaAudioUnavailable', 'csp'); return; }
     fail('audioUnavailable', host === AUDIO_HOST ? 'csp-media-redirect' : `csp-media-${host}`);
   });
   // P-2: the reader's own scrolling pauses automatic scrolling for 5 s (on the playing surah's page).
