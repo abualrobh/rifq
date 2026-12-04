@@ -86,3 +86,87 @@ export function buildExport(links: AudioLink[], results: Record<string, LinkResu
     }),
   };
 }
+
+// ---------------------------------------------------------------------------------------------------
+// Kit v56 (RQ-014 v1.3 R1, D-554 B, D-564 A, D-560 A, D-568 A): the duas audio data the build makes
+// from the hisnmuslim.com links (D-528 A: https), the D-510 check's sizes and the private overrides.
+// Ids, URLs and numbers only. The result is private (hisn-audio.json, outside the site and the repo,
+// D-157); the pages get only the id -> URL map they play from (P-17).
+export const AUDIO_ITEM_RE = /^https:\/\/www\.hisnmuslim\.com\/audio\/ar\/(\d+)\.mp3$/;
+export const AUDIO_CHAPTER_RE = /^https:\/\/www\.hisnmuslim\.com\/audio\/ar\/ar_7esn_AlMoslem_by_Doors_(\d{3})\.mp3$/;
+export const AUDIO_ORIGIN_HISN = 'https://www.hisnmuslim.com';
+// D-560 A: the item whose source link has no file name; no Play and no override.
+export const KNOWN_MISSING = [153];
+// D-568 A: no Chapter Play on the chapters whose chapter files hold the Q items' recordings (D-555 A).
+export const NO_CHAPTER_PLAY = [1, 28];
+export type AudioEntry = { id: number; url: string; given: string; bytes: number | null };
+export type HisnAudio = { format: 'rifq-hisn-audio'; v: 2; data: string; items: AudioEntry[]; chapters: AudioEntry[] };
+export type Override = { kind: 'item' | 'chapter'; id: number; url?: string; hide?: true; decision: string; date: string };
+export type AudioMap = { v: 1; items: Record<number, [string, number | null]>; chapters: Record<number, [string, number | null]>; order: Record<number, number[]>; chapterPlay: number[] };
+export const allowedItemUrl = (id: number, u: string) => { const m = AUDIO_ITEM_RE.exec(u); return !!m && Number(m[1]) === id; };
+export const allowedChapterUrl = (u: string) => AUDIO_CHAPTER_RE.test(u);
+
+// R1.4: each problem names the check and the id; the build stops on any. A duplicate chapter URL is
+// reported in `report`, not refused (90/91 today).
+export function buildHisnAudio(o: {
+  links: AudioLink[]; data: string; sizes: Map<string, number>; overrides: Override[];
+  items: { id: number; chapter: number; shownQuran: boolean; hidden: boolean }[]; chapters: number[];
+}): { file: HisnAudio; map: AudioMap; errors: string[]; report: { leftOut: string[]; chapterDuplicates: number[][]; overridesApplied: string[]; hidden: number[]; itemPlays: number; chapterPlays: number } } {
+  const errors: string[] = [], leftOut: string[] = [], applied: string[] = [], hidden: number[] = [];
+  const ov = new Map<string, Override>();
+  for (const x of o.overrides) {
+    const k = `${x.kind}:${x.id}`;
+    if (!x.decision || !/^D-\d+/.test(x.decision) || !x.date || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) errors.push(`override-decision (${k})`);
+    if (x.kind === 'item' && KNOWN_MISSING.includes(x.id)) errors.push(`override-known-missing (${k})`);
+    if (!x.hide && (typeof x.url !== 'string' || !(x.kind === 'item' ? allowedItemUrl(x.id, x.url) : allowedChapterUrl(x.url)))) errors.push(`override-form (${k})`);
+    if (ov.has(k)) errors.push(`override-duplicate (${k})`);
+    ov.set(k, x);
+  }
+  const size = (u: string) => o.sizes.get(u) ?? null;
+  const given = new Map(o.links.map((l) => [`${l.kind}:${l.id}`, l]));
+  const items: AudioEntry[] = [], chapters: AudioEntry[] = [];
+  for (const it of o.items) {
+    if (it.shownQuran || it.hidden) continue; // D-555 A: Q items keep RIFQ recitation
+    const l = given.get(`item:${it.id}`);
+    const v = ov.get(`item:${it.id}`);
+    if (v?.hide) { hidden.push(it.id); applied.push(`item:${it.id}:hide`); continue; }
+    const url = v?.url ?? l?.url ?? '';
+    if (v?.url) applied.push(`item:${it.id}`);
+    if (!allowedItemUrl(it.id, url)) {
+      if (KNOWN_MISSING.includes(it.id)) { leftOut.push(`item:${it.id}`); continue; }
+      errors.push(`item-form (item ${it.id})`); continue;
+    }
+    items.push({ id: it.id, url, given: l?.given ?? l?.url ?? '', bytes: size(url) ?? size(l?.url ?? '') });
+  }
+  for (const c of o.chapters) {
+    const l = given.get(`chapter:${c}`);
+    const v = ov.get(`chapter:${c}`);
+    if (v?.hide) { applied.push(`chapter:${c}:hide`); continue; }
+    const url = v?.url ?? l?.url ?? '';
+    if (v?.url) applied.push(`chapter:${c}`);
+    if (!allowedChapterUrl(url)) { errors.push(`chapter-form (chapter ${c})`); continue; }
+    chapters.push({ id: c, url, given: l?.given ?? l?.url ?? '', bytes: size(url) ?? size(l?.url ?? '') });
+  }
+  const seen = new Map<string, number>();
+  for (const e of items) { const p = seen.get(e.url); if (p !== undefined) errors.push(`item-duplicate (items ${p} and ${e.id})`); else seen.set(e.url, e.id); }
+  const byUrl = new Map<string, number[]>();
+  for (const e of chapters) byUrl.set(e.url, [...(byUrl.get(e.url) ?? []), e.id]);
+  const chapterDuplicates = [...byUrl.values()].filter((g) => g.length > 1);
+  const file: HisnAudio = { format: 'rifq-hisn-audio', v: 2, data: o.data, items, chapters };
+  const order: Record<number, number[]> = {};
+  const has = new Set(items.map((e) => e.id));
+  for (const it of [...o.items].sort((a, b) => a.id - b.id)) if (has.has(it.id)) (order[it.chapter] ??= []).push(it.id);
+  const chapterPlay = chapters.map((e) => e.id).filter((c) => !NO_CHAPTER_PLAY.includes(c));
+  const map: AudioMap = { v: 1, items: Object.fromEntries(items.map((e) => [e.id, [e.url, e.bytes]])), chapters: Object.fromEntries(chapters.filter((e) => chapterPlay.includes(e.id)).map((e) => [e.id, [e.url, e.bytes]])), order, chapterPlay };
+  return { file, map, errors, report: { leftOut, chapterDuplicates, overridesApplied: applied, hidden, itemPlays: items.length, chapterPlays: chapterPlay.length } };
+}
+// The size of a chapter's offline save (R7): its items with Play plus its chapter file, in bytes.
+export function chapterSaveFiles(map: AudioMap, chapter: number): { url: string; bytes: number | null }[] {
+  const out: { url: string; bytes: number | null }[] = [];
+  for (const id of map.order[chapter] ?? []) { const e = map.items[id]; if (e) out.push({ url: e[0], bytes: e[1] }); }
+  const c = map.chapters[chapter];
+  if (c) out.push({ url: c[0], bytes: c[1] });
+  const seen = new Set<string>();
+  return out.filter((f) => (seen.has(f.url) ? false : (seen.add(f.url), true)));
+}
+export const mb1 = (bytes: number) => (Math.round(bytes / 1e5) / 10).toFixed(1);

@@ -72,7 +72,22 @@ export const devMediaPolicy = (csp: string, m: DevMedia) => `${csp.replace("conn
 export function devMediaRule(csp: string, m: DevMedia): string {
   return `${m.path}*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${devMediaPolicy(csp, m)}\n`;
 }
-export function writeHeaders(siteDir: string, opts: { audioOrigin?: string; geolocationSelf?: boolean; devMedia?: DevMedia } = {}) {
+// Kit v56 (RQ-014 v1.3 R6 as changed by D-600 B, AC113): with --duas-audio every page's media-src
+// also allows the duas audio host and blob: (saved files), so playback works whatever page the tab
+// first loaded (in-place navigation keeps the first page's policy). worker-src 'self' is stated for
+// the duas service worker (D-572 A). connect-src allows the host on the duas pages only (/duas/*,
+// /en/duas/*), which also covers the service worker script served there: the offline save fetches
+// run in the service worker under that script's policy, so they do not depend on the page's policy.
+// No http origin. This is the one switch point for the duas audio policy (D-600).
+export type DuasAudioCsp = { origin: string };
+export const duasAudioPagePolicy = (page: string, d: DuasAudioCsp) => page.replace(/media-src ([^;]*)/, `media-src $1 ${d.origin} blob:`) + "; worker-src 'self'";
+export const duasAudioMediaOnly = (csp: string, d: DuasAudioCsp) => `${csp}; media-src ${d.origin} blob:; worker-src 'self'`;
+export const duasAudioConnect = (policy: string, d: DuasAudioCsp) => policy.replace("connect-src 'self'", `connect-src 'self' ${d.origin}`);
+export function duasAudioRules(page: string, d: DuasAudioCsp): string {
+  const p = duasAudioConnect(page, d);
+  return ['/duas/*', '/en/duas/*'].map((r) => `${r}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${p}\n`).join('');
+}
+export function writeHeaders(siteDir: string, opts: { audioOrigin?: string; geolocationSelf?: boolean; devMedia?: DevMedia; duasAudio?: DuasAudioCsp } = {}) {
   const scripts = new Set<string>(), styles = new Set<string>();
   const problems: string[] = [];
   for (const f of htmlFiles(siteDir)) {
@@ -84,11 +99,13 @@ export function writeHeaders(siteDir: string, opts: { audioOrigin?: string; geol
   if (problems.length) throw new Error('CSP check failed:\n' + problems.slice(0, 20).join('\n'));
   const csp = buildPolicy(scripts, styles);
   // The page policy: with audio on, media-src for the approved host on every page (AC39 v1.3).
-  const page = opts.audioOrigin ? pagePolicy(csp, opts.audioOrigin) : csp;
+  const page0 = opts.audioOrigin ? pagePolicy(csp, opts.audioOrigin) : csp;
+  const page = opts.duasAudio ? (opts.audioOrigin ? duasAudioPagePolicy(page0, opts.duasAudio) : duasAudioMediaOnly(page0, opts.duasAudio)) : page0;
   const headers = assetHeaderMap(page, !!opts.geolocationSelf);
   let body = '/*\n' + Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join('');
   if (opts.audioOrigin) body += devRule(csp);
   if (opts.devMedia) body += devMediaRule(csp, opts.devMedia);
+  if (opts.duasAudio) body += duasAudioRules(page, opts.duasAudio);
   writeFileSync(join(siteDir, '_headers'), body);
   // basePolicy: the policy without media-src, which the Worker gives /dev/ pages (gate on).
   return { csp: page, basePolicy: csp, headers, scripts: scripts.size, styles: styles.size };
