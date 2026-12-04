@@ -124,6 +124,11 @@ for (const lang of LANGS) {
     await page.waitForTimeout(2000);
     await page.locator('nav[data-turn="end"] [data-page-next]').click();
     await expect(page.locator('[data-mushaf]')).toHaveAttribute('data-mushaf', '101');
+    // Kit v55.3 (D-551 A): the page turn runs through the router's view transition; tap the ayah only
+    // after it has finished and the new page's panel buttons are ready (as V45-08 does), else under
+    // load the tap can land on the transition's overlay.
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-astro-transition') && !(document as unknown as { activeViewTransition?: unknown }).activeViewTransition);
+    await expect(page.locator('[data-mushaf-card] li.ayah-row').first().locator('button.ayah-act:not([data-pending])')).toHaveCount(1);
     await page.locator('[data-mushaf-card] li.ayah-row').first().locator('.ayah').click();
     await expect(page.locator('dialog[open]')).toHaveCount(1);
     await page.waitForTimeout(4000);

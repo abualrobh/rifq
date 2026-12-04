@@ -630,3 +630,63 @@ for (const lang of LANGS) {
     await page.context().close();
   });
 }
+
+// Kit v55.4 (V553-H1, Hamzeh on the iPhone): the dua of the day showed only after a refresh. The
+// card shows by html[data-dod], which the early script sets on a full load; an in-app page change
+// (ClientRouter) gave the root the new page's attributes without it. Now the router runs the early
+// script's root function again after each swap. Home reached by the tab bar, by a link and by Back
+// shows the card; with the Settings switch off it does not. The other root marks from the device's
+// data (rifq-last, rifq-bm, data-bmn, rifq-rc, and in journey builds rifq-jn-*, rifq-pr-*) are back too.
+for (const lang of LANGS) {
+  test(`V55-18 (V553-H1): the dua of the day after in-app navigation to Home (tab, link, Back), and none with the switch off; the root marks kept; ${lang}`, async ({ browser }) => {
+    test.skip(!view || view.draft || !view.pool.length, 'needs approved duas with a pool');
+    const { page } = await open(browser, `${home(lang)}2/`, { lang, items: [['rifq.saves', JSON.stringify({ v: 1, b: [[2, 255]], l: [2, 3] })], ['rifq.recent', JSON.stringify({ v: 1, s: [2] })]] });
+    const shown = () => page.locator('[data-du-dod]');
+    const marks = () => page.evaluate(() => { const d = document.documentElement; return { dod: d.getAttribute('data-dod'), last: d.classList.contains('rifq-last'), bm: d.classList.contains('rifq-bm'), bmn: d.getAttribute('data-bmn'), rc: d.classList.contains('rifq-rc'), jn: [...d.classList].some((c) => c.startsWith('rifq-jn-')), pr: [...d.classList].some((c) => c.startsWith('rifq-pr-')) }; });
+    // 1. The Home tab from a reader page (an in-app page change, no reload).
+    await page.evaluate(() => { (window as unknown as { __noReload: boolean }).__noReload = true; });
+    await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
+    await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload), 'an in-app page change, not a load').toBe(true);
+    await hydrated(page);
+    await expect(shown()).toBeVisible();
+    const m = await marks();
+    expect(m).toMatchObject({ last: true, bm: true, bmn: '1', rc: true });
+    expect(['0', '1']).toContain(m.dod);
+    if (!RELEASE) expect(m).toMatchObject({ jn: true, pr: true });
+    // 2. Away by the Saved tab, then Back.
+    await page.locator('nav[data-tabbar="bottom"] a[data-tab="saved"]').click();
+    await expect(page).toHaveURL(new RegExp(`${home(lang)}saved/$`));
+    await hydrated(page);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    await hydrated(page);
+    await expect(shown()).toBeVisible();
+    // 3. By a link on another page (Settings › Saved link, then the Home tab is not used: the page's own link).
+    await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
+    await hydrated(page);
+    await page.evaluate((h) => { const a = document.createElement('a'); a.href = h; a.id = 'to-home'; a.textContent = 'home'; document.body.append(a); }, home(lang));
+    await page.locator('#to-home').click();
+    await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    await hydrated(page);
+    await expect(shown()).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
+    // 4. The switch off (Settings), then Home by the tab: no card; on again: the card.
+    await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
+    await hydrated(page);
+    await page.locator('[data-du-dod-switch]').click();
+    await expect(page.locator('[data-du-dod-switch]')).toHaveAttribute('aria-checked', 'false');
+    await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
+    await expect(page).toHaveURL(new RegExp(`${home(lang)}$`));
+    await hydrated(page);
+    await expect(shown()).toBeHidden();
+    expect((await marks()).dod).toBeNull();
+    await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
+    await hydrated(page);
+    await page.locator('[data-du-dod-switch]').click();
+    await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
+    await hydrated(page);
+    await expect(shown()).toBeVisible();
+    await page.context().close();
+  });
+}
