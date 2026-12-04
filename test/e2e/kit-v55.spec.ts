@@ -18,6 +18,8 @@ const VIEW_PATH = join(BUILD, 'duas-view.json');
 const view: DuasView | null = existsSync(VIEW_PATH) ? JSON.parse(readFileSync(VIEW_PATH, 'utf8')) : null;
 const CFG = existsSync(join(BUILD, 'worker-config.json')) ? JSON.parse(readFileSync(join(BUILD, 'worker-config.json'), 'utf8')) : {};
 const RELEASE = CFG.dev === false;
+// Page mode is built exactly when the build is not a release (scripts/build.ts pagesOn).
+const PAGES = CFG.dev !== false;
 const PRAYER = JSON.stringify({ v: 1, p: { k: 'l', lat: 24.71, lon: 46.68, tz: 'Asia/Riyadh' }, m: 'UmmAlQura', h: false, r: true, f: 12 });
 const B11 = basmalaHead(src.list.find((x) => x.sora === 1 && x.aya_no === 1)!.aya_text);
 
@@ -332,14 +334,16 @@ test('V55-07 (D-513): page mode: the basmala under each surah title but 1 and 9,
 });
 
 for (const lang of LANGS) {
-  test(`V55-08 (D-483 A, FIND-GG, release and development): the Home duas card follows the duas in the build; no D-492 pair; the Sources link is a 44 px target; ${lang}`, async ({ browser }) => {
+  test(`V55-08 (D-483 A, FIND-GG, release and development): the Home duas card follows the duas in the build; the D-492 pair only with tags in a development build; the Sources link is a 44 px target; ${lang}`, async ({ browser }) => {
     const { page } = await open(browser, home(lang), { lang });
     const has = existsSync(join(BUILD, 'site', 'duas'));
     if (RELEASE) {
       await expect(page.locator('[data-home-duas] a[data-du-home-link]')).toHaveCount(has ? 1 : 0);
       if (has) { await expect(page.locator('[data-home-duas] a')).toHaveAttribute('href', `${home(lang)}duas/`); await expect(page.locator('[data-home-duas] svg.hi-duas')).toHaveCount(1); }
     } else await expect(page.locator('[data-home-duas]')).toHaveCount(0);
-    await expect(page.locator('[data-du-home-pair]')).toHaveCount(0);
+    // The D-492 pair is a journey-build card (HomeJourney): in a release, never; in a development build,
+    // exactly when the tags are built (kit v55.3, D-532 B).
+    await expect(page.locator('[data-du-home-pair]')).toHaveCount(!RELEASE && view?.tags ? 1 : 0);
     await page.goto(`${home(lang)}settings/`);
     await hydrated(page);
     const l = page.locator('a[data-set-sources-link]');
@@ -409,9 +413,10 @@ for (const lang of LANGS) {
     await expect(sheet(page)).toHaveAttribute('data-share-state', 'failed');
     expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared.length)).toBe(0);
     await sheet(page).locator('[data-share-close]').click();
-    // Page mode: the same attributes (Kit v55.2, QA v55.1 FIND-HE: only where page mode is built; release
-    // builds leave it out).
-    if ((await page.request.get(PG(lang, 50))).status() !== 200) { test.info().annotations.push({ type: 'page mode', description: 'not built: step skipped' }); await page.context().close(); return; }
+    // Page mode: the same attributes, where page mode is built. Kit v55.3 (QA v55.2 FIND-HH): decided by
+    // the build's own setting (scripts/build.ts: pagesOn = not a release, worker-config.json dev), not
+    // by an HTTP status.
+    if (!PAGES) { test.info().annotations.push({ type: 'page mode', description: 'not built (release): step skipped' }); await page.context().close(); return; }
     await page.goto(PG(lang, 50));
     await hydrated(page);
     expect(await page.locator('p.ayah[data-r]').evaluateAll((es) => es.length > 0 && es.every((e) => e.getAttribute('translate') === 'no' && /^[0-9a-f]{64}$/.test(e.getAttribute('data-h') ?? '')))).toBe(true);
@@ -559,3 +564,69 @@ test('V55-16 (D-515, QA FIND-GY): «images saved» after saving 2 images; «imag
   }
   await page.context().close();
 });
+
+// Kit v55.3 (D-532 B, D-533): the tagged and approved duas: the Home pair side by side (development
+// builds: D-492, D-494), the two hub lists with the Quranic duas under the duas, no unapproved notice,
+// the dua of the day from the pool [4, 101] and its Settings switch; in a release, the D-483 A card.
+for (const lang of LANGS) {
+  test(`V55-17 (D-532 B, D-533, D-483 A): duas split and approved: Home cards, hub lists, Quranic duas under the duas, no unapproved notice, the dua of the day and its switch; ${lang}`, async ({ browser }) => {
+    test.skip(!view || !view.tags || view.draft, 'needs approved duas with the tags');
+    const tagged = (g: string) => view!.chapters.filter((c) => view!.tags![c.id] === g && c.shown > 0).length;
+    test.info().annotations.push({ type: 'tags', description: JSON.stringify({ dua: Object.values(view!.tags!).filter((x) => x === 'dua').length, dhikr: Object.values(view!.tags!).filter((x) => x === 'dhikr').length, pool: view!.pool }) });
+    expect(view!.pool).toEqual([4, 101]);
+    const { page } = await open(browser, home(lang), { lang });
+    if (!RELEASE) {
+      const pair = page.locator('[data-du-home-pair]');
+      await expect(pair).toHaveCount(1);
+      const a = page.locator('[data-du-home-link="dua"]'), b = page.locator('[data-du-home-link="dhikr"]');
+      await expect(a).toHaveAttribute('href', `${home(lang)}duas/#du-duas-h`);
+      await expect(b).toHaveAttribute('href', `${home(lang)}duas/#du-adhkar-h`);
+      await expect(a).toContainText(t(lang, 'duasCardDuas'));
+      await expect(b).toContainText(t(lang, 'duasCardAdhkar'));
+      const [ra, rb] = [(await a.boundingBox())!, (await b.boundingBox())!];
+      expect(Math.abs(ra.y - rb.y), 'side by side').toBeLessThan(2);
+      expect(ra.height).toBeGreaterThanOrEqual(44);
+    } else {
+      // D-483 A: the static Home card of builds without the journey, one card, unchanged.
+      await expect(page.locator('[data-home-duas] a[data-du-home-link]')).toHaveCount(1);
+      await expect(page.locator('[data-du-home-pair]')).toHaveCount(0);
+    }
+    // The dua of the day: one of the pool, shown.
+    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    const di = await page.evaluate(() => document.documentElement.getAttribute('data-dod'));
+    expect(['0', '1']).toContain(di);
+    expect([4, 101]).toContain(Number(await page.locator(`.du-dod-i[data-dod-i="${di}"] [data-du-item]`).getAttribute('data-du-item')));
+    // The hub: two lists, the Quranic duas card under the duas.
+    await page.goto(`${home(lang)}duas/`);
+    await hydrated(page);
+    await expect(page.locator('section[data-du-tag]')).toHaveCount(2);
+    await expect(page.locator('#du-duas-h')).toHaveText(t(lang, 'duasCardDuas'));
+    await expect(page.locator('#du-adhkar-h')).toHaveText(t(lang, 'duasCardAdhkar'));
+    await expect(page.locator('section[data-du-tag="dua"] [data-du-quran-link]')).toHaveCount(1);
+    await expect(page.locator('section[data-du-tag="dhikr"] [data-du-quran-link]')).toHaveCount(0);
+    await expect(page.locator('section[data-du-tag="dua"] [data-du-list] > li')).toHaveCount(tagged('dua'));
+    await expect(page.locator('section[data-du-tag="dhikr"] [data-du-list] > li')).toHaveCount(tagged('dhikr'));
+    for (const p of ['duas/', `duas/${view!.chapters[0].id}/`, 'duas/quran/', 'saved/', 'settings/']) {
+      await page.goto(`${home(lang)}${p}`);
+      await expect(page.locator('[data-du-dev-note]'), p).toHaveCount(0);
+    }
+    // The Settings switch turns the dua of the day off on the next load, and on again.
+    await page.goto(`${home(lang)}settings/`);
+    await hydrated(page);
+    const sw = page.locator('[data-du-dod-switch]');
+    await expect(sw).toHaveAttribute('aria-checked', 'true');
+    await sw.click();
+    await expect(sw).toHaveAttribute('aria-checked', 'false');
+    await page.goto(home(lang));
+    await hydrated(page);
+    await expect(page.locator('[data-du-dod]')).toBeHidden();
+    await page.goto(`${home(lang)}settings/`);
+    await hydrated(page);
+    await page.locator('[data-du-dod-switch]').click();
+    await expect(page.locator('[data-du-dod-switch]')).toHaveAttribute('aria-checked', 'true');
+    await page.goto(home(lang));
+    await hydrated(page);
+    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    await page.context().close();
+  });
+}

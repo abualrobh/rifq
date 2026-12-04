@@ -101,7 +101,7 @@ for (const lang of LANGS) {
     await page.context().close();
   });
 
-  test(`V54-04 (D-479 A, D-504 B): Saved rows are links; Remove is under the options button; the clear-all actions are in Manage data at the end; ${lang}`, async ({ browser }) => {
+  test(`V54-04 (D-479 A, D-504 B): Saved rows are links; Remove is under the options button; no clear actions on Saved (they are in Settings); ${lang}`, async ({ browser }) => {
     const page = await open(browser, `${home(lang)}saved/`, { lang, items: [['rifq.saves', SAVES]] });
     const rows = page.locator('[data-bookmarks] > li');
     await expect(rows).toHaveCount(3);
@@ -118,13 +118,8 @@ for (const lang of LANGS) {
     await more.click();
     await rows.first().locator('[data-bm-remove]').click();
     await expect(rows).toHaveCount(2);
-    const manage = page.locator('[data-saved-manage]');
-    await expect(manage.locator('h2')).toHaveText(t(lang, 'dataManage'));
-    await expect(manage.locator('[data-clear-last]')).toBeVisible();
-    // Kit v55.2 (D-527 A): Clear all bookmarks is in Settings, not on Saved.
-    await expect(page.locator('[data-clear]')).toHaveCount(0);
-    // Manage data comes after the bookmarks and the other saved lists.
-    expect(await page.evaluate(() => { const m = document.querySelector('[data-saved-manage]')!; return [...document.querySelectorAll('[data-bookmarks], [data-saved-notes], [data-du-saved]')].every((e) => !!(e.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)); })).toBe(true);
+    // Kit v55.2/v55.3 (D-527 A, D-526 A): both clear actions are in Settings; Saved has no Manage data part.
+    await expect(page.locator('[data-saved-manage], [data-clear], [data-clear-last]')).toHaveCount(0);
     const notes = page.locator('[data-saved-notes] h2');
     if (await notes.count()) await expect(notes).toContainText(t(lang, 'notesHeadingPlain'));
     await noOverflow(page);
@@ -174,10 +169,17 @@ for (const lang of LANGS) {
     await expect(page.locator('[data-my-saved] h2 svg')).toHaveCount(0);
     if (await page.locator('[data-jn-card]').count()) await expect(page.locator('[data-jn-card] svg.hi-journey')).toHaveCount(1);
     if (await page.locator('[data-du-home-link]').count()) {
-      // D-492: until the tags file is built, one duas card with the duas icon, no pair, no adhkar icon.
-      await expect(page.locator('[data-du-home-pair]')).toHaveCount(0);
-      await expect(page.locator('[data-du-home-link] svg.hi-duas')).toHaveCount(1);
-      await expect(page.locator('.home svg.hi-adhkar')).toHaveCount(0);
+      // D-492: without a tags file one duas card with the duas icon, no pair, no adhkar icon; with the
+      // tags (kit v55.3, D-532 B) in a build with the journey, the pair: the duas and the adhkar icons.
+      if (view?.tags && !release) {
+        await expect(page.locator('[data-du-home-pair]')).toHaveCount(1);
+        await expect(page.locator('[data-du-home-link="dua"] svg.hi-duas')).toHaveCount(1);
+        await expect(page.locator('[data-du-home-link="dhikr"] svg.hi-adhkar')).toHaveCount(1);
+      } else {
+        await expect(page.locator('[data-du-home-pair]')).toHaveCount(0);
+        await expect(page.locator('[data-du-home-link] svg.hi-duas')).toHaveCount(1);
+        await expect(page.locator('.home svg.hi-adhkar')).toHaveCount(0);
+      }
     }
     if (await page.locator('[data-du-dod]').locator('visible=true').count()) await expect(page.locator('#du-dod-h svg.hi-duas')).toHaveCount(1);
     // The start card (nothing saved) carries the same icon.
@@ -299,7 +301,14 @@ test('V54-11 (D-510 A): /dev/duas-audio-check/ tests links after a tap, a few at
   const res = await page.goto('/dev/duas-audio-check/');
   const csp = res!.headers()['content-security-policy'] ?? '';
   const origins = [...new Set(view!.audio!.map((l) => new URL(l.url).host))];
-  for (const h of origins) { expect(csp).toContain(`media-src`); expect(csp).toContain(`http://${h}`); expect(csp).toContain(`https://${h}`); }
+  // Kit v55.3 (D-528 A): the links are https, and the page allows the host over https only.
+  expect(view!.audio!.every((l) => l.url.startsWith('https://')), 'every link over https').toBe(true);
+  for (const h of origins) { expect(csp).toContain(`media-src`); expect(csp).not.toContain(`http://${h}`); expect(csp).toContain(`https://${h}`); }
+  // Kit v55.3 (D-529 A): a link with no file name has no Test button and is not in Test all.
+  const nofile = view!.audio!.filter((l) => /\/\.[A-Za-z0-9]+$|\/$/.test(new URL(l.url).pathname));
+  for (const l of nofile) { const k = `${l.kind === 'chapter' ? 'c' : 'i'}${l.id}`; await expect(page.locator(`[data-da-row="${k}"] [data-da-test]`)).toHaveCount(0); await expect(page.locator(`[data-da-row="${k}"] [data-da-no-file]`)).toHaveCount(1); }
+  await expect(page.locator('[data-da-all]')).toContainText(`(${view!.audio!.length - nofile.length})`);
+  test.info().annotations.push({ type: 'no file name', description: JSON.stringify(nofile.map((l) => `${l.kind}:${l.id}`)) });
   await hydrated(page);
   expect(outside, 'nothing is requested before a tap').toBe(0);
   await expect(page.locator('[data-da-n="links"]')).toHaveText(String(view!.audio!.length));
@@ -326,7 +335,7 @@ test('V54-11 (D-510 A): /dev/duas-audio-check/ tests links after a tap, a few at
   expect(ex.format).toBe('rifq-duas-audio-check');
   expect(ex.links).toHaveLength(view!.audio!.length);
   expect(ex.links.filter((x: { result: unknown }) => x.result).length).toBe(6);
-  expect(Object.keys(ex.links[0]).sort()).toEqual(['duplicateOf', 'host', 'id', 'kind', 'path', 'result', 'scheme', 'url']);
+  expect(Object.keys(ex.links[0]).filter((k) => k !== 'given').sort()).toEqual(['duplicateOf', 'host', 'id', 'kind', 'path', 'result', 'scheme', 'url']);
   // The check page only: other pages keep their policy (no hisnmuslim host).
   for (const p of ['/dev/duas-check/', '/', '/duas/']) {
     const r = await page.request.get(p);

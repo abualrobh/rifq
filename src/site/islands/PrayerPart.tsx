@@ -51,7 +51,7 @@ export function NotesSettings({ lang, counts }: { lang: Lang; counts: number[] }
   if (!st) return null;
   const n = !st.blocked && st.kind === 'ok' ? st.v.notes.length : null;
   return (
-    <div className="set-notes" data-set-notes>
+    <div className="set-notes" id="set-notes" data-set-notes>
       {st.blocked && <p className="msg alert" data-set-notes-blocked>{t(lang, 'notesBlocked')}</p>}
       {!st.blocked && st.kind === 'bad' && <p className="msg alert" data-set-notes-bad>{t(lang, 'notesUnreadable')}</p>}
       {n !== null && <p ref={countLine} tabIndex={-1} data-set-notes-count>{fillNodes(lang, 'notesSettingsCount', { n: <N n={n} /> })}</p>}

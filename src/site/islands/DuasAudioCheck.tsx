@@ -6,7 +6,7 @@
 // otherwise "not readable". Results stay in this page only; Export gives ids, URLs and results (no
 // text), as a download and in a text box. Developer text in English (not in B-09).
 import { useMemo, useRef, useState } from 'react';
-import { buildExport, duplicates, fileKey, linkKey, parseAudioUrl, summary, type AudioLink, type LinkResult, type PlayResult } from '../../core/duas-audio.ts';
+import { buildExport, duplicates, fileKey, linkKey, noFileName, parseAudioUrl, summary, type AudioLink, type LinkResult, type PlayResult } from '../../core/duas-audio.ts';
 
 const LIMIT = 3;
 const TIMEOUT_MS = 15000;
@@ -77,6 +77,8 @@ export default function DuasAudioCheck({ links, data, commit }: Props) {
     try { await navigator.clipboard.writeText(text); } catch { /* select and copy by hand */ }
   };
   const shown = links.filter((l) => only === 'all' || l.kind === only);
+  // Kit v55.3 (D-529 A): a link with no file name has no play button and is not in Test all.
+  const playable = shown.filter((l) => !noFileName(l.url));
   const cell = (r: PlayResult | undefined) => (r ? <span data-r={r}>{r === 'ok' ? 'OK' : r}</span> : '');
 
   return (
@@ -86,7 +88,7 @@ export default function DuasAudioCheck({ links, data, commit }: Props) {
         Links <strong data-da-n="links">{s.links}</strong> · tested <strong data-da-n="tried">{s.tried}</strong> · play OK <strong data-da-n="playOk">{s.playOk}</strong> · failed <strong data-da-n="failed">{s.failed}</strong> · https OK <strong data-da-n="httpsOk">{s.httpsOk}</strong> · duplicates <strong data-da-n="duplicates">{s.duplicates}</strong> (in {s.duplicateGroups} groups) · running {busy.size + queue.current.length}
       </p>
       <div className="du-rv-row">
-        <button type="button" className="btn primary" onClick={() => test(shown)} data-da-all>Test all ({shown.length})</button>
+        <button type="button" className="btn primary" onClick={() => test(playable)} data-da-all>Test all ({playable.length})</button>
         <button type="button" className="btn" onClick={doExport} data-da-export>Export results</button>
         <label className="du-rv-note">Show <select value={only} onChange={(e) => setOnly(e.target.value as typeof only)} data-da-only><option value="all">all</option><option value="chapter">chapters (AUDIO_URL)</option><option value="item">items (AUDIO)</option></select></label>
       </div>
@@ -106,7 +108,9 @@ export default function DuasAudioCheck({ links, data, commit }: Props) {
                 <td data-da-duration>{r?.duration ?? ''}</td>
                 <td data-da-type>{r ? `${r.type}, ${r.size}` : ''}</td>
                 <td data-da-dup>{dupOf.get(k) ?? ''}</td>
-                <td><button type="button" className="btn" onClick={() => test([l])} disabled={busy.has(k)} data-da-test>Test</button></td>
+                <td>{noFileName(l.url)
+                  ? <span data-da-no-file>no file name</span>
+                  : <button type="button" className="btn" onClick={() => test([l])} disabled={busy.has(k)} data-da-test>Test</button>}</td>
               </tr>
             );
           })}
