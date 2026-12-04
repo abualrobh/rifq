@@ -12,7 +12,7 @@
 //    (CACHE_QURAN_CHAPTERS, off).
 //  - Audio is never served from here: the page plays a saved file through a blob: URL (D-570 A), so
 //    no range requests reach this worker (Open question 5).
-import { AUDIO_CACHE, markChapter, saveFiles } from '../../core/duas-audio-save.ts';
+import { AUDIO_CACHE, markChapter, saveFiles, siteReachable } from '../../core/duas-audio-save.ts';
 
 declare const __SW_VERSION__: string;
 declare const __SW_QURAN__: boolean;
@@ -69,13 +69,17 @@ async function cachePage(path: string, cache: Cache): Promise<void> {
   }
 }
 async function keepPages(chapters: number[]): Promise<void> {
+  if (!chapters.some(keepPage)) return;
   const cache = await caches.open(PAGES);
+  hasPages = true;
   for (const c of chapters) if (keepPage(c)) { try { await cachePage(`${scopePath()}${c}/`, cache); } catch { /* kept on the next save or update */ } }
 }
 async function dropPage(c: number): Promise<void> {
   if (!(await caches.has(PAGES))) return;
   const cache = await caches.open(PAGES);
   await cache.delete(`${scopePath()}${c}/`);
+  // With no saved chapter left, the page cache goes too (requests then pass straight through).
+  if ((await savedChapters()).filter(keepPage).length === 0) { await caches.delete(PAGES); hasPages = false; }
 }
 
 self.addEventListener('install', () => { void self.skipWaiting(); });
@@ -84,12 +88,18 @@ self.addEventListener('activate', (e) => {
     for (const k of await caches.keys()) if (k.startsWith(PAGES_PREFIX) && k !== PAGES) await caches.delete(k);
     await self.clients.claim();
     await keepPages(await savedChapters());
+    await knowPages();
   })());
 });
 
+// Requests pass straight through (no respondWith) until a saved chapter's pages are kept; null: not
+// known yet after the worker starts (then the cache is tried, so a saved chapter opens offline).
+let hasPages: boolean | null = null;
+const knowPages = () => caches.has(PAGES).then((v) => { hasPages = v; }, () => { hasPages = null; });
+void knowPages();
 self.addEventListener('fetch', (e) => {
   const r = e.request;
-  if (r.method !== 'GET') return;
+  if (r.method !== 'GET' || hasPages === false) return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return; // the audio host's files are never handled here
   e.respondWith(fetch(r).catch(async () => {
@@ -110,7 +120,7 @@ self.addEventListener('message', (e) => {
     e.waitUntil((async () => {
       const cache = await caches.open(AUDIO_CACHE);
       const out = await saveFiles({
-        cache, urls: d.urls, fetch: (a, b) => fetch(a, b), online: () => self.navigator.onLine, cancelled: () => cancelled.has(d.job),
+        cache, urls: d.urls, fetch: (a, b) => fetch(a, b), online: () => siteReachable((x, y) => fetch(x, y), location.origin), cancelled: () => cancelled.has(d.job),
         progress: (n, m) => port.postMessage({ t: 'progress', n, m }),
       });
       cancelled.delete(d.job);

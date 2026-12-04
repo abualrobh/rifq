@@ -9,7 +9,7 @@
 //    worker is available. The saved state is read from the cache keys (AC131).
 import { t, type Lang } from '../../core/strings.ts';
 import { allowedChapterUrl, allowedItemUrl, chapterSaveFiles, mb1, type AudioMap } from '../../core/duas-audio.ts';
-import { AUDIO_CACHE, chapterState, deletable, markChapter, markKey, saveFiles, type SaveError, type SaveOutcome, type SaveState } from '../../core/duas-audio-save.ts';
+import { AUDIO_CACHE, chapterState, deletable, markChapter, markKey, saveFiles, siteReachable, type SaveError, type SaveOutcome, type SaveState } from '../../core/duas-audio-save.ts';
 import { getEngine, type DuaKind, type Names } from './recitation.ts';
 import { closeModal, openModal } from './modal.ts';
 
@@ -179,7 +179,7 @@ async function runSave(ui: Ui, urls: string[], cancelled: () => boolean, setCanc
   }
   const cache = await audioCache(true);
   if (!cache) return { ok: false, error: 'failed', stored: [] };
-  return saveFiles({ cache, urls, fetch: (a, b) => fetch(a, b), online: () => navigator.onLine, cancelled, progress: (n, m) => progress(ui, n, m) });
+  return saveFiles({ cache, urls, fetch: (a, b) => fetch(a, b), online: () => siteReachable((x, y) => fetch(x, y), location.origin), cancelled, progress: (n, m) => progress(ui, n, m) });
 }
 
 async function save(ui: Ui) {

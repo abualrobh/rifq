@@ -28,6 +28,7 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: join(BUILD, 'reports', `e2e-gate-results-${process.env.RIFQ_RUN_ID}.json`) }]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
+    serviceWorkers: 'block', // kit v56: as playwright.config.ts
     httpCredentials: { username: GATE_USER, password: GATE_PASSWORD, send: 'unauthorized' },
     screenshot: 'off', trace: 'off', video: 'off',
     locale: 'ar',

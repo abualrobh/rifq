@@ -27,6 +27,9 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: join(BUILD, 'reports', `e2e-results-${process.env.RIFQ_RUN_ID}.json`) }]],
   use: {
     baseURL: 'http://127.0.0.1:8812',
+    // Kit v56 (D-572 A): the duas service worker only in the tests that open a context with it allowed
+    // (kit-v56.spec.ts); every other test runs as before, with no worker between the page and the site.
+    serviceWorkers: 'block',
     screenshot: 'off', trace: 'off', video: 'off',
     locale: 'ar',
     launchOptions: { args: ['--no-proxy-server'] },

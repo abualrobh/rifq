@@ -528,8 +528,14 @@ export function writeDuasAudioFiles(site: string, mapPath: string, log: (o: obje
   walk(site);
   files.sort();
   const version = sha256(Buffer.from(files.map((f) => `${relative(site, f)}\n${sha256(readFileSync(f))}`).join('\n'))).slice(0, 16);
-  const out = buildSync({ entryPoints: [join(ROOT, 'src/site/sw/duas-sw.ts')], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020', define: { __SW_VERSION__: JSON.stringify(version), __SW_QURAN__: 'false' }, legalComments: 'none' });
-  const code = Buffer.from(out.outputFiles[0].text);
+  // esbuild runs as a child process, which gets this process's environment: the large build data in
+  // it (RIFQ_META, RIFQ_CITIES, ...) is set aside for the call (E2BIG otherwise), then put back.
+  const big = Object.entries(process.env).filter(([, v]) => (v?.length ?? 0) > 4096);
+  for (const [k] of big) delete process.env[k];
+  let out: ReturnType<typeof buildSync>;
+  try { out = buildSync({ entryPoints: [join(ROOT, 'src/site/sw/duas-sw.ts')], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020', define: { __SW_VERSION__: JSON.stringify(version), __SW_QURAN__: 'false' }, legalComments: 'none' }); }
+  finally { for (const [k, v] of big) process.env[k] = v; }
+  const code = Buffer.from(out.outputFiles![0].text);
   for (const d of [join(site, 'duas'), join(site, 'en', 'duas')]) writeFileSync(join(d, 'sw.js'), code);
   const info = { version, bytes: code.length, sha256: sha256(code), mapBytes: map.length, quranChaptersCached: false };
   log({ step: 'duas-audio-files', ...info });

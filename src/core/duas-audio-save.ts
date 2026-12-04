@@ -13,12 +13,17 @@ export const MARK_PATH = '/duas/saved-chapter/';
 export const markKey = (origin: string, c: number) => `${origin}${MARK_PATH}${c}`;
 export const markChapter = (key: string): number => { const m = /\/duas\/saved-chapter\/(\d+)$/.exec(key); return m ? Number(m[1]) : 0; };
 
+// Whether RIFQ's own site answers (a same-origin HEAD, never the audio host): tells a CORS refusal from
+// a lost connection.
+export async function siteReachable(f: typeof fetch, origin: string): Promise<boolean> {
+  try { const r = await f(`${origin}/duas/audio-map.json`, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' }); return r.ok; } catch { return false; }
+}
 export type SaveError = 'network' | 'quota' | 'failed' | 'cancel';
 export type SaveOutcome = { ok: true; stored: string[] } | { ok: false; error: SaveError; stored: string[] };
 type CacheLike = { match(k: string): Promise<Response | undefined>; put(k: string, r: Response): Promise<void> };
 
 export async function saveFiles(o: {
-  cache: CacheLike; urls: string[]; fetch: typeof fetch; online: () => boolean; cancelled: () => boolean;
+  cache: CacheLike; urls: string[]; fetch: typeof fetch; online: () => boolean | Promise<boolean>; cancelled: () => boolean;
   progress: (n: number, m: number) => void;
 }): Promise<SaveOutcome> {
   const stored: string[] = [];
@@ -30,9 +35,9 @@ export async function saveFiles(o: {
     let res: Response;
     // AC115: one GET per file, no referrer; not from or into the HTTP cache.
     try { res = await o.fetch(u, { mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' }); }
-    // A CORS refusal and a lost connection both reject; with the device online it is taken as a
-    // refusal (R8: CORS -> duaSaveFailed), offline as a network error (-> not complete, Try again).
-    catch { return { ok: false, error: o.online() ? 'failed' : 'network', stored }; }
+    // A CORS refusal and a lost connection both reject; with RIFQ's own site reachable it is taken as
+    // a refusal (R8: CORS -> duaSaveFailed), otherwise as a network error (-> not complete, Try again).
+    catch { return { ok: false, error: (await o.online()) ? 'failed' : 'network', stored }; }
     if (o.cancelled()) return { ok: false, error: 'cancel', stored };
     // AC125: an opaque response cannot be read into a blob: never stored.
     if (res.type === 'opaque' || res.type === 'opaqueredirect') return { ok: false, error: 'failed', stored };
