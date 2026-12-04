@@ -145,6 +145,12 @@ function onBeforeSwap(ev: Event) {
     root.classList.toggle('dark', dark);
     if (theme) root.setAttribute('data-theme', theme);
     for (const [p, v] of props) root.style.setProperty(p, v);
+    // Kit v55.4 (V553-H1): the swap gives the root the new page's attributes, which lack the marks the
+    // early script set from the device's data (the dua of the day, data-dod; the rooms kept on Home:
+    // rifq-last, rifq-bm, data-bmn, rifq-rc, rifq-jn-*, rifq-pr-*). The early script's own function
+    // sets them again now, before the new page is painted. (The measured classes, rifq-tall-text,
+    // rifq-one-row, rifq-big and rifq-pw-list, are set again on astro:page-load by tabbar.ts.)
+    try { (window as unknown as { __rifqRoot?: () => void }).__rifqRoot?.(); } catch { /* the marks are only rooms and the card's day */ }
   };
 }
 

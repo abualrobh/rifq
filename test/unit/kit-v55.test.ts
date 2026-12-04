@@ -294,3 +294,16 @@ test('V55-U21 (D-523 A, FIND-HF, D-526 A): no tadabbur plural in Arabic; masculi
   assert.ok(!sv.includes('data-clear-last') && !sv.includes('clearLast(') && !sv.includes('data-saved-manage'));
   assert.ok(src('src/site/islands/SettingsScreen.tsx').includes('data-set-clear-last-note'));
 });
+
+test('V55-U22 (V553-H1): the early script sets the device-data root marks through window.__rifqRoot, and the router runs it again after each swap', () => {
+  const layout = src('src/site/layouts/Layout.astro');
+  const early = /const early = String\.raw`(\(function\(\)\{[\s\S]*?\}\)\(\);)`;/.exec(layout)![1];
+  const r = early.indexOf('var R=function(){'), set = early.indexOf('window.__rifqRoot=R;R();');
+  assert.ok(r > 0 && set > r, 'one function, set on window and run at once');
+  const body = early.slice(r, set);
+  for (const k of ["'rifq-last'", "'rifq-bm'", "'data-bmn'", "'rifq-rc'", "'data-dod'", "'rifq-jn-'", "'rifq-pr-'"]) assert.ok(body.includes(k), k);
+  for (const k of ["'data-theme'", 'location.replace', "'rifq-tall-text'"]) assert.ok(!body.includes(k), `${k} not re-run`);
+  const nav = src('src/site/client/nav.ts');
+  const sw = nav.slice(nav.indexOf('function onBeforeSwap'), nav.indexOf('function stillHydrating'));
+  assert.ok(sw.indexOf('__rifqRoot?.()') > sw.indexOf('swap();'), 'run after the swap');
+});
