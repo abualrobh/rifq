@@ -197,3 +197,27 @@ test('AC72: in-place page changes behind the gate; a lock-out answer is loaded i
   await expect.poll(same).toBe(false);
   await expect(page.locator('body')).toContainText('Too many failed sign-in attempts');
 });
+
+// Kit v56 (D-600 B, AC113, AC140): with --duas-audio the Worker gives every page media-src with the
+// duas audio host and blob: (and worker-src 'self'), and the duas pages and their service worker
+// connect-src with the host; no other page gets it. Skipped for a build without the duas audio.
+test('V56-G1 (D-600 B): the Worker sets the duas audio policy', async ({ request }) => {
+  // The tests before this one use up the sign-in limit (10 a minute, wrangler.jsonc): wait it out.
+  test.setTimeout(150_000);
+  let mapRes = await request.get('/duas/audio-map.json');
+  for (let i = 0; i < 14 && mapRes.status() === 429; i++) { await new Promise((r) => setTimeout(r, 5000)); mapRes = await request.get('/duas/audio-map.json'); }
+  test.skip(mapRes.status() === 404, 'build without --duas-audio');
+  expect(mapRes.status()).toBe(200);
+  const pol = async (p: string) => (await request.get(p)).headers()['content-security-policy'] ?? '';
+  for (const p of ['/', '/2/', '/settings/', '/duas/27/', '/en/duas/27/']) {
+    const c = await pol(p);
+    expect(c, p).toMatch(/media-src https:\/\/download\.quranicaudio\.com https:\/\/www\.hisnmuslim\.com blob:/);
+    expect(c, p).toContain("worker-src 'self'");
+  }
+  for (const p of ['/', '/2/', '/settings/']) expect(/connect-src [^;]*/.exec(await pol(p))![0], p).not.toContain('hisnmuslim');
+  for (const p of ['/duas/27/', '/en/duas/27/', '/duas/sw.js', '/en/duas/sw.js']) expect(/connect-src [^;]*/.exec(await pol(p))![0], p).toContain('https://www.hisnmuslim.com');
+  const sw = await request.get('/duas/sw.js');
+  expect(sw.status()).toBe(200);
+  expect(sw.headers()['content-type']).toMatch(/javascript/);
+  for (const p of ['/', '/duas/27/']) expect(await pol(p), p).not.toContain('http://www.hisnmuslim.com');
+});
