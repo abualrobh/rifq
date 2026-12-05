@@ -37,7 +37,8 @@ export function mount(): void {
   const end = document.createElement('div');
   end.setAttribute('aria-hidden', 'true');
   end.style.height = '1px';
-  bar.parentElement?.append(end);
+  // Outside the React island (its DOM is React's), at the end of the page's main content.
+  (document.querySelector('main') ?? document.body).append(end);
   const io = new IntersectionObserver((es) => {
     for (const e of es) if (e.target === end) atEnd = e.isIntersecting;
     update();
