@@ -683,7 +683,8 @@ for (const lang of LANGS) {
     await expect(page).toHaveURL(atHome);
     await hydrated(page);
     await expect(shown()).toBeHidden();
-    expect((await marks()).dod).toBeNull();
+    // Kit v57 (D-589, D-591): the switch now sets data-ah (the ayah of the hour); data-dod stays for the hub.
+    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-ah'))).toBe(false);
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
     await hydrated(page);
     await expect(page.locator('astro-island:not([ssr]) [data-ah-switch]')).toHaveCount(1);
