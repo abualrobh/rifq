@@ -294,7 +294,7 @@ test('V56-09 (AC116, AC117, AC119, AC120, AC129, AC131): save 91 and 90 offline 
     await expect(box).toHaveAttribute('data-state', 'saved', { timeout: 20000 });
     await expect(page.locator('[data-du-save-status]')).toHaveText(AR.duaSavedOffline);
     expect(await lsBefore(), 'AC131: no new localStorage key').toEqual(ls0);
-    expect(await page.evaluate(() => (window as any).__persist), 'AC129: persist() on the first save only').toBe(c === 91 ? 1 : 0);
+    await expect.poll(() => page.evaluate(() => (window as any).__persist), { message: 'AC129: persist() on the first save only' }).toBe(c === 91 ? 1 : 0);
   }
   const k = await keys(page);
   expect(k.filter((u) => u.startsWith(HOST)).sort()).toEqual([...new Set([...map!.order[90].map(itemUrl), ...map!.order[91].map(itemUrl), chUrl(90), chUrl(91)])].sort());
