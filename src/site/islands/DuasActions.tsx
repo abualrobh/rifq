@@ -93,30 +93,37 @@ export default function DuasActions({ lang }: { lang: Lang }) {
     // Kit v57 (D-590): the hub's dua of the day, taller than three of its own lines at the reader's
     // size, is clamped to three lines with a fade; «duaMore» opens it in place and becomes «duaLess».
     // Nothing is added to the text, and the whole text stays for screen readers (CSS only).
+    // Kit v57.1 (QA FIND-IA): the clamp itself is CSS from the first paint (global.css); here a short
+    // item loses the fade and keeps «duaMore» invisible in its room, a tall one shows «duaMore», and a
+    // link in the hidden part stays out of the tab order (it is put back when in view or opened).
     const clamp = () => {
       for (const box of document.querySelectorAll<HTMLElement>('[data-du-clamp]')) {
         const btn = box.parentElement?.querySelector<HTMLButtonElement>('[data-du-more]');
-        if (!btn || !box.offsetParent || btn.getAttribute('aria-expanded') === 'true') continue;
-        const first = box.querySelector<HTMLElement>('p');
-        const lh = first ? parseFloat(getComputedStyle(first).lineHeight) : 0;
-        if (!lh) continue;
-        box.style.maxHeight = '';
-        box.classList.remove('is-clamped');
-        const tall = box.scrollHeight > lh * 3 + 2;
-        if (tall) { box.style.maxHeight = `${lh * 3}px`; box.classList.add('is-clamped'); }
-        btn.hidden = !tall;
+        if (!btn || !box.offsetParent) continue;
+        const open = btn.getAttribute('aria-expanded') === 'true';
+        box.classList.toggle('is-open', open);
+        box.classList.remove('is-short');
+        const tall = open || box.scrollHeight > box.clientHeight + 2;
+        box.classList.toggle('is-short', !tall);
+        if (tall) { btn.removeAttribute('data-pending'); btn.removeAttribute('data-du-short'); btn.removeAttribute('tabindex'); }
+        else { btn.setAttribute('data-du-short', ''); btn.setAttribute('tabindex', '-1'); }
+        const bottom = box.getBoundingClientRect().bottom;
+        for (const a of box.querySelectorAll<HTMLElement>('a[href]')) {
+          if (!open && tall && a.getBoundingClientRect().bottom > bottom + 1) a.setAttribute('tabindex', '-1');
+          else a.removeAttribute('tabindex');
+        }
       }
     };
     clamp();
     const onMore = (e: MouseEvent) => {
       const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-du-more]');
-      if (!btn) return;
+      if (!btn || btn.hasAttribute('data-pending') || btn.hasAttribute('data-du-short')) return;
       const box = document.getElementById(btn.getAttribute('aria-controls') ?? '');
       if (!box) return;
       const open = btn.getAttribute('aria-expanded') !== 'true';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       btn.textContent = (open ? btn.dataset.labelLess : btn.dataset.labelMore) ?? '';
-      if (open) { box.style.maxHeight = ''; box.classList.remove('is-clamped'); } else clamp();
+      clamp();
     };
     document.addEventListener('click', onMore);
     window.addEventListener('resize', clamp);

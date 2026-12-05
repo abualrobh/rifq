@@ -16,6 +16,8 @@ import { hasItemPlay } from '../lib/duas-audio';
 interface Props { lang: Lang; item: ViewItem; n: number; total: number; audio: boolean; chapterLink?: boolean; home?: boolean; clamp?: boolean }
 const { lang, item, n, total, audio, chapterLink = false, home = false, clamp = false } = Astro.props;
 // Kit v57 (D-590): on the hub's dua of the day the text can be clamped to 3 lines (DuasActions measures).
+// Kit v57.1 (FIND-IA): the clamp is CSS from the first paint; the links inside start out of the tab
+// order (they may be in the hidden part) and the island puts back each one that is in view.
 const clampId = `du-cl-${item.id}`;
 const quran = item.shown === 'quran';
 const r = item.refs[0];
@@ -63,11 +65,11 @@ const sx = item.shown === 'surahs' ? item.surahs ?? null : null;
             ? <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
             : <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{a.aya_text}</p>; })}
         </blockquote>
-        {r && <p class="du-ref"><a href={ayahPath(lang, r.s, r.a)} aria-label={t(lang, 'duaOpen', { ref: refText })} data-du-ref>{refText}</a></p>}
+        {r && <p class="du-ref"><a href={ayahPath(lang, r.s, r.a)} aria-label={t(lang, 'duaOpen', { ref: refText })} data-du-ref tabindex={clamp ? '-1' : undefined}>{refText}</a></p>}
       </>
     : <div class="du-body" role="group" aria-label={t(lang, 'hisnTextLabel')}><p class="du-text" lang="ar" dir="rtl" translate="no" data-du-text={item.id} data-h={textHash(item.ar)}>{item.ar}</p></div>}
   </div>
-  {clamp && <button type="button" class="btn du-more" data-du-more aria-expanded="false" aria-controls={clampId} data-label-more={t(lang, 'duaMore')} data-label-less={t(lang, 'duaLess')} hidden>{t(lang, 'duaMore')}</button>}
+  {clamp && <button type="button" class="btn du-more" data-du-more aria-expanded="false" aria-controls={clampId} data-label-more={t(lang, 'duaMore')} data-label-less={t(lang, 'duaLess')} data-pending tabindex="-1">{t(lang, 'duaMore')}</button>}
   {item.repeat > 1 && <p class="du-rep" data-du-repeat>{t(lang, 'repeatCount', { n: item.repeat })}</p>}
   <div class="du-actions">
     {/* Kit v56 (RQ-014 v1.3 R2, AC93, P-17): the item's recording, first in the row; the id only (no URL). */}

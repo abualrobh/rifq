@@ -56,9 +56,9 @@ const rows = WANT.map(([s, a]) => surahs[s - 1]?.items[a - 1]).filter((x) => !!x
               {r.tanweenDiffs > 0 && <li data-tc-tanween>also {r.tanweenDiffs} open tanween in the official file (encoding only)</li>}
             </ul>
             <p class="tc-label">Development file (D-045)</p>
-            <p class="ayah tc-text" lang="ar" dir="rtl" translate="no" data-d={r.ref}>{textCheck.devList[r.i].aya_text}</p>
+            <p class="ayah tc-text" lang="ar" dir="rtl" translate="no" data-d={r.ref}>{textCheck!.devList[r.i].aya_text}</p>
             <p class="tc-label">Official file (Hafs v3.0)</p>
-            <p class="ayah tc-text" lang="ar" dir="rtl" translate="no" data-o={r.ref}>{textCheck.officialList[r.i].aya_text}</p>
+            <p class="ayah tc-text" lang="ar" dir="rtl" translate="no" data-o={r.ref}>{textCheck!.officialList[r.i].aya_text}</p>
           </li>
         ))}
       </ol>

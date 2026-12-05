@@ -16,6 +16,7 @@ import DuaItem from './DuaItem.astro';
 import { duas, itemById } from '../lib/duas';
 import { audioOn } from '../lib/data';
 import { iconSvg } from '../../core/icons.ts';
+import { reserveCss } from '../../core/ayah-hour.ts';
 // Kit v51 (RQ-014 AC51 to AC57, D-437, D-447 to D-449): the dua of the day, after the brand h1 and
 // before the continue card. Every pool item is in the HTML, hidden; the early script (Layout.astro)
 // sets html[data-dod] to pool[d mod N] for the device's local date before the first paint, unless the
@@ -24,6 +25,9 @@ import { iconSvg } from '../../core/icons.ts';
 const pool = duas ? duas.pool : [];
 // Kit v57: the pool size of the ayah of the hour (0: none in this build).
 const ahN = Number(process.env.RIFQ_AH_N ?? 0) || 0;
+// Kit v57.1 (D-678 A): the card's room for the longest pool ayah at each width (in em of the ayah size),
+// measured at build time (scripts/ayah-hour-measure.ts); one inline style, hashed in the CSP.
+const ahCss = ahN > 0 ? reserveCss(JSON.parse(process.env.RIFQ_AH_RESERVE ?? '[]') as [number, number][]) : '';
 const shareIcon = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -36,7 +40,7 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
     <h1 class="home-title sr-only">{t(lang, 'siteName')}</h1>
     {/* Kit v57 (D-579, D-623): the ayah of the hour, first under the h1 (replaces the dua of the day,
         which moved to the duas hub). Shown only with JavaScript and the switch on (the early script
-        sets data-ah); the room for 3 lines at the reader's size is kept until the day file arrives. */}
+        sets data-ah); the room for the longest pool ayah at the reader's size and width is kept (v57.1, D-678 A). */}
     {ahN > 0 && <section class="ah-card" aria-labelledby="ah-h" data-ah-card>
       <h2 id="ah-h">{t(lang, 'ayahHourTitle')}</h2>
       <blockquote class="ah-q" lang="ar" dir="rtl" translate="no" data-ah-q></blockquote>
@@ -47,6 +51,7 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
       </div>
     </section>}
     {ahN > 0 && <script>import '../client/ayah-hour.ts';</script>}
+    {ahN > 0 && ahCss && <style is:inline set:html={ahCss}></style>}
     <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} client:idle />
     {/* Kit v55 (D-483 A): in a build without the journey (a release), the duas card is static HTML
         outside any island, so an approved release always has a path from Home to the duas, with the

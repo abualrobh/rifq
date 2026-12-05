@@ -39,7 +39,7 @@ test('V57-U02 (D-584 A): the order is a fixed permutation of the seed', () => {
 });
 
 test('V57-U03 (AH1 to AH4, D-585 B, D-586): the build refuses a list made for other inputs', () => {
-  const good = (): AyahHourList => ({ format: 'rifq-ayah-hour-list', v: 1, source: 'x', seed: 1, settings: { width: 390, textWidth: 324, fontPx: 24, lineHeight: 2.2, fonts: {}, numberCss: '', engines: [] }, rules: { maxLines: 3, oneWordLeftOut: 28, leftOut11: true }, items: [{ s: 2, a: 1, lines: 1 }], order: [0] });
+  const good = (): AyahHourList => ({ format: 'rifq-ayah-hour-list', v: 1, source: 'x', seed: 1, settings: { width: 390, textWidth: 324, fontPx: 24, lineHeight: 2.2, fonts: {}, numberCss: '', engines: [] }, rules: { maxLines: 3, oneWordLeftOut: 28, leftOut11: true }, items: [{ s: 2, a: 1, lines: 1 }], order: [0], reserve: { from: 1.5, to: 38, step: 0.25, sizesPx: [24], steps: [[1.5, 3]], rises: 0, sizeSpread: 0, atPoolWidth: [3] } });
   const p = ayahHourProblems(good(), 'x');
   assert.ok(p.some((x) => x.startsWith('font')), 'font hashes differ: measure again');
   assert.ok(p.includes('ayah number style'));

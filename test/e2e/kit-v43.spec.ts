@@ -145,9 +145,6 @@ for (const lang of LANGS) for (const route of ['2/', '']) {
       const { ctx, page, errs } = await ctxFor(browser, kind, w);
       await ctx.addInitScript(TIPS_SEEN_SCRIPT);
       await page.addInitScript(CLS_SCRIPT);
-      // Kit v57 (D-587, AH16): the ayah of the hour may grow past its 3 reserved lines at large text; that
-      // growth is allowed and reported by V57-11, so AC93 is checked here without the card.
-      if (kind !== 'normal') await page.addInitScript(() => { try { localStorage.setItem('rifq.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('rifq.settings') ?? '{}'), dod: false })); } catch { /* none */ } });
       await page.goto(P(lang, route));
       await hydrated(page);
       if (kind === 'text') expect(await rootFontPx(page), 'root font really at 200%').toBe(32);

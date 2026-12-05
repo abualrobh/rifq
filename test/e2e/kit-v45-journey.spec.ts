@@ -25,6 +25,27 @@ async function start(page: Page, lang: Lang) {
   await page.locator('[data-jn-start]').click();
   await expect(page.locator('[data-jn-state]')).toHaveAttribute('data-jn-state', 'noplan');
 }
+// Kit v57.1 (QA FIND-IC; D-601, D-602 A, D-605): plan, place and Clear are in the Settings Journey group;
+// the journey page keeps progress only. These open Settings and use the same dialogs.
+const SP = (l: Lang) => `${home(l)}settings/`;
+async function inSettings(page: Page, lang: Lang) {
+  if (!page.url().endsWith(SP(lang))) { await page.goto(SP(lang)); await hydrated(page); }
+}
+async function setPlace(page: Page, lang: Lang, v: string) {
+  await inSettings(page, lang);
+  await page.locator('[data-set-place]').click();
+  await page.locator('[data-jn-place]').fill(v);
+  await page.locator('[data-jn-place-save]').click();
+}
+async function setPlan(page: Page, lang: Lang, days: string) {
+  await inSettings(page, lang);
+  await page.locator('[data-set-plan]').click();
+  const d = page.locator('dialog[data-jn-dialog="plan"]');
+  await expect(d).toHaveJSProperty('open', true);
+  await d.locator(`[data-jn-days="${days}"]`).check();
+  await d.locator('[data-jn-plan-save]').click();
+  await expect(page.locator('[data-set-jn-status]')).toHaveText(t(lang, 'planSaved'));
+}
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 for (const lang of LANGS) {
@@ -140,15 +161,12 @@ for (const lang of LANGS) {
     expect(progress(tb, j.a).r).toBe(0);
   });
 
-  test(`J45-04 (AC20 to AC31, AC54, AC55, AC57, D-321 B): a plan: the dialog, invalid input, today's portion, the status, the Home card and its accessible name; remove keeps progress; ${lang}`, async ({ page }) => {
-    test.skip(true, 'kit v57 (D-601, D-605): the plan, place and Clear controls moved from the journey page to the Settings Journey group; covered by kit-v57.spec.ts V57-07');
+  test(`J45-04 (AC20 to AC31, AC54, AC55, AC57, D-321 B; v57.1: in Settings): a plan: the dialog, invalid input, today's portion, the status, the Home card and its accessible name; remove keeps progress; ${lang}`, async ({ page }) => {
     await page.addInitScript(TIPS);
     await start(page, lang);
-    await page.locator('[data-jn-setplace]').click();
-    await page.locator('[data-jn-place]').fill(String.fromCodePoint(0x0661, 0x0660)); // 10 in Arabic-Indic digits
-    await page.locator('[data-jn-place-save]').click();
-    await expect(page.locator('[data-jn-status]')).toHaveText(t(lang, 'setPlaceDone', { c: 11 }));
-    await page.locator('[data-jn-setplan]').click();
+    await setPlace(page, lang, String.fromCodePoint(0x0661, 0x0660)); // 10 in Arabic-Indic digits
+    await expect(page.locator('[data-set-jn-status]')).toHaveText(t(lang, 'setPlaceDone', { c: 11 }));
+    await page.locator('[data-set-plan]').click();
     const d = page.locator('dialog[data-jn-dialog="plan"]');
     await expect(d).toHaveJSProperty('open', true);
     await expect(d.locator('[data-jn-days]')).toHaveCount(8);
@@ -163,10 +181,13 @@ for (const lang of LANGS) {
     await expect(d.locator('[data-jn-keep]')).toBeChecked();
     for (const c of await d.locator('button, input').all()) { const b = await c.boundingBox(); if (b && (await c.getAttribute('type')) !== 'radio') expect(b.height).toBeGreaterThanOrEqual(44); }
     await d.locator('[data-jn-plan-save]').click();
-    await expect(page.locator('[data-jn-status]')).toHaveText(t(lang, 'planSaved'));
+    await expect(page.locator('[data-set-jn-status]')).toHaveText(t(lang, 'planSaved'));
+    await expect.poll(() => page.evaluate(() => document.activeElement?.hasAttribute('data-set-plan'))).toBe(true);
     const j = (await stored(page))!;
     expect(j.p).toEqual({ n: 30, s: today(), b: 10 });
     expect(j.t).toEqual({ d: today(), f: 11, l: 30 });
+    await page.goto(JP(lang));
+    await hydrated(page);
     await expect(page.locator('[data-jn-portion]')).toHaveText(t(lang, 'portionRange', { a: 11, b: 30 }));
     await expect(page.locator('[data-jn-statusline]')).toHaveText(t(lang, 'onPlan'));
     await expect(page.locator('[data-jn-continue]')).toHaveAttribute('data-jn-continue', `${tb.surahOf[tb.first[11]]}:${tb.ayahOf[tb.first[11]]}`);
@@ -176,24 +197,22 @@ for (const lang of LANGS) {
     await expect(card).toContainText(t(lang, 'portionRange', { a: 11, b: 30 }));
     await expect(card.locator('[data-jn-bar]')).toHaveAttribute('aria-hidden', 'true');
     await expect(card).toContainText(t(lang, 'progressValue', { r: 10 }));
-    await page.goto(JP(lang));
-    await hydrated(page);
-    await page.locator('[data-jn-changeplan]').click();
+    await inSettings(page, lang);
+    await expect(page.locator('[data-set-plan]')).toHaveText(t(lang, 'changePlan'));
+    await page.locator('[data-set-plan]').click();
     await page.locator('[data-jn-plan-remove]').click();
-    await expect(page.locator('[data-jn-status]')).toHaveText(t(lang, 'planRemovedDone'));
+    await expect(page.locator('[data-set-jn-status]')).toHaveText(t(lang, 'planRemovedDone'));
     const k = (await stored(page))!;
     expect([k.p, k.t, progress(tb, k.a).r]).toEqual([null, null, 10]);
   });
 
-  test(`J45-05 (AC38, AC39, AC40, AC93 to AC98, AC112): finishing a khatma: one congratulation, never again for that completion; the finished block; a new khatma opens the plan dialog; ${lang}`, async ({ page, browser }) => {
-    test.skip(true, 'kit v57 (D-601, D-605): the plan, place and Clear controls moved from the journey page to the Settings Journey group; covered by kit-v57.spec.ts V57-07');
+  test(`J45-05 (AC38, AC39, AC40, AC93 to AC98, AC112; v57.1: place in Settings, D-604): finishing a khatma: one congratulation, never again for that completion; the finished block; a new khatma opens no plan dialog and links to Settings; ${lang}`, async ({ page, browser }) => {
     test.setTimeout(90_000);
     await page.addInitScript(TIPS);
     await page.setViewportSize({ width: 390, height: 844 });
     await start(page, lang);
-    await page.locator('[data-jn-setplace]').click();
-    await page.locator('[data-jn-place]').fill('603');
-    await page.locator('[data-jn-place-save]').click();
+    await setPlace(page, lang, '603');
+    await expect(page.locator('[data-set-jn-status]')).toHaveText(t(lang, 'setPlaceDone', { c: 604 }));
     await page.goto(PG(lang, 604));
     await hydrated(page);
     await page.waitForTimeout(4200);
@@ -222,42 +241,42 @@ for (const lang of LANGS) {
     await page.goto(JP(lang)); await hydrated(page);
     await expect(page.locator('[data-jn-finished] .jn-phrase-ar')).toHaveText(t('ar', key)); // AC97: same option
     await page.locator('[data-jn-new]').click();
-    await expect(page.locator('dialog[data-jn-dialog="plan"]')).toHaveJSProperty('open', true);
-    await expect(page.locator('[data-jn-fresh]')).toHaveCount(0);
+    // D-604: no plan dialog after a new khatma; the page links to the Settings Journey group.
     await expect(page.locator('[data-jn-status]')).toHaveText(t(lang, 'newKhatmaDone'));
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(page.locator('[data-jn-settings-link]').first()).toHaveAttribute('href', `${SP(lang)}#set-g-journey`);
     const k = (await stored(page))!;
     expect([k.f, k.k, progress(tb, k.a).r, k.c]).toEqual([null, 1, 0, null]);
   });
 
-  test(`J45-06 (AC62, AC63, AC64, AC114): Clear journey data removes only rifq.journey; Clear all bookmarks keeps the journey and says so; ${lang}`, async ({ page }) => {
-    test.skip(true, 'kit v57 (D-601, D-605): the plan, place and Clear controls moved from the journey page to the Settings Journey group; covered by kit-v57.spec.ts V57-07');
+  test(`J45-06 (AC62, AC63, AC64, AC114; v57.1: Clear in Settings): Clear journey data removes only rifq.journey; Clear all bookmarks keeps the journey and says so; ${lang}`, async ({ page }) => {
     await page.addInitScript(TIPS);
     await start(page, lang);
     await page.evaluate(() => { localStorage.setItem('rifq.saves', JSON.stringify({ v: 1, b: [[2, 255]], l: [2, 3] })); localStorage.setItem('rifq.recent', JSON.stringify({ v: 1, s: [2] })); });
     // Kit v55.2 (D-527 A): Clear all bookmarks is in Settings.
-    await page.goto(`${home(lang)}settings/`);
-    await hydrated(page);
+    await inSettings(page, lang);
     const before = await page.evaluate((k) => localStorage.getItem(k), JOURNEY_KEY);
     await page.locator('[data-set-clear-all]').click();
     await page.locator('[data-set-clear-all-confirm]').click();
     await expect(page.locator('[data-set-data-status]')).toHaveText(t(lang, 'cleared') + ' ' + t(lang, 'clearedJourneyKept'));
     expect(await page.evaluate((k) => localStorage.getItem(k), JOURNEY_KEY)).toBe(before);
-    await page.goto(JP(lang));
-    await hydrated(page);
     const keep = await page.evaluate((k) => Object.fromEntries(Object.keys(localStorage).filter((x) => x !== k).map((x) => [x, localStorage.getItem(x)])), JOURNEY_KEY);
-    await page.locator('[data-jn-clear]').click();
+    const clr = page.locator('[data-set-journey-group] [data-set-clear-journey], [data-set-clear-journey]').first();
+    await clr.click();
     const d = page.locator('dialog[data-jn-dialog="clear"]');
     await expect(d.locator('h2')).toHaveText(t(lang, 'clearJourneyTitle'));
     await d.locator('[data-jn-clear-cancel]').click();
-    await expect(page.locator('[data-jn-clear]')).toBeFocused();
-    await page.locator('[data-jn-clear]').click();
+    await expect(d).toHaveCount(0);
+    expect(await page.evaluate((k) => localStorage.getItem(k), JOURNEY_KEY)).toBe(before);
+    await clr.click();
     await page.locator('[data-jn-clear-confirm]').click();
-    await expect(page.locator('[data-jn-status]')).toHaveText(t(lang, 'clearJourneyDone'));
-    await expect(page.locator('[data-jn-h]')).toBeFocused();
+    await expect(page.locator('[data-set-journey-status]').first()).toHaveText(t(lang, 'clearJourneyDone'));
+    await expect.poll(() => page.evaluate(() => document.activeElement?.hasAttribute('data-journey-switch'))).toBe(true);
     expect(await page.evaluate((k) => localStorage.getItem(k), JOURNEY_KEY)).toBeNull();
     expect(await page.evaluate((k) => Object.fromEntries(Object.keys(localStorage).filter((x) => x !== k).map((x) => [x, localStorage.getItem(x)])), JOURNEY_KEY)).toEqual(keep);
-    await page.goto(`${home(lang)}saved/`);
+    await page.goto(JP(lang));
     await hydrated(page);
+    await expect(page.locator('[data-jn-start]')).toBeVisible();
   });
 
   test(`J45-07 (AC3, AC61, AC65): the Settings switch turns recording off on every open tab at once; data stays; Home shows paused; ${lang}`, async ({ page, context }) => {
@@ -285,13 +304,12 @@ for (const lang of LANGS) {
     await expect(page.locator('[data-jn-card="paused"]')).toContainText(t(lang, 'journeyPaused'));
   });
 
-  test(`J45-08 (AC100 to AC105, P-18): Dates in Settings: Hijri and Gregorian by default; Gregorian only changes the plan start at once; the adjustment shows for Hijri only; ${lang}`, async ({ page }) => {
-    test.skip(true, 'kit v57 (D-601, D-605): the plan, place and Clear controls moved from the journey page to the Settings Journey group; covered by kit-v57.spec.ts V57-07');
+  test(`J45-08 (AC100 to AC105, P-18; v57.1: plan in Settings): Dates in Settings: Hijri and Gregorian by default; Gregorian only changes the plan start at once; the adjustment shows for Hijri only; ${lang}`, async ({ page }) => {
     await page.addInitScript(TIPS);
     await start(page, lang);
-    await page.locator('[data-jn-setplan]').click();
-    await page.locator('[data-jn-days="7"]').check();
-    await page.locator('[data-jn-plan-save]').click();
+    await setPlan(page, lang, '7');
+    await page.goto(JP(lang));
+    await hydrated(page);
     const both = await page.locator('[data-jn-started] .jn-date bdi').count();
     const hasHijri = await page.evaluate(() => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura').resolvedOptions().calendar === 'islamic-umalqura'; } catch { return false; } });
     expect(both).toBe(hasHijri ? 2 : 1);
@@ -314,14 +332,13 @@ for (const lang of LANGS) {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings') ?? '{}').cal)).toBe('g');
   });
 
-  test(`J45-09 (AC72, AC74): no journey value leaves the device; ${lang}`, async ({ page, seen }) => {
-    test.skip(true, 'kit v57 (D-601, D-605): the plan, place and Clear controls moved from the journey page to the Settings Journey group; covered by kit-v57.spec.ts V57-07');
+  test(`J45-09 (AC72, AC74; v57.1: place and plan set in Settings): no journey value leaves the device; ${lang}`, async ({ page, seen }) => {
     test.setTimeout(60_000);
     await page.addInitScript(TIPS);
     await start(page, lang);
-    await page.locator('[data-jn-setplace]').click();
-    await page.locator('[data-jn-place]').fill('77');
-    await page.locator('[data-jn-place-save]').click();
+    await setPlace(page, lang, '77');
+    await expect(page.locator('[data-set-jn-status]')).toHaveText(t(lang, 'setPlaceDone', { c: 78 }));
+    await setPlan(page, lang, '30');
     await page.goto(PG(lang, 78));
     await hydrated(page);
     await page.waitForTimeout(4000);
@@ -336,31 +353,46 @@ for (const lang of LANGS) {
     }
   });
 
-  test(`J45-10 (AC78, AC58): 200% text at 320 px: the journey page, its dialogs and the Home card have no sideways scroll; the juz grid has at most 6 columns; the Home layout does not jump; ${lang}`, async ({ page }) => {
-    test.skip(true, 'kit v57 (D-601, D-605): the plan, place and Clear controls moved from the journey page to the Settings Journey group; covered by kit-v57.spec.ts V57-07');
+  test(`J45-10 (AC78, AC58; v57.1: dialogs from Settings, the ayah of the hour on): 200% text at 320 px: the journey page, the Settings Journey group and its dialogs and the Home card have no sideways scroll; the juz grid has at most 6 columns; the Home layout does not jump; ${lang}`, async ({ page }) => {
+    test.setTimeout(60_000);
     await page.addInitScript(TIPS);
     await page.addInitScript(ROOT_200);
     await page.setViewportSize({ width: 320, height: 640 });
     await start(page, lang);
     expect(await rootFontPx(page)).toBe(32);
-    await page.locator('[data-jn-setplan]').click();
+    const side = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth || [...document.querySelectorAll('dialog[open]')].some((d) => d.scrollWidth > d.clientWidth + 1));
+    await inSettings(page, lang);
+    expect(await rootFontPx(page)).toBe(32);
+    expect(await side()).toBe(false);
+    await page.locator('[data-set-plan]').click();
+    await expect(page.locator('dialog[data-jn-dialog="plan"]')).toHaveJSProperty('open', true);
+    expect(await side()).toBe(false);
     await page.locator('[data-jn-days="30"]').check();
     await page.locator('[data-jn-plan-save]').click();
-    const side = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth || [...document.querySelectorAll('dialog[open]')].some((d) => d.scrollWidth > d.clientWidth + 1));
+    await expect(page.locator('[data-set-jn-status]')).toHaveText(t(lang, 'planSaved'));
+    await page.locator('[data-set-plan]').click();
+    await expect(page.locator('dialog[data-jn-dialog="plan"]')).toHaveJSProperty('open', true);
+    expect(await side()).toBe(false);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-set-place]').click();
+    await expect(page.locator('dialog[data-jn-dialog="place"]')).toHaveJSProperty('open', true);
+    expect(await side()).toBe(false);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-set-clear-journey]').click();
+    await expect(page.locator('dialog[data-jn-dialog="clear"]')).toHaveJSProperty('open', true);
+    expect(await side()).toBe(false);
+    await page.keyboard.press('Escape');
+    await page.goto(JP(lang));
+    await hydrated(page);
     expect(await side()).toBe(false);
     const cols = await page.locator('[data-jn-cell]').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
     expect(cols).toBeGreaterThanOrEqual(5); // 30 cells in rows of at most 6
-    await page.locator('[data-jn-changeplan]').click();
-    expect(await side()).toBe(false);
-    await page.keyboard.press('Escape');
-    await page.locator('[data-jn-setplace]').click();
-    expect(await side()).toBe(false);
-    await page.keyboard.press('Escape');
     await page.addInitScript(() => { (window as unknown as { __cls: number }).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
     await page.goto(home(lang));
     await hydrated(page);
     await page.waitForTimeout(800);
     expect(await side()).toBe(false);
+    expect(await page.evaluate((k) => localStorage.getItem(k) !== null, JOURNEY_KEY)).toBe(true);
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThanOrEqual(0.1);
   });
 }

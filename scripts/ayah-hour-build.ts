@@ -21,6 +21,14 @@ export function ayahHourProblems(list: AyahHourList, sourceSha: string): string[
   if (st.numberCss !== sha(numberCss())) p.push('ayah number style');
   if (!list.items.length || list.items.some((x) => x.lines < 1 || x.lines > 3)) p.push('items');
   if (list.items.some((x) => x.s === 1 && x.a === 1)) p.push('1:1 is in the list (D-586)');
+  // Kit v57.1 (FIND-HZ, D-678 A): a list from the v57.1 script: every face loaded, and the reserve.
+  if (!st.engines.length || st.engines.some((e) => !((e.faces ?? 0) >= 8))) p.push('fonts not all loaded when measured (measure again with the v57.1 script)');
+  const rs = list.reserve;
+  if (!rs || !Array.isArray(rs.steps) || !rs.steps.length) p.push('no reserve (D-678)');
+  else {
+    if (rs.steps.some(([w, l], i) => !(w > 0) || !(l >= 1) || (i > 0 && (w <= rs.steps[i - 1][0] || l >= rs.steps[i - 1][1])))) p.push('reserve steps not ascending widths with falling lines');
+    if (rs.atPoolWidth.some((l) => l > list.rules.maxLines)) p.push('reserve at the pool width is more than the pool rule');
+  }
   const o = [...list.order].sort((a, b) => a - b);
   if (o.length !== list.items.length || o.some((v, i) => v !== i)) p.push('order is not a permutation');
   return p;
@@ -32,7 +40,7 @@ export function ayahHourCheck(path: string, sourceSha: string, log: (o: object) 
   const problems = ayahHourProblems(list, sourceSha);
   const perLines = [1, 2, 3].map((k) => list.items.filter((x) => x.lines === k).length);
   const out = { list, sha: sha(raw), perLines };
-  log({ step: 'ayah-hour', n: list.items.length, perLines, seed: list.seed, listSha256: out.sha, engines: list.settings.engines, fonts: list.settings.fonts, oneWordLeftOut: list.rules.oneWordLeftOut, problems });
+  log({ step: 'ayah-hour', n: list.items.length, perLines, reserve: list.reserve?.steps, reserveCheck: list.reserve ? { rises: list.reserve.rises, sizeSpread: list.reserve.sizeSpread, atPoolWidth: list.reserve.atPoolWidth } : null, seed: list.seed, listSha256: out.sha, engines: list.settings.engines, fonts: list.settings.fonts, oneWordLeftOut: list.rules.oneWordLeftOut, problems });
   if (problems.length) { process.exitCode = 2; throw new Error(`ayah of the hour list does not fit this build (measure again): ${problems.join('; ')}`); }
   return out;
 }

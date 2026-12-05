@@ -1,6 +1,6 @@
 // Kit v57 (D-579, D-584, D-587, D-588, D-623): the ayah of the hour card on Home. The early script
 // (Layout.astro) marks the root with data-ah when the card is on (Settings switch, D-589); the card's
-// room (3 lines at the reader's size) is then kept by CSS. This module picks order[H mod N] for the
+// room (v57.1, D-678 A: the longest pool ayah at the reader's size and width) is kept by CSS. This module picks order[H mod N] for the
 // device's local date and hour, fetches that slot's day file (same origin), and fills the card with
 // the ayah as stored, in the reader's markup (its number, D-068), with the reference link under it
 // (D-623). A failed fetch removes the card and its room (AH14). The ayah changes only on a new load

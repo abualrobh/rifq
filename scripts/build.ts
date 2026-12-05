@@ -282,6 +282,8 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // scripts/ayah-hour-measure.ts for this Quran file and these fonts; refused otherwise).
   const ah = ahList ? ayahHourCheck(resolve(ahList), l.sha256 ?? '', log) : null;
   process.env.RIFQ_AH_N = ah ? String(ah.list.items.length) : '0';
+  // Kit v57.1 (D-678 A): the card's reserve steps from the list (Home.astro writes them as CSS).
+  process.env.RIFQ_AH_RESERVE = ah ? JSON.stringify(ah.list.reserve.steps) : '[]';
   const dAudio = duasAudioPart(da, duasOpts, duas, au.on, mode, outDir, log);
   process.env.RIFQ_DUAS_AUDIO = dAudio ? 'on' : 'off';
   process.env.RIFQ_DUAS_AUDIO_MAP = dAudio ? dAudio.mapPath : '';
@@ -467,7 +469,7 @@ export default makeWorker(idx as ArrayBuffer, withWorkerData(cfg, data as ArrayB
     mode, gate: gateOn, tafseer: tf.on, fingerprintEntries: fingerprints?.entries.length ?? 0, record: cfg.record, sourceSha256: l.sha256, indexSha256: sha256(idx.buf), index: idx.stats,
     rulesAwaitingD012Reviewer: RULES_AWAITING_D012_REVIEWER,
     bytes: reports.map((r) => ({ route: r.route, pages: r.pages, ayat: r.ayat, equal: r.equal, mismatches: r.mismatches, refErrors: r.refErrors })),
-    clientJs: js, csp: hdr.csp, ayahHour: ah ? { n: ah.list.items.length, listSha256: ah.sha, perLines: ah.perLines, seed: ah.list.seed, engines: ah.list.settings.engines, fonts: ah.list.settings.fonts, files: ahFiles?.files ?? 0 } : null, duasAudio: dAudio ? { report: dAudio.report, hisnAudioSha256: dAudio.sha, overridesSha256: dAudio.overridesSha, serviceWorker: swInfo } : null, seconds: Math.round((performance.now() - t0) / 10) / 100,
+    clientJs: js, csp: hdr.csp, ayahHour: ah ? { n: ah.list.items.length, listSha256: ah.sha, perLines: ah.perLines, seed: ah.list.seed, engines: ah.list.settings.engines, fonts: ah.list.settings.fonts, files: ahFiles?.files ?? 0, reserve: ah.list.reserve.steps } : null, duasAudio: dAudio ? { report: dAudio.report, hisnAudioSha256: dAudio.sha, overridesSha256: dAudio.overridesSha, serviceWorker: swInfo } : null, seconds: Math.round((performance.now() - t0) / 10) / 100,
   };
   mkdirSync(join(outDir, 'reports'), { recursive: true });
   writeFileSync(join(outDir, 'reports', 'build-summary.json'), JSON.stringify(summary, null, 2));

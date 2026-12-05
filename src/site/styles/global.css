@@ -186,6 +186,8 @@ bdi[data-ltr-run] { white-space: nowrap; }
 /* Continue reading (RQ-003 AC4, RQ-004 AC18): a filled card, at least 48 px (P-3). The gold ring is
    decoration only. The link text is one run, so the name and ayah number keep their order. */
 .continue { margin-block: 1rem; }
+/* Kit v57.1 (V57-H2): under the ayah of the hour, Continue (or the start card) is the next card: the card gap. */
+:root[data-ah] .home > .ah-card ~ astro-island .continue { margin-top: var(--gap-card); }
 .continue a { position: relative; overflow: hidden; display: block; min-height: 3rem; box-sizing: border-box; padding: 1rem 1.1rem; border-radius: 1rem; background: var(--primary); color: var(--on-primary); font-size: 1.1rem; font-weight: 700; text-decoration: none; }
 .continue a::after { content: ""; position: absolute; inset-inline-end: -1.5rem; top: -1.5rem; width: 5rem; height: 5rem; border: 3px solid var(--gold); border-radius: 50%; opacity: .35; pointer-events: none; }
 .continue a:hover { text-decoration: underline; }
@@ -321,6 +323,9 @@ body:has(.mini) { padding-bottom: calc(var(--mini-h, 4.5rem) + var(--tabbar-h, v
 /* Kit v57 (V56-H2): the dua bar is one row in both modes; its text wraps inside itself. */
 .mini.mini-dua { flex-wrap: nowrap; }
 .mini.mini-dua .mini-info { flex: 1 1 0; min-width: 0; }
+/* Kit v57.1 (V57-H1): the item's title line is at most two lines in the bar (the whole title is in the
+   ⋮ sheet and stays in the page for screen readers). */
+.mini.mini-dua .mini-now { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .mini-state { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .mini-row .mini-state { flex: 1 1 0; min-width: 0; }
 .mini-state[data-where="below"] { margin-top: 4px; }
@@ -566,6 +571,8 @@ div.ap-more, .src-box { container-type: inline-size; }
    the right state before the island loads, without a flash. */
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 2.75rem; padding: .25rem 0; margin-block-end: .25rem; border: 0; background: none; color: var(--fg); font: inherit; font-weight: 500; text-align: start; cursor: pointer; }
 .switch:disabled { cursor: default; }
+/* Kit v57.1 (QA FIND-IE): a long label wraps instead of pushing the track past the screen. */
+.switch-label { min-width: 0; overflow-wrap: anywhere; }
 .switch-track { position: relative; flex: none; width: 3.25rem; height: 1.75rem; box-sizing: border-box; border: 2px solid var(--control-border); border-radius: 1rem; background: var(--surface); }
 .switch-thumb { position: absolute; top: 50%; inset-inline-start: .15rem; width: 1.15rem; height: 1.15rem; margin-top: -.575rem; border-radius: 50%; background: var(--control-border); }
 .switch[aria-checked="true"] .switch-track { background: var(--primary); border-color: var(--primary); }
@@ -1147,6 +1154,10 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .pry-table td { text-align: end; white-space: nowrap; }
 .pry-table tr:last-child th, .pry-table tr:last-child td { border-bottom: 0; }
 .pry-next th, .pry-next td { font-weight: 700; }
+/* Kit v57.1 (QA FIND-IE): at large text (root 150% or more) on a narrow phone the time may wrap at its
+   space (12:30 / PM) instead of pushing the table past the screen. */
+:root.rifq-big .pry-table td { white-space: normal; }
+:root.rifq-big .pry-table th, :root.rifq-big .pry-table td { padding-inline: .15rem; }
 .pry-tag { display: inline-block; padding: 0 .4rem; border-radius: .4rem; background: var(--selected); color: var(--fg); font-size: .8em; font-weight: 700; }
 .pry-na { white-space: normal; font-weight: 400; }
 .pry-ram { display: block; color: var(--muted); font-size: .8em; font-weight: 400; white-space: normal; }
@@ -1182,10 +1193,15 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
    data-ah (JavaScript and the switch on); then its room is 3 lines at the reader's size (D-587). */
 .ah-card { display: none; border: 1px solid var(--control-border); border-radius: .75rem; padding: var(--pad-card); background: var(--surface); }
 :root[data-ah] .ah-card { display: block; }
+/* Kit v57.1 (D-678 A, QA FIND-IB): the card is a size container in the ayah size, so its queries' em
+   is the ayah size; the ayah box keeps room for the longest pool ayah at the box's width in em, from the
+   build's measured steps (Home.astro, inline). The box has the ayah's own font and line height, as
+   measured. Text outside the box keeps the interface size. */
+.ah-card { container-type: inline-size; font-size: var(--ayah-size, 1.5rem); }
 .ah-card h2 { margin: 0 0 .25rem; font-size: 1rem; }
-.ah-q { margin: 0; min-height: calc(var(--ayah-size, 1.5rem) * 2.2 * 3); }
+.ah-q { margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; line-height: 2.2; }
 .ah-q .ayah { display: inline; }
-.ah-ref { margin: .25rem 0 0; }
+.ah-ref { margin: .25rem 0 0; font-size: 1rem; }
 .ah-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .ah-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .ah-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
@@ -1199,6 +1215,8 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .du-page { display: flex; flex-direction: column; gap: var(--gap-card); }
 .du-en-note { margin: 0; color: var(--muted); }
 .du-card { margin: 0; }
+/* Kit v57.1 (V57-H2): the Quranic duas card and the chapter list under it: the card gap. */
+.du-card + .du-list { margin-top: var(--gap-card); }
 .du-card a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: var(--pad-card); border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 700; text-decoration: none; }
 .du-card a:hover { background: var(--selected); }
 .du-chapters h2 { margin-block: .5rem; }
@@ -1252,10 +1270,18 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 :root[data-dod] .du-dod { display: block; }
 .du-dod h2 { margin-block: .25rem .5rem; }
 .du-dod-i { display: none; }
-/* Kit v57 (D-590): the clamp on the hub's dua of the day; a fade, no character added. */
-.du-clampbox.is-clamped { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+/* Kit v57 (D-590): the clamp on the hub's dua of the day; a fade, no character added.
+   Kit v57.1 (QA FIND-IA): clamped by CSS from the first paint, before any script: 3 lines of the item's
+   own text (an ayah line is 2.2 x the ayah size, a hadith line 2 x 0.8 x it). The island then marks a
+   short item (no fade, «duaMore» kept invisible in its kept room) or shows «duaMore»; «duaMore» opens it
+   (is-open). Nothing moves on load: the box and the button's room are there from the first paint. */
+.du-dod [data-du-clamp]:not(.is-open) { overflow: hidden; }
+.du-dod [data-du-kind="quran"] [data-du-clamp]:not(.is-open) { max-height: calc(var(--ayah-size, 1.5rem) * 2.2 * 3); }
+.du-dod [data-du-kind="text"] [data-du-clamp]:not(.is-open) { max-height: calc(var(--ayah-size, 1.5rem) * .8 * 2 * 3); }
+.du-dod [data-du-clamp]:not(.is-open):not(.is-short) { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
 .du-more { min-height: 2.75rem; margin-block: .25rem; }
 .du-more[hidden] { display: none; }
+.du-more[data-pending], .du-more[data-du-short] { visibility: hidden; }
 .du-dod-more { margin: .5rem 0 0; }
 .du-dod-more a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .du-dlg { box-sizing: border-box; width: min(26rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--surface); color: var(--fg); box-shadow: 0 8px 32px rgb(0 0 0 / .2); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
@@ -1315,7 +1341,8 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 .du-basmala { margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; text-align: center; }
 /* Kit v54 (D-492, D-494): with the chapter tags, Home's two duas cards side by side as two equal
    cards; one under the other below 20rem and at large text. */
-.du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-card); }
+/* Kit v57.1 (V57-H2, D-578): the pair keeps the card gap above it, as every card in Today does. */
+.du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-card); margin: var(--gap-card) 0 0; }
 /* @feature:start duas-with-journey (kit v55) */
 .du-hpair > .jn-hcard { margin: 0; }
 /* @feature:end */

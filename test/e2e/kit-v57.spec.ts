@@ -102,8 +102,38 @@ test('V57-03 (D-588, dev clock): a new hour shows when the page is shown again, 
   await ctx.close();
 });
 
-test('V57-04 (D-579, D-590, D-591): the dua of the day is on the hub, clamped to 3 lines with See more in place; not on Home', async ({ browser }) => {
+test('V57-04 (D-579, D-590, D-591; v57.1 FIND-IA): the dua of the day is on the hub, clamped by CSS to 3 lines from the first paint with See more in place; no layout shift; hidden links out of the tab order; not on Home', async ({ browser }) => {
   test.skip(!VIEW?.pool.length, 'needs the duas with a pool');
+  // FIND-IA: each pool item (the dev clock picks the day), 390 and 320 px, default and largest size: the
+  // hub's load layout shift is 0.1 or less, and before any island runs the box is already clamped.
+  const cls: Record<string, number> = {};
+  for (const [w, size] of [[390, 0], [320, 0], [390, 2.5]] as const) for (let i = 0; i < VIEW!.pool.length; i++) {
+    const c = await ctxOf(browser, () => { (window as any).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); }, { w });
+    if (size) await c.addInitScript((z) => { try { localStorage.setItem('rifq.settings', JSON.stringify({ size: z })); } catch { /* none */ } }, size);
+    const p = await c.newPage();
+    // Item i from the first paint: the early script picks pool[X mod N] for the device's local date X
+    // (days from 2026-01-01); the Playwright clock moves the date (time still flows).
+    const n = VIEW!.pool.length, D = new Date(), X0 = Math.round((Date.UTC(D.getFullYear(), D.getMonth(), D.getDate()) - Date.UTC(2026, 0, 1)) / 864e5);
+    await p.clock.install({ time: new Date(Date.now() + (((i - X0) % n + n) % n) * 864e5) });
+    await p.goto('/duas/');
+    expect(await p.evaluate(() => document.documentElement.getAttribute('data-dod'))).toBe(String(i));
+    await hydrated(p);
+    await p.waitForTimeout(1500);
+    cls[`${w}px ${size || 1.5}rem item ${i}`] = Math.round(await p.evaluate(() => (window as any).__cls) * 1000) / 1000;
+    await c.close();
+  }
+  test.info().annotations.push({ type: 'hub layout shift', description: JSON.stringify(cls) });
+  for (const [k, v] of Object.entries(cls)) expect(v, `${k}: hub layout shift`).toBeLessThanOrEqual(0.1);
+  // Before any script: the clamp is CSS (scripts off).
+  const nojs = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: MOBILE.width, height: MOBILE.height }, javaScriptEnabled: false });
+  const pn = await nojs.newPage();
+  await pn.goto('/duas/');
+  await pn.evaluate(() => { document.documentElement.setAttribute('data-dod', '0'); });
+  const pre = await pn.locator('.du-dod-i[data-dod-i="0"] [data-du-clamp]').evaluate((b) => { const st = getComputedStyle(b); return { over: st.overflow, max: st.maxHeight, h: b.getBoundingClientRect().height, sh: b.scrollHeight }; });
+  expect(pre.over).toBe('hidden');
+  expect(pre.max).not.toBe('none');
+  expect(pre.h).toBeLessThanOrEqual(parseFloat(pre.max) + 1);
+  await nojs.close();
   const ctx = await ctxOf(browser);
   const page = await ctx.newPage();
   await page.goto('/');
@@ -116,8 +146,12 @@ test('V57-04 (D-579, D-590, D-591): the dua of the day is on the hub, clamped to
   const item = dod.locator('.du-dod-i:visible');
   const more = item.locator('[data-du-more]');
   const box = item.locator('[data-du-clamp]');
-  const tall = await box.evaluate((b) => b.classList.contains('is-clamped'));
+  await expect(more).not.toHaveAttribute('data-pending', '');
+  const tall = !(await more.evaluate((b) => b.hasAttribute('data-du-short')));
   if (tall) {
+    // A link in the hidden part is out of the tab order; Tab from the button never lands in the box.
+    const hiddenFocusable = await box.evaluate((b) => { const r = b.getBoundingClientRect(); return [...b.querySelectorAll<HTMLElement>('a[href], button')].filter((a) => a.getBoundingClientRect().bottom > r.bottom + 1 && a.tabIndex >= 0).length; });
+    expect(hiddenFocusable, 'no focusable link in the hidden part').toBe(0);
     await expect(more).toBeVisible();
     await expect(more).toHaveText(AR.duaMore);
     await expect(more).toHaveAttribute('aria-expanded', 'false');
@@ -127,8 +161,12 @@ test('V57-04 (D-579, D-590, D-591): the dua of the day is on the hub, clamped to
     await more.click();
     await expect(more).toHaveAttribute('aria-expanded', 'true');
     await expect(more).toHaveText(AR.duaLess);
-    expect(await box.evaluate((b) => b.classList.contains('is-clamped'))).toBe(false);
-  } else await expect(more).toBeHidden();
+    expect(await box.evaluate((b) => b.classList.contains('is-open') && getComputedStyle(b).maxHeight === 'none')).toBe(true);
+    expect(await box.evaluate((b) => [...b.querySelectorAll<HTMLElement>('a[href]')].every((a) => a.tabIndex >= 0)), 'opened: links back in the tab order').toBe(true);
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(await box.evaluate((b) => getComputedStyle(b).maxHeight !== 'none')).toBe(true);
+  } else { await expect(more).toHaveCSS('visibility', 'hidden'); expect(await more.getAttribute('tabindex')).toBe('-1'); }
   // The whole text is in the page in both states (no character added).
   expect(await page.locator('[data-du-dod] [data-du-switch], [data-du-dod-switch]').count()).toBe(0);
   await ctx.close();
@@ -307,20 +345,144 @@ test('V57-10 (V56-H1, V56-H2): a paused item shows only play; the chapter bar is
   await ctx.close();
 });
 
-test('V57-11 (AH16, D-587): Home layout shift with the ayah of the hour, measured and reported at each text size (asserted at the default size)', async ({ browser }) => {
+// Kit v57.1 (D-678 A, QA FIND-IB): the card keeps room for the longest pool ayah at the reader's text
+// size and screen width, so Home does not shift as it loads: 0.1 or less at every text size, at 200%
+// text and at 320 px, for the hour's ayah and for the pool's longest ayah (by its stored bytes; the dev
+// clock picks its hour), and the ayah always fits in the room kept.
+const LONGEST = (() => {
+  if (!AH_N) return -1;
+  let best = -1, len = -1, k = 0;
+  while (existsSync(join(SITE, AH_DIR, `${k}.json`))) { const f = JSON.parse(readFileSync(join(SITE, AH_DIR, `${k}.json`), 'utf8')) as DayFile; f.items.forEach((it, i) => { const n = Buffer.byteLength(it.t); if (n > len) { len = n; best = k * 24 + i; } }); k++; }
+  return best;
+})();
+test('V57-11 (AH16, D-587, D-678 A): Home layout shift with the ayah of the hour is 0.1 or less at every text size, at 200% text and at 320 px; the ayah fits its room', async ({ browser }) => {
   test.skip(!AH_N, 'needs a build with --ayah-hour');
-  const out: Record<string, number> = {};
-  for (const size of [1.5, 1.75, 2, 2.5, 0]) {
-    const ctx = await ctxOf(browser, () => { (window as any).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
-    if (size) await ctx.addInitScript((z) => { try { localStorage.setItem('rifq.settings', JSON.stringify({ size: z })); } catch { /* none */ } }, size);
-    else await ctx.addInitScript(() => { const set = () => { if (document.documentElement) document.documentElement.style.fontSize = '200%'; }; set(); new MutationObserver(set).observe(document, { childList: true }); });
+  test.setTimeout(240_000);
+  const out: Record<string, { cls: number; fits: boolean; lines: number; room: number }> = {};
+  const cases: { w: number; size?: number; big?: boolean }[] = [
+    ...[1.25, 1.5, 1.75, 2, 2.5].map((size) => ({ w: 390, size })),
+    { w: 390, big: true }, { w: 390, big: true, size: 2.5 },
+    { w: 320 }, { w: 320, size: 2.5 }, { w: 320, big: true }, { w: 320, big: true, size: 2.5 },
+  ];
+  for (const c of cases) for (const pick of ['hour', 'longest'] as const) {
+    const ctx = await ctxOf(browser, () => { (window as any).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); }, { w: c.w, h: 844 });
+    if (c.size) await ctx.addInitScript((z) => { try { localStorage.setItem('rifq.settings', JSON.stringify({ size: z })); } catch { /* none */ } }, c.size);
+    if (c.big) await ctx.addInitScript(() => { const set = () => { const r = document.documentElement; if (r && r.style.fontSize !== '200%') r.style.fontSize = '200%'; }; set(); new MutationObserver(set).observe(document, { childList: true }); document.addEventListener('DOMContentLoaded', set); });
+    let want: { s: number; a: number } | null = null;
+    if (pick === 'longest') {
+      const h0 = hourIndexOf(new Date()), cur = slotOf(h0, AH_N).idx, d = ((LONGEST - cur) % AH_N + AH_N) % AH_N;
+      await ctx.addInitScript((ms) => { try { sessionStorage.setItem('rifq.devShift', String(ms)); } catch { /* none */ } }, d * 3600000);
+      const f = JSON.parse(readFileSync(join(SITE, AH_DIR, `${Math.floor(LONGEST / 24)}.json`), 'utf8')) as DayFile;
+      want = f.items[LONGEST % 24];
+    }
     const page = await ctx.newPage();
     await page.goto('/');
-    await expect(page.locator('[data-ah-card]')).toHaveAttribute('data-ah-filled', '1');
+    const card = page.locator('[data-ah-card]');
+    await expect(card).toHaveAttribute('data-ah-filled', '1');
+    if (want) expect([Number(await card.getAttribute('data-s')), Number(await card.getAttribute('data-a'))]).toEqual([want.s, want.a]);
+    await hydrated(page);
     await page.waitForTimeout(800);
-    out[size ? `size ${size}rem` : '200% text'] = Math.round(await page.evaluate(() => (window as any).__cls) * 1000) / 1000;
+    if (c.big) expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(32);
+    const r = await page.evaluate(() => {
+      const q = document.querySelector('[data-ah-q]')!, p = q.querySelector('p.ayah')!, lh = parseFloat(getComputedStyle(q).lineHeight);
+      const ph = p.getBoundingClientRect().height, qh = q.getBoundingClientRect().height;
+      return { cls: Math.round((window as any).__cls * 1000) / 1000, fits: ph <= qh + 1, lines: Math.round(ph / lh), room: Math.round(qh / lh) };
+    });
+    const tag = `${c.w}px ${c.big ? '200% ' : ''}${c.size ?? 1.5}rem ${pick}`;
+    out[tag] = r;
+    expect(r.fits, `${tag}: the ayah fits the room kept`).toBe(true);
+    expect(r.cls, `${tag}: layout shift`).toBeLessThanOrEqual(0.1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${tag}: no sideways scroll`).toBe(true);
     await ctx.close();
   }
   test.info().annotations.push({ type: 'ayah-hour layout shift', description: JSON.stringify(out) });
-  expect(out['size 1.5rem'], 'AH16: at the default size').toBeLessThanOrEqual(0.1);
+});
+
+// Kit v57.1 (V57-H2, D-578, D-593): every pair of neighbouring cards (nothing shown between them) is
+// the card gap apart, or the section gap where a new section starts; Home (with the ayah of the hour,
+// prayer, journey, the duas pair, Saved and Browse), Daily, Saved, Settings and the duas hub, 390 and
+// 320 px. A card: a box with a border or its own background and rounded corners (not a control).
+test('V57-12 (V57-H2, D-578, D-593): neighbouring cards are the card gap apart, or the section gap where a section starts', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const seed = () => { try { localStorage.setItem('rifq.prayer', JSON.stringify({ v: 1, p: { k: 'l', lat: 24.71, lon: 46.68, tz: 'Asia/Riyadh' }, m: 'UmmAlQura', h: false, r: true, f: 12 })); localStorage.setItem('rifq.saves', JSON.stringify({ v: 1, b: [[2, 255], [3, 1]], l: [2, 3] })); localStorage.setItem('rifq.recent', JSON.stringify({ v: 1, s: [2, 3] })); } catch { /* none */ } };
+  const pages = ['/', '/saved/', '/settings/', ...(existsSync(join(SITE, 'daily')) ? ['/daily/'] : []), ...(VIEW ? ['/duas/'] : [])];
+  const bad: string[] = [];
+  let pairs = 0;
+  for (const w of [390, 320]) {
+    const ctx = await ctxOf(browser, seed, { w });
+    const page = await ctx.newPage();
+    for (const p of pages) {
+      await page.goto(p);
+      await hydrated(page);
+      await page.waitForTimeout(600);
+      const r = await page.evaluate(() => {
+        const px = (v: string) => { const d = document.createElement('div'); d.style.height = v; document.body.append(d); const h = d.getBoundingClientRect().height; d.remove(); return h; };
+        const st = getComputedStyle(document.documentElement);
+        const gapCard = px(st.getPropertyValue('--gap-card')), gapSec = px(st.getPropertyValue('--gap-sec'));
+        const bodyBg = getComputedStyle(document.body).backgroundColor;
+        const isCard = (e: Element) => {
+          if (e.matches('input, select, textarea, button, .btn, li.jn-cell, .pw-t, .chips a, .chips li')) return false;
+          const s = getComputedStyle(e); if (s.display === 'inline' || s.display === 'contents') return false;
+          const r = e.getBoundingClientRect(); if (r.height < 36 || r.width < 60) return false;
+          const bg = s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== bodyBg;
+          const bd = (['Top', 'Bottom', 'Left', 'Right'] as const).every((k) => parseFloat(s[`border${k}Width`]) >= 1);
+          return (bd || bg) && parseFloat(s.borderTopLeftRadius) >= 6;
+        };
+        const all = [...document.querySelectorAll('main *')].filter((e) => e.checkVisibility() && !e.closest('dialog, .mini, .tabbar, [aria-hidden="true"]') && isCard(e));
+        const cards = all.filter((e) => !all.some((o) => o !== e && o.contains(e))).map((e) => ({ e, r: e.getBoundingClientRect() }));
+        const texts = [...document.querySelectorAll('main h2, main h3, main p, main a, main li, main button, main input')].filter((t) => t.checkVisibility() && getComputedStyle(t).visibility !== 'hidden');
+        const name = (e: Element) => `${e.tagName.toLowerCase()}.${(typeof e.className === 'string' ? e.className : '').split(' ')[0]}<${(e.parentElement?.className || e.parentElement?.tagName || '').toString().split(' ')[0]}`;
+        const secOf = (e: Element) => e.closest('.home-sec, .set-sec, .du-hub-sec');
+        const out: { a: string; b: string; gap: number; want: number }[] = [];
+        for (const a of cards) {
+          const b = cards.filter((x) => x.r.top >= a.r.bottom - 1 && x.r.left < a.r.right && x.r.right > a.r.left).sort((x, y) => x.r.top - y.r.top)[0];
+          if (!b) continue;
+          const between = texts.some((t) => { if (a.e.contains(t) || b.e.contains(t) || t.contains(a.e) || t.contains(b.e)) return false; const q = t.getBoundingClientRect(); return q.height > 4 && q.top >= a.r.bottom - 1 && q.bottom <= b.r.top + 1 && q.left < a.r.right && q.right > a.r.left; });
+          if (between) continue;
+          out.push({ a: name(a.e), b: name(b.e), gap: Math.round((b.r.top - a.r.bottom) * 10) / 10, want: secOf(a.e) === secOf(b.e) ? gapCard : gapSec });
+        }
+        return out;
+      });
+      pairs += r.length;
+      for (const x of r) if (Math.abs(x.gap - x.want) > 1) bad.push(`${w}px ${p}: ${x.a} -> ${x.b}: ${x.gap} px, want ${x.want}`);
+    }
+    await ctx.close();
+  }
+  test.info().annotations.push({ type: 'card pairs checked', description: String(pairs) });
+  expect(pairs).toBeGreaterThan(5);
+  expect(bad).toEqual([]);
+});
+
+// Kit v57.1 (V57-H1): an item playing: the bar has previous, play, next, close and ⋮ (go to the item is
+// in the ⋮ sheet), every target 44 px, the title at most two lines, at 390 and 320 px.
+test('V57-13 (V57-H1): the item mini-player keeps its title to two lines; five 44 px controls; go is in the ⋮ sheet', async ({ browser }) => {
+  test.skip(!existsSync(join(BUILD, 'duas-audio-map.json')), 'needs --duas-audio');
+  const ctx = await ctxOf(browser);
+  await ctx.route('https://www.hisnmuslim.com/**', async (r) => { const { wav } = await import('./audio-helpers.ts'); const body = wav(60000); await r.fulfill({ status: 200, body, headers: { 'content-type': 'audio/wav', 'access-control-allow-origin': '*' } }); });
+  const page = await ctx.newPage();
+  const map = JSON.parse(readFileSync(join(BUILD, 'duas-audio-map.json'), 'utf8'));
+  // The chapter whose first item has the longest title line (the longest chapter title with audio).
+  const chs = Object.keys(map.order ?? {}).map(Number).filter((c) => (map.order[c] ?? []).length > 1);
+  const ch = chs.sort((a, b) => (VIEW!.chapters.find((c) => c.id === b)?.titleAr.length ?? 0) - (VIEW!.chapters.find((c) => c.id === a)?.titleAr.length ?? 0))[0] ?? 27;
+  await page.goto(`/duas/${ch}/`);
+  await hydrated(page);
+  await page.waitForFunction(() => !document.querySelector('[data-du-audio][data-pending]'));
+  await page.locator('[data-du-audio]').first().click();
+  const mini = page.locator('[data-mini-player][data-mini-dua="item"]');
+  await expect(mini).toBeVisible();
+  for (const w of [390, 320]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.waitForTimeout(250);
+    const r = await mini.evaluate((m) => {
+      const ctl = [...m.querySelectorAll(':scope > button, :scope > a')].filter((e) => (e as HTMLElement).checkVisibility());
+      const now = m.querySelector('.mini-now')!; const lh = parseFloat(getComputedStyle(now).lineHeight);
+      return { ids: ctl.map((e) => [...e.attributes].map((a) => a.name).find((n) => n.startsWith('data-mini-')) ?? ''), sizes: ctl.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }), lines: Math.round(now.getBoundingClientRect().height / lh) };
+    });
+    expect(r.ids, `${w}px`).toEqual(['data-mini-prev', 'data-mini-toggle', 'data-mini-next', 'data-mini-close', 'data-mini-more']);
+    for (const [x, y] of r.sizes) { expect(x).toBeGreaterThanOrEqual(44); expect(y).toBeGreaterThanOrEqual(44); }
+    expect(r.lines, `${w}px: title lines`).toBeLessThanOrEqual(2);
+  }
+  await page.locator('[data-mini-more]').click();
+  await expect(page.locator('dialog[data-mini-sheet] [data-mini-go]')).toBeVisible();
+  await ctx.close();
 });

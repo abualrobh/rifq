@@ -1,0 +1,75 @@
+// Kit v57.1: QA v57 FIND-HZ (fonts loaded before measuring), FIND-IA (the hub clamp is CSS from the first
+// paint), FIND-IB / D-678 A (the card's reserve) and FIND-IC (the journey tests run against Settings).
+// Numbers and refs only; no Quran text here.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { AH_LINE_HEIGHT, AH_RESERVE, reserveCss, reserveSteps, type AyahHourList } from '../../src/core/ayah-hour.ts';
+import { ayahHourProblems } from '../../scripts/ayah-hour-build.ts';
+
+const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const list = (): AyahHourList => ({ format: 'rifq-ayah-hour-list', v: 1, source: 'x', seed: 1, settings: { width: 390, textWidth: 324, fontPx: 24, lineHeight: 2.2, fonts: {}, numberCss: '', engines: [{ name: 'chromium', version: '1', heightVsBoxes: 0, faces: 8 }] }, rules: { maxLines: 3, oneWordLeftOut: 28, leftOut11: true }, items: [{ s: 2, a: 1, lines: 1 }], order: [0], reserve: { from: 1.5, to: 38, step: 0.25, sizesPx: [24], steps: [[1.5, 9], [5, 4], [13.5, 3]], rises: 0, sizeSpread: 0, atPoolWidth: [3] } });
+
+test('V571-U01 (D-678 A): reserve steps: a width between two measured ones gets the larger; the room never grows with width; fewest steps', () => {
+  assert.deepEqual(reserveSteps([1, 2, 3, 4, 5], [9, 7, 7, 3, 3]), [[1, 9], [2, 7], [4, 3]]);
+  // A bump (more lines at a wider width) is covered by the narrower step.
+  assert.deepEqual(reserveSteps([1, 2, 3, 4], [5, 4, 6, 2]), [[1, 6], [4, 2]]);
+  const st = reserveSteps([1, 2, 3, 4], [5, 4, 6, 2]);
+  for (let i = 1; i < st.length; i++) { assert.ok(st[i][0] > st[i - 1][0]); assert.ok(st[i][1] < st[i - 1][1]); }
+  assert.ok(st.every(([w, l]) => w !== 2 || l >= 6));
+  assert.deepEqual(AH_RESERVE.sizesPx, [20, 24, 28, 32, 40, 48, 56, 64, 80]);
+});
+
+test('V571-U02 (D-678 A): the reserve CSS: a base room, then container queries in em of the ayah size, ascending', () => {
+  const css = reserveCss([[1.5, 9], [5, 4], [13.5, 3]]);
+  assert.equal(css, `.ah-q{min-height:${Math.round(9 * AH_LINE_HEIGHT * 1000) / 1000}em}@container (min-width:5em){.ah-q{min-height:8.8em}}@container (min-width:13.5em){.ah-q{min-height:6.6em}}`);
+  const g = src('src/site/styles/global.css');
+  assert.match(g, /\.ah-card \{ container-type: inline-size; font-size: var\(--ayah-size, 1\.5rem\); \}/);
+  assert.match(g, /\.ah-q \{ margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; line-height: 2\.2; \}/);
+  assert.match(g, /\.ah-ref \{[^}]*font-size: 1rem;/);
+  assert.doesNotMatch(g, /\.ah-q \{[^}]*\* 3\)/, 'no fixed 3-line room any more');
+  const h = src('src/site/components/Home.astro');
+  assert.match(h, /reserveCss\(JSON\.parse\(process\.env\.RIFQ_AH_RESERVE/);
+  assert.match(src('scripts/build.ts'), /process\.env\.RIFQ_AH_RESERVE = ah \? JSON\.stringify\(ah\.list\.reserve\.steps\) : '\[\]'/);
+});
+
+test('V571-U03 (FIND-HZ, D-678 A): the build refuses a list measured without all fonts loaded or without the reserve', () => {
+  const ok = ayahHourProblems(list(), 'x');
+  assert.ok(!ok.some((x) => /fonts not all loaded|reserve/.test(x)), ok.join('; '));
+  const f = list(); f.settings.engines[0].faces = 2;
+  assert.ok(ayahHourProblems(f, 'x').some((x) => x.startsWith('fonts not all loaded')));
+  const n = list(); delete (n as Partial<AyahHourList>).reserve;
+  assert.ok(ayahHourProblems(n, 'x').includes('no reserve (D-678)'));
+  const u = list(); u.reserve.steps = [[1.5, 3], [5, 4]];
+  assert.ok(ayahHourProblems(u, 'x').includes('reserve steps not ascending widths with falling lines'));
+  const a = list(); a.reserve.atPoolWidth = [4];
+  assert.ok(ayahHourProblems(a, 'x').includes('reserve at the pool width is more than the pool rule'));
+  const m = src('scripts/ayah-hour-measure.ts');
+  assert.match(m, /all\.map\(\(f\) => f\.load\(\)/, 'every face loaded explicitly');
+  assert.match(m, /status !== 'loaded'/);
+  assert.match(m, /throw new Error\(`fonts not loaded/);
+  assert.match(m, /tajawalFaces\(\)/);
+});
+
+test('V571-U04 (FIND-IA): the hub clamp is CSS from the first paint; links start out of the tab order', () => {
+  const g = src('src/site/styles/global.css');
+  assert.match(g, /\.du-dod \[data-du-clamp\]:not\(\.is-open\) \{ overflow: hidden; \}/);
+  assert.match(g, /\.du-dod \[data-du-kind="quran"\] \[data-du-clamp\]:not\(\.is-open\) \{ max-height: calc\(var\(--ayah-size, 1\.5rem\) \* 2\.2 \* 3\); \}/);
+  assert.match(g, /\.du-dod \[data-du-kind="text"\] \[data-du-clamp\]:not\(\.is-open\) \{ max-height: calc\(var\(--ayah-size, 1\.5rem\) \* \.8 \* 2 \* 3\); \}/);
+  assert.match(g, /\.du-more\[data-pending\], \.du-more\[data-du-short\] \{ visibility: hidden; \}/);
+  const d = src('src/site/components/DuaItem.astro');
+  assert.match(d, /data-du-ref tabindex=\{clamp \? '-1' : undefined\}/);
+  assert.match(d, /data-label-less=\{t\(lang, 'duaLess'\)\} data-pending tabindex="-1">/);
+  const a = src('src/site/islands/DuasActions.tsx');
+  assert.doesNotMatch(a, /box\.style\.maxHeight/, 'no clamp by script');
+});
+
+test('V571-U05 (FIND-IC, FIND-IB): no journey test is skipped; V43-04 and V46-06 run with the card on', () => {
+  const j = src('test/e2e/kit-v45-journey.spec.ts');
+  assert.doesNotMatch(j, /test\.skip\(true/);
+  for (const id of ['J45-04', 'J45-05', 'J45-06', 'J45-08', 'J45-09', 'J45-10']) assert.match(j, new RegExp(`${id} \\(`));
+  assert.match(j, /\[data-set-place\]/);
+  assert.match(j, /\[data-set-plan\]/);
+  assert.match(j, /\[data-set-clear-journey\]/);
+  for (const f of ['test/e2e/kit-v43.spec.ts', 'test/e2e/kit-v46.spec.ts']) assert.doesNotMatch(src(f), /dod: false/, `${f}: the card is not turned off`);
+});
