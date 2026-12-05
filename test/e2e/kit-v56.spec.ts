@@ -330,6 +330,9 @@ test('V56-10 (AC118, AC127, D-572 A): a saved chapter plays from the device offl
     await expect(page.locator(`[data-du-save-box="${c}"]`)).toHaveAttribute('data-state', 'saved', { timeout: 20000 });
   }
   await expect.poll(() => pageKeys(page), { timeout: 20000 }).toContain('/duas/52/');
+  // The worker keeps the page first, then the files it loads: wait until the list stops growing.
+  let last = -1;
+  await expect.poll(async () => { const n = (await pageKeys(page)).length; const same = n === last; last = n; return same && n > 1; }, { timeout: 30000, intervals: [1500] }).toBe(true);
   expect(await pageKeys(page)).not.toContain('/duas/1/');
   // AC114 (c): a saved (blob:) file on a duas page reached in place from the reader: no CSP violation.
   const p0 = await ctx.newPage();
