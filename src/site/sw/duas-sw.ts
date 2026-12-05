@@ -103,9 +103,9 @@ const knowPages = () => caches.has(PAGES).then((v) => { hasPages = v; }, () => {
 void knowPages();
 self.addEventListener('fetch', (e) => {
   const r = e.request;
-  // Before that is known, only a page load is taken (so a saved chapter opens offline right after
-  // the worker starts); its files come after, when it is known.
-  if (r.method !== 'GET' || hasPages === false || (hasPages === null && r.mode !== 'navigate')) return;
+  // Before that is known (right after the worker starts), every request is taken, so a saved chapter
+  // and its files open offline; the network is still tried first.
+  if (r.method !== 'GET' || hasPages === false) return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return; // the audio host's files are never handled here
   e.respondWith(fetch(r).catch(async () => {
