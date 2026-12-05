@@ -186,8 +186,6 @@ async function save(ui: Ui) {
   const m = await loadMap();
   if (!m) { announce(ui, t(ui.lang, 'duaSaveFailed'), true); return; }
   const urls = needs(m, ui.c);
-  const before = await index();
-  const first = before.marked.size === 0;
   const cache = await audioCache(true);
   if (!cache) { show(ui, 'blocked'); return; }
   // The marker first: a save cut short by the network then shows "not complete" (AC123).
@@ -204,8 +202,9 @@ async function save(ui: Ui) {
   if (out.ok) {
     show(ui, 'saved');
     announce(ui, t(ui.lang, 'duaSavedOffline'));
-    // D-571 A, AC129: persistent storage asked once, on the first save, silently.
-    if (first) try { void navigator.storage?.persist?.().catch(() => undefined); } catch { /* none */ }
+    // D-571 A, AC129 (kit v57, FIND-HT): persistent storage asked once, after the first save that
+    // completes (also one finished by Try again), silently; not again after Remove saved audio.
+    void askPersistOnce();
     return;
   }
   await failed(ui, out.error, out.stored, cache);
@@ -246,6 +245,19 @@ function focusState(ui: Ui) {
     const e = ui.q<HTMLElement>(sel);
     if (e && !e.closest('[hidden]')) { e.focus({ preventScroll: true }); return; }
   }
+}
+// The "asked" mark is kept in its own small cache, which Remove saved audio does not delete (the D-573
+// takedown clean-up does). Nothing about saved chapters is in it.
+export const META_CACHE = 'rifq-duas-meta-v1';
+async function askPersistOnce(): Promise<void> {
+  try {
+    if (!hasCaches()) return;
+    const meta = await caches.open(META_CACHE);
+    const k = `${location.origin}/duas/persist-asked`;
+    if (await meta.match(k)) return;
+    await meta.put(k, new Response('1'));
+    await navigator.storage?.persist?.();
+  } catch { /* none */ }
 }
 // The chapter page's save box (DuasChapter.astro), wired once per page.
 export function mountSave(lang: Lang): () => void {

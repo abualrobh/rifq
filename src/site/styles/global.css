@@ -316,6 +316,9 @@ body:has(.mini) { padding-bottom: calc(var(--mini-h, 4.5rem) + var(--tabbar-h, v
 .mini-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 .mini-row .btn.icon-btn { flex: 0 1 44px; width: 44px; min-width: 24px; height: 44px; min-height: 44px; }
 .mini-row .mini-more { margin-inline-start: auto; }
+/* Kit v57 (V56-H2): the dua bar is one row in both modes; its text wraps inside itself. */
+.mini.mini-dua { flex-wrap: nowrap; }
+.mini.mini-dua .mini-info { flex: 1 1 0; min-width: 0; }
 .mini-state { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .mini-row .mini-state { flex: 1 1 0; min-width: 0; }
 .mini-state[data-where="below"] { margin-top: 4px; }
@@ -1201,6 +1204,10 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .du-btn[aria-pressed="true"] { background: var(--selected); border-color: var(--link); }
 [data-du-save][aria-pressed="true"] svg path { fill: currentColor; }
 .du-ic-pause { display: none; }
+/* Kit v57 (V56-H1): .icon-btn svg sets display:block, which showed both icons on a paused button. */
+.du-btn .du-ic-pause { display: none; }
+.du-btn[aria-pressed="true"] .du-ic-play { display: none; }
+.du-btn[aria-pressed="true"] .du-ic-pause { display: block; }
 [data-du-play][aria-pressed="true"] .du-ic-play { display: none; }
 [data-du-play][aria-pressed="true"] .du-ic-pause { display: block; }
 /* Kit v56 (RQ-014 v1.3 R2, R7, R9): item and chapter Play, and the offline save box; 44 px targets, 8 px apart, no motion. */

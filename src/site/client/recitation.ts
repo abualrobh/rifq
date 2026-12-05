@@ -88,7 +88,8 @@ export const pageHas = (s: number): boolean => s > 0 && !!document.querySelector
 
 type MetaResult = Meta | 'not_covered' | 'not_offered' | 'error';
 
-function create(el: HTMLAudioElement, dev: boolean) {
+function create(el: HTMLAudioElement, dev0: boolean) {
+  let dev = dev0;
   let snap: Snap = { ...IDLE, ready: true, page: pageSurah(), lang: pageLang() };
   const subs = new Set<() => void>();
   // Mutable working state (read by event handlers).
@@ -674,6 +675,7 @@ function create(el: HTMLAudioElement, dev: boolean) {
     paint, start, seekAyah, pauseOrResume, chooseReciter, close, setFollow, loadReciters,
     // Kit v56: the duas audio (client/duas-audio.ts gives the hooks once).
     setDuaHooks(h: DuaHooks) { duaHooks = h; }, playDua, stepDua,
+    setDev() { dev = true; },
     // AC64: "go to the playing ayah" turns automatic scrolling back on.
     goPlaying() { x.follow = true; set({ follow: true }); clearTimeout(x.scrollT); },
     reveal() { if (x.current && own()) scrollToAyah(x.current); },
@@ -689,7 +691,8 @@ let engine: Engine | null = null;
 // The engine of this tab, made on first use from the layout's persisted <audio data-audio>.
 // Null where audio is off (no element) and on the server.
 export function getEngine(dev = false): Engine | null {
-  if (engine) return engine;
+  // Kit v57 (FIND-HS): whichever island asks first, a later request for development logging turns it on.
+  if (engine) { if (dev) engine.setDev(); return engine; }
   if (typeof document === 'undefined') return null;
   const el = document.querySelector<HTMLAudioElement>('audio[data-audio]');
   if (!el) return null;
