@@ -270,7 +270,8 @@ for (const lang of LANGS) {
     expect(await page.evaluate((k) => localStorage.getItem(k), JOURNEY_KEY)).toBe(before);
     await clr.click();
     await page.locator('[data-jn-clear-confirm]').click();
-    await expect(page.locator('[data-set-journey-status]').first()).toHaveText(t(lang, 'clearJourneyDone'));
+    // The group has two parts (the switch, and Clear), each with its own status line; Clear's says it.
+    await expect(page.locator('[data-set-journey-status]').filter({ hasText: t(lang, 'clearJourneyDone') })).toHaveCount(1);
     await expect.poll(() => page.evaluate(() => document.activeElement?.hasAttribute('data-journey-switch'))).toBe(true);
     expect(await page.evaluate((k) => localStorage.getItem(k), JOURNEY_KEY)).toBeNull();
     expect(await page.evaluate((k) => Object.fromEntries(Object.keys(localStorage).filter((x) => x !== k).map((x) => [x, localStorage.getItem(x)])), JOURNEY_KEY)).toEqual(keep);
