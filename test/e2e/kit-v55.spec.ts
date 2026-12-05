@@ -515,9 +515,12 @@ for (const lang of LANGS) {
     test.skip(!view, 'needs the duas');
     const { page } = await open(browser, home(lang), { lang });
     const withLine: number[] = [], without: number[] = [];
+    let pg = page, k = 0;
     for (const ch of [...new Set(view!.items.filter((x) => x.shown !== 'hidden').map((x) => x.chapter))]) {
-      await page.goto(duasChapterPath(lang, ch));
-      const r = await page.locator('[data-du-item]').evaluateAll((es) => es.map((e) => [Number((e as HTMLElement).dataset.duItem), e.querySelectorAll('.du-ayat').length] as const));
+      // Kit v57: a fresh tab every 30 pages (Chromium ran out of resources after ~100 loads in one tab).
+      if (++k % 30 === 0) { const n = await pg.context().newPage(); if (pg !== page) await pg.close(); pg = n; }
+      await pg.goto(duasChapterPath(lang, ch));
+      const r = await pg.locator('[data-du-item]').evaluateAll((es) => es.map((e) => [Number((e as HTMLElement).dataset.duItem), e.querySelectorAll('.du-ayat').length] as const));
       for (const [id, n] of r) (n ? withLine : without).push(id);
     }
     test.info().annotations.push({ type: 'ayat line', description: JSON.stringify({ with: withLine.length, without: without.length, withIds: withLine }) });
