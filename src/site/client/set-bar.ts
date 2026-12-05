@@ -37,8 +37,10 @@ export function mount(): void {
   const end = document.createElement('div');
   end.setAttribute('aria-hidden', 'true');
   end.style.height = '1px';
-  // Outside the React island (its DOM is React's), at the end of the page's main content.
-  (document.querySelector('main') ?? document.body).append(end);
+  // Outside the React island (its DOM is React's). Kit v57.1 (UX F-07, refines QA FIND-IF): at the true
+  // end of the page (after the footer), not the end of main, which is about 157 px higher, so the
+  // bottom rule (D-597) no longer fires before the last groups reach the line.
+  document.body.append(end);
   const io = new IntersectionObserver((es) => {
     for (const e of es) if (e.target === end) atEnd = e.isIntersecting;
     update();

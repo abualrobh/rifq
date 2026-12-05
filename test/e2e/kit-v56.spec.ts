@@ -178,10 +178,7 @@ test('V56-04 (AC102, AC104, AC106): item mode previous and next in the chapter; 
   // AC105: go to the playing item from another page.
   await clickLink(page, '/duas/');
   await page.waitForURL('**/duas/');
-  // Kit v57.1 (V57-H1): in item mode the go link is in the ⋮ sheet.
-  expect(await page.locator('[data-mini-player] > [data-mini-go]').count()).toBe(0);
-  await page.locator('[data-mini-more]').click();
-  await page.locator('dialog[data-mini-sheet] [data-mini-go]').click();
+  await page.locator('[data-mini-go]').first().click();
   await page.waitForURL(`**/duas/27/#h${order[0]}`);
   await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe(`h${order[0]}`);
   expect(await csp(page)).toEqual([]);

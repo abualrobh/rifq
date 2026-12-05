@@ -327,10 +327,14 @@ function DuaMini({ lang, snap, engine, compact, box, probe }: { lang: Lang; snap
     </button>}
   </>;
   const info = <div className="mini-info" data-mini-info>
-    <p className="mini-now"><bdi dir={lang === 'ar' ? 'rtl' : 'ltr'} lang="ar" data-mini-dua-title>{title}</bdi>{' · '}<span data-mini-dua-sub>{sub}</span></p>
-    <p className="mini-sub" aria-hidden={said ? 'true' : undefined} data-mini-sub={said ? 'state' : 'credit'}>
-      {said ? <span data-mini-state={loading ? 'loading' : snap.phase}>{said}</span>
-        : <>{time && <span data-mini-dua-time>{time}</span>}{time && d.saved && ' · '}{d.saved && <span data-mini-dua-saved>{t(lang, 'miniDuaSaved')}</span>}</>}
+    {/* Kit v57.1 (V57-H1, UX F-14 base): the title is one line with an ellipsis; the Hisn number (or
+        «whole chapter») opens the second line, before the state or the time. The buttons' names are
+        unchanged, so screen readers still get the full name; the whole title is also in the ⋮ sheet. */}
+    <p className="mini-now"><bdi dir={lang === 'ar' ? 'rtl' : 'ltr'} lang="ar" data-mini-dua-title>{title}</bdi></p>
+    <p className="mini-sub" data-mini-sub={said ? 'state' : 'credit'}>
+      <span data-mini-dua-sub>{sub}</span>
+      {said ? <span aria-hidden="true">{' · '}<span data-mini-state={loading ? 'loading' : snap.phase}>{said}</span></span>
+        : <>{time && ' · '}{time && <span data-mini-dua-time>{time}</span>}{d.saved && ' · '}{d.saved && <span data-mini-dua-saved>{t(lang, 'miniDuaSaved')}</span>}</>}
     </p>
   </div>;
   const goBtn = <a className="btn icon-btn mini-go" href={href} data-mini-go aria-label={goLabel} title={goLabel} onClick={go}>{goIcon}</a>;
@@ -340,9 +344,7 @@ function DuaMini({ lang, snap, engine, compact, box, probe }: { lang: Lang; snap
     <section ref={box} className="mini mini-dua" aria-label={t(lang, 'miniRegion')} data-mini-player data-mini-dua={d.kind} data-dua-compact={compact ? '1' : undefined} data-phase={snap.phase} data-playing={snap.playing ? '1' : '0'} data-loading={loading ? '1' : '0'} aria-busy={loading || undefined} data-chapter={d.chapter} data-id={d.id}>
       {steps}
       {info}
-      {/* Kit v57.1 (V57-H1): in item mode (previous, play, next) "go to the item" is in the ⋮ sheet, so
-          the bar keeps five 44 px controls and the title room for two lines at 390 px. */}
-      {!compact && !item && goBtn}
+      {!compact && goBtn}
       {!compact && closeBtn}
       {moreB}
       <dialog ref={sheet} id="mini-sheet" className="sheet mini-sheet" aria-modal="true" aria-labelledby="mini-sheet-h" data-mini-sheet
@@ -359,7 +361,7 @@ function DuaMini({ lang, snap, engine, compact, box, probe }: { lang: Lang; snap
           {said && <p className="msg sheet-status" data-more-state>{said}</p>}
           <p className="mini-sub more-credit" data-mini-sub="credit"><bdi dir="auto" data-mini-dua-credit>{t(lang, 'duaAudioCredit')}</bdi></p>
           <div className="more-acts">
-            {(compact || item) && <a className="more-act" href={href} data-mini-go onClick={(e) => { closeModal(sheet.current); setMore(false); go(e); }}>{goIcon}<span>{goLabel}</span></a>}
+            {compact && <a className="more-act" href={href} data-mini-go onClick={(e) => { closeModal(sheet.current); setMore(false); go(e); }}>{goIcon}<span>{goLabel}</span></a>}
             {compact && <button type="button" className="more-act" data-mini-close onClick={close}>{closeIcon(18)}<span>{t(lang, 'miniClose')}</span></button>}
             <a className="more-act" href={sourcesPath(lang)} data-mini-dua-sources onClick={() => { closeModal(sheet.current); setMore(false); }}>{goIcon}<span>{t(lang, 'sourcesTitle')}</span></a>
           </div>

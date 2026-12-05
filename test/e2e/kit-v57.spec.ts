@@ -226,6 +226,8 @@ test('V57-06 (D-581, D-596, D-597, D-598, SG1 to SG5): the Settings bar: framed,
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('set-g-data');
   const hb = (await page.locator('#set-g-data').boundingBox())!, bb = (await bar.boundingBox())!;
   expect(hb.y).toBeGreaterThanOrEqual(bb.y + bb.height - 1);
+  // Kit v57.1 (UX F-06, D-596): the heading lands 8 px under the bar (v57: 73 px).
+  if (!(await page.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 2))) expect(Math.abs(hb.y - (bb.y + bb.height) - 8), 'SG4: 8 px under the bar').toBeLessThanOrEqual(2);
   expect((await bar.boundingBox())!.height, 'SG5: no size change').toBeCloseTo(h0, 0);
   // At the bottom the last group is current.
   await page.mouse.wheel(0, 30000);
@@ -432,7 +434,7 @@ test('V57-12 (V57-H2, D-578, D-593): neighbouring cards are the card gap apart, 
         const cards = all.filter((e) => !all.some((o) => o !== e && o.contains(e))).map((e) => ({ e, r: e.getBoundingClientRect() }));
         const texts = [...document.querySelectorAll('main h2, main h3, main p, main a, main li, main button, main input')].filter((t) => t.checkVisibility() && getComputedStyle(t).visibility !== 'hidden');
         const name = (e: Element) => `${e.tagName.toLowerCase()}.${(typeof e.className === 'string' ? e.className : '').split(' ')[0]}<${(e.parentElement?.className || e.parentElement?.tagName || '').toString().split(' ')[0]}`;
-        const secOf = (e: Element) => e.closest('.home-sec, .set-sec, .du-hub-sec');
+        const secOf = (e: Element) => e.closest('.home-sec, .set-sec, .du-hub-sec, .ah-card');
         const out: { a: string; b: string; gap: number; want: number }[] = [];
         for (const a of cards) {
           const b = cards.filter((x) => x.r.top >= a.r.bottom - 1 && x.r.left < a.r.right && x.r.right > a.r.left).sort((x, y) => x.r.top - y.r.top)[0];
@@ -448,25 +450,62 @@ test('V57-12 (V57-H2, D-578, D-593): neighbouring cards are the card gap apart, 
     }
     await ctx.close();
   }
+  // The UX/UI review's rows (v57 review, spacing table; S7 and S14 wait on D-683): the distance from
+  // the bottom of A to the top of B, in tokens.
+  const rows: [string, string, string, string, string][] = [
+    ['S1', '/', '[data-jn-card]', '[data-du-home-pair]', '--gap-card'],
+    ['S3', '/', '.site-header', '[data-ah-card]', '--gutter'],
+    ['S4', '/', '[data-ah-card]', '.home-continue:not(.ph)', '--gap-sec'],
+    ['S5', '/', '.home-continue:not(.ph)', '.home-recent:not(.ph)', '--gap-card'],
+    ['S8', '/duas/', '[data-du-dod]', '.du-filter', '--gap-sec'],
+    ['S9', '/duas/', '.du-filter', '#du-duas-h', '--gap-sec'],
+    ['S10', '/duas/', '[data-du-quran-link]', '[data-du-tag="dua"] .du-list', '--gap-card'],
+    ['S11', '/duas/', '[data-du-tag="dua"] .du-list', '#du-adhkar-h', '--gap-sec'],
+    ['S12', '/duas/27/', '.du-items > .du-item:nth-child(1)', '.du-items > .du-item:nth-child(2)', '--gap-card'],
+  ];
+  const rowBad: string[] = [];
+  for (const w of [390, 320]) {
+    const ctx = await ctxOf(browser, seed, { w });
+    const page = await ctx.newPage();
+    for (const [id, p, a, b, tok] of rows) {
+      if (p.startsWith('/duas') && !VIEW) continue;
+      await page.goto(p);
+      await hydrated(page);
+      await page.waitForTimeout(400);
+      const r = await page.evaluate(([a, b, tok]) => {
+        const A = document.querySelector(a), B = document.querySelector(b);
+        if (!A || !B) return null;
+        const d = document.createElement('div'); d.style.height = `var(${tok})`; document.body.append(d); const want = d.getBoundingClientRect().height; d.remove();
+        return { gap: Math.round((B.getBoundingClientRect().top - A.getBoundingClientRect().bottom) * 10) / 10, want };
+      }, [a, b, tok]);
+      if (!r) { rowBad.push(`${id} ${w}px: ${a} or ${b} not found`); continue; }
+      if (Math.abs(r.gap - r.want) > 1) rowBad.push(`${id} ${w}px ${p}: ${r.gap} px, want ${tok} = ${r.want}`);
+    }
+    await ctx.close();
+  }
   test.info().annotations.push({ type: 'card pairs checked', description: String(pairs) });
   expect(pairs).toBeGreaterThan(5);
   expect(bad).toEqual([]);
+  expect(rowBad).toEqual([]);
 });
 
-// Kit v57.1 (V57-H1): an item playing: the bar has previous, play, next, close and ⋮ (go to the item is
-// in the ⋮ sheet), every target 44 px, the title at most two lines, at 390 and 320 px.
-test('V57-13 (V57-H1): the item mini-player keeps its title to two lines; five 44 px controls; go is in the ⋮ sheet', async ({ browser }) => {
+// Kit v57.1 (V57-H1, UX F-14 base part): an item playing: the title is one line (ellipsis), the Hisn
+// number opens the second line; the buttons are as built (which stay is D-682), every target 44 px and
+// the bar fits the screen, at 390 and 320 px.
+test('V57-13 (V57-H1, F-14): the item mini-player title is one line with the number on the second; 44 px controls; the bar fits', async ({ browser }) => {
   test.skip(!existsSync(join(BUILD, 'duas-audio-map.json')), 'needs --duas-audio');
   const ctx = await ctxOf(browser);
   await ctx.route('https://www.hisnmuslim.com/**', async (r) => { const { wav } = await import('./audio-helpers.ts'); const body = wav(60000); await r.fulfill({ status: 200, body, headers: { 'content-type': 'audio/wav', 'access-control-allow-origin': '*' } }); });
   const page = await ctx.newPage();
   const map = JSON.parse(readFileSync(join(BUILD, 'duas-audio-map.json'), 'utf8'));
-  // The chapter whose first item has the longest title line (the longest chapter title with audio).
+  // The chapter with audio whose title is the longest (the hardest title for the bar).
   const chs = Object.keys(map.order ?? {}).map(Number).filter((c) => (map.order[c] ?? []).length > 1);
-  const ch = chs.sort((a, b) => (VIEW!.chapters.find((c) => c.id === b)?.titleAr.length ?? 0) - (VIEW!.chapters.find((c) => c.id === a)?.titleAr.length ?? 0))[0] ?? 27;
+  const len = (id: number) => VIEW!.chapters.find((c) => c.id === id)?.titleAr.length ?? 0;
+  const ch = chs.sort((a, b) => len(b) - len(a))[0] ?? 27;
   await page.goto(`/duas/${ch}/`);
   await hydrated(page);
   await page.waitForFunction(() => !document.querySelector('[data-du-audio][data-pending]'));
+  const first = Number(await page.locator('[data-du-audio]').first().getAttribute('data-du-audio'));
   await page.locator('[data-du-audio]').first().click();
   const mini = page.locator('[data-mini-player][data-mini-dua="item"]');
   await expect(mini).toBeVisible();
@@ -476,13 +515,53 @@ test('V57-13 (V57-H1): the item mini-player keeps its title to two lines; five 4
     const r = await mini.evaluate((m) => {
       const ctl = [...m.querySelectorAll(':scope > button, :scope > a')].filter((e) => (e as HTMLElement).checkVisibility());
       const now = m.querySelector('.mini-now')!; const lh = parseFloat(getComputedStyle(now).lineHeight);
-      return { ids: ctl.map((e) => [...e.attributes].map((a) => a.name).find((n) => n.startsWith('data-mini-')) ?? ''), sizes: ctl.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }), lines: Math.round(now.getBoundingClientRect().height / lh) };
+      const sub = m.querySelector('.mini-sub')!;
+      return { n: ctl.length, sizes: ctl.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }), lines: Math.round(now.getBoundingClientRect().height / lh), subFirst: sub.firstElementChild?.hasAttribute('data-mini-dua-sub') ?? false, fits: m.scrollWidth <= m.clientWidth + 1 && [...m.children].every((c) => { const b = c.getBoundingClientRect(); return b.width === 0 || (b.left >= -1 && b.right <= innerWidth + 1); }) };
     });
-    expect(r.ids, `${w}px`).toEqual(['data-mini-prev', 'data-mini-toggle', 'data-mini-next', 'data-mini-close', 'data-mini-more']);
-    for (const [x, y] of r.sizes) { expect(x).toBeGreaterThanOrEqual(44); expect(y).toBeGreaterThanOrEqual(44); }
-    expect(r.lines, `${w}px: title lines`).toBeLessThanOrEqual(2);
+    expect(r.lines, `${w}px: title lines`).toBe(1);
+    expect(r.subFirst, `${w}px: the number opens the second line`).toBe(true);
+    for (const [x, y] of r.sizes) { expect(x, `${w}px target width`).toBeGreaterThanOrEqual(44); expect(y).toBeGreaterThanOrEqual(44); }
+    expect(r.fits, `${w}px: the bar fits the screen`).toBe(true);
+    if (w === 390) expect(r.n, '390 px: the buttons as built (D-682 pending)').toBe(6);
   }
-  await page.locator('[data-mini-more]').click();
-  await expect(page.locator('dialog[data-mini-sheet] [data-mini-go]')).toBeVisible();
+  await expect(mini.locator('[data-mini-dua-sub]')).toHaveText(AR.hisnNumber.replace('{n}', String(first)));
   await ctx.close();
+});
+
+// Kit v57.1 (UX F-07, refines QA FIND-IF; D-597): scrolling the whole Settings page on a fresh device
+// marks every group in turn, Data included, in Arabic and English, at 390 and 1280 px; and a jump to
+// each group from the bar lands its heading 8 px under the bar (F-06).
+test('V57-14 (F-06, F-07, D-596, D-597): every Settings group is marked in order while scrolling; jumps land 8 px under the bar', async ({ browser }) => {
+  test.setTimeout(120_000);
+  for (const lang of ['ar', 'en'] as const) for (const w of [390, 1280]) {
+    const ctx = await ctxOf(browser, undefined, { w, h: 844 });
+    const page = await ctx.newPage();
+    await page.goto(lang === 'ar' ? '/settings/' : '/en/settings/');
+    await hydrated(page);
+    const bar = page.locator('[data-set-jump]');
+    const hrefs = await bar.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    const seen: string[] = [];
+    for (let i = 0; i < 200; i++) {
+      const cur = await bar.locator('a[aria-current="true"]').getAttribute('href');
+      if (cur && seen[seen.length - 1] !== cur) seen.push(cur);
+      const done = await page.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 1);
+      if (done && i > 0) break;
+      await page.mouse.wheel(0, 60);
+      await page.waitForTimeout(40);
+    }
+    await page.waitForTimeout(300);
+    const last = await bar.locator('a[aria-current="true"]').getAttribute('href');
+    if (last && seen[seen.length - 1] !== last) seen.push(last);
+    expect(seen, `${lang} ${w}px: every group marked in order`).toEqual(hrefs);
+    for (const h of hrefs.slice(1)) {
+      await page.evaluate(() => scrollTo(0, 0));
+      await bar.locator(`a[href="${h}"]`).click();
+      await page.waitForTimeout(900);
+      const gap = await page.evaluate((id) => { const b = document.querySelector('[data-set-jump]')!.getBoundingClientRect(); const t = document.getElementById(id!.slice(1))!.getBoundingClientRect(); return { gap: t.top - b.bottom, end: innerHeight + scrollY >= document.documentElement.scrollHeight - 2 }; }, h);
+      // A group near the end may not reach the line (the page cannot scroll further): then it is only below it.
+      if (gap.end) expect(gap.gap, `${lang} ${w}px ${h}`).toBeGreaterThanOrEqual(6);
+      else expect(Math.abs(gap.gap - 8), `${lang} ${w}px ${h}: 8 px under the bar`).toBeLessThanOrEqual(2);
+    }
+    await ctx.close();
+  }
 });

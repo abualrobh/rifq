@@ -186,13 +186,16 @@ bdi[data-ltr-run] { white-space: nowrap; }
 /* Continue reading (RQ-003 AC4, RQ-004 AC18): a filled card, at least 48 px (P-3). The gold ring is
    decoration only. The link text is one run, so the name and ayah number keep their order. */
 .continue { margin-block: 1rem; }
-/* Kit v57.1 (V57-H2): under the ayah of the hour, Continue (or the start card) is the next card: the card gap. */
-:root[data-ah] .home > .ah-card ~ astro-island .continue { margin-top: var(--gap-card); }
+/* Kit v57.1 (UX F-05 S4): Continue on Home: a section gap above (it starts its own group under the ayah
+   card), the card gap to recently read below. */
+.home-continue { margin-block: var(--gap-sec) var(--gap-card); }
 .continue a { position: relative; overflow: hidden; display: block; min-height: 3rem; box-sizing: border-box; padding: 1rem 1.1rem; border-radius: 1rem; background: var(--primary); color: var(--on-primary); font-size: 1.1rem; font-weight: 700; text-decoration: none; }
 .continue a::after { content: ""; position: absolute; inset-inline-end: -1.5rem; top: -1.5rem; width: 5rem; height: 5rem; border: 3px solid var(--gold); border-radius: 50%; opacity: .35; pointer-events: none; }
 .continue a:hover { text-decoration: underline; }
 .continue-ref { display: block; font-size: .9rem; font-weight: 400; opacity: .95; }
 .saved { margin-block: 1rem; }
+/* Kit v57.1 (UX F-05 S6): the section margin gives the gap above these headings (was 1.5 rem). */
+.saved h2, .nts-sec h2 { margin-block: 0 var(--gap-card); }
 .bookmarks { border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); padding-inline: .75rem; }
 .bookmarks li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-block: .25rem; border-bottom: 1px solid var(--line); }
 .bookmarks li:last-child { border-bottom: 0; }
@@ -323,9 +326,10 @@ body:has(.mini) { padding-bottom: calc(var(--mini-h, 4.5rem) + var(--tabbar-h, v
 /* Kit v57 (V56-H2): the dua bar is one row in both modes; its text wraps inside itself. */
 .mini.mini-dua { flex-wrap: nowrap; }
 .mini.mini-dua .mini-info { flex: 1 1 0; min-width: 0; }
-/* Kit v57.1 (V57-H1): the item's title line is at most two lines in the bar (the whole title is in the
-   ⋮ sheet and stays in the page for screen readers). */
-.mini.mini-dua .mini-now { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* Kit v57.1 (V57-H1, UX F-14 base): the title is one line with an ellipsis (the whole title is in the
+   ⋮ sheet and in the page for screen readers); the number is on the second line. Which buttons stay in
+   the bar is D-682. */
+.mini.mini-dua .mini-now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-state { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .mini-row .mini-state { flex: 1 1 0; min-width: 0; }
 .mini-state[data-where="below"] { margin-top: 4px; }
@@ -518,7 +522,8 @@ div.ap-more, .src-box { container-type: inline-size; }
 /* Kit v53 (D-470 A): recently read right under Continue: one line, the label then the chips; the
    chips scroll sideways inside the line rather than wrap, so the line is the same height before and
    after the island loads (its kept room). */
-.home-recent { margin-block: .6rem 1rem; display: flex; flex-wrap: nowrap; align-items: center; gap: .75rem; }
+/* Kit v57.1 (UX F-05 S5): the card gap under Continue; the next section's own margin gives the section gap. */
+.home-recent { margin-block: var(--gap-card) 0; display: flex; flex-wrap: nowrap; align-items: center; gap: .75rem; }
 .home-recent h2 { flex: none; white-space: nowrap; font-size: .95rem; font-weight: 500; color: var(--muted); margin: 0; }
 .home-recent .chips { flex: 1 1 auto; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 3px; }
 .home-recent .chips::-webkit-scrollbar { display: none; }
@@ -1198,11 +1203,15 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
    build's measured steps (Home.astro, inline). The box has the ayah's own font and line height, as
    measured. Text outside the box keeps the interface size. */
 .ah-card { container-type: inline-size; font-size: var(--ayah-size, 1.5rem); }
+/* Kit v57.1 (UX F-03, S3): the card no longer touches the header. */
+.home > .ah-card { margin-block-start: var(--gutter); }
 .ah-card h2 { margin: 0 0 .25rem; font-size: 1rem; }
 .ah-q { margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; line-height: 2.2; }
 .ah-q .ayah { display: inline; }
 .ah-ref { margin: .25rem 0 0; font-size: 1rem; }
 .ah-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+/* Kit v57.1 (UX F-13): the reference is underlined, not marked by colour alone. */
+.ah-ref a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .ah-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .ah-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
 .ah-btn[data-pending] { visibility: hidden; }
@@ -1215,12 +1224,13 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .du-page { display: flex; flex-direction: column; gap: var(--gap-card); }
 .du-en-note { margin: 0; color: var(--muted); }
 .du-card { margin: 0; }
-/* Kit v57.1 (V57-H2): the Quranic duas card and the chapter list under it: the card gap. */
-.du-card + .du-list { margin-top: var(--gap-card); }
+/* Kit v57.1 (V57-H2, UX F-04, S10): the Quranic duas card and the chapter list under it: the card gap. */
+.du-chapters > .du-card + .du-list { margin-block-start: var(--gap-card); }
 .du-card a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: var(--pad-card); border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 700; text-decoration: none; }
 .du-card a:hover { background: var(--selected); }
-.du-chapters h2 { margin-block: .5rem; }
-.du-filter { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .5rem; }
+/* Kit v57.1 (UX F-05 S9, S11): with the page's flex gap, 1.25 rem above each list heading. */
+.du-chapters h2 { margin-block: calc(var(--gap-sec) - var(--gap-card)) var(--gap-card); }
+.du-filter { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 0; }
 .du-filter-label { font-weight: 700; }
 .du-filter-input { box-sizing: border-box; width: 100%; min-height: 3rem; padding: .4rem .75rem; border: 1px solid var(--control-border); border-radius: .875rem; background: var(--surface); color: var(--fg); font: inherit; }
 .du-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-card); }
@@ -1229,7 +1239,8 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .du-ch-title { min-width: 0; }
 .du-ch-count { color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .du-hidden { margin: 0; }
-.du-items { display: flex; flex-direction: column; gap: .75rem; }
+/* Kit v57.1 (UX F-05 S12): the card gap. */
+.du-items { display: flex; flex-direction: column; gap: var(--gap-card); }
 .du-item { display: flex; flex-direction: column; gap: .5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); overflow-wrap: anywhere; }
 .du-item:target { outline: 2px solid var(--focus); background: var(--target); }
 .du-num { margin: 0; color: var(--muted); font-size: .875rem; }
@@ -1255,7 +1266,8 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 /* Kit v56 (RQ-014 v1.3 R2, R7, R9): item and chapter Play, and the offline save box; 44 px targets, 8 px apart, no motion. */
 [data-du-audio][aria-pressed="true"] .du-ic-play, [data-du-chapter-play][aria-pressed="true"] .du-ic-play { display: none; }
 [data-du-audio][aria-pressed="true"] .du-ic-pause, [data-du-chapter-play][aria-pressed="true"] .du-ic-pause { display: block; }
-.du-audio { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; margin: .5rem 0 1rem; }
+/* Kit v57.1 (UX F-05 S13): with the page's flex gap, 1.25 rem to the first item. */
+.du-audio { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; margin: 0 0 calc(var(--gap-sec) - var(--gap-card)); }
 .du-cplay { gap: .5rem; padding-inline: .75rem; }
 .du-save { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 .du-save[hidden], .du-save [hidden] { display: none; }
@@ -1266,7 +1278,8 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .du-progress { margin: 0; font-variant-numeric: tabular-nums; }
 .du-msg { margin: 0; }
 .du-foot { margin: 0 0 .5rem; }
-.du-dod { display: none; margin-block: .5rem 1rem; }
+/* Kit v57.1 (UX F-05 S8): with the page's flex gap, 1.25 rem to the filter. */
+.du-dod { display: none; margin-block: 0 calc(var(--gap-sec) - var(--gap-card)); }
 :root[data-dod] .du-dod { display: block; }
 .du-dod h2 { margin-block: .25rem .5rem; }
 .du-dod-i { display: none; }
@@ -1275,11 +1288,18 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
    own text (an ayah line is 2.2 x the ayah size, a hadith line 2 x 0.8 x it). The island then marks a
    short item (no fade, «duaMore» kept invisible in its kept room) or shows «duaMore»; «duaMore» opens it
    (is-open). Nothing moves on load: the box and the button's room are there from the first paint. */
-.du-dod [data-du-clamp]:not(.is-open) { overflow: hidden; }
-.du-dod [data-du-kind="quran"] [data-du-clamp]:not(.is-open) { max-height: calc(var(--ayah-size, 1.5rem) * 2.2 * 3); }
-.du-dod [data-du-kind="text"] [data-du-clamp]:not(.is-open) { max-height: calc(var(--ayah-size, 1.5rem) * .8 * 2 * 3); }
-.du-dod [data-du-clamp]:not(.is-open):not(.is-short) { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+/* Kit v57.1 (UX F-15): one line of the item's own text (--du-lh, the line height of its text, set per
+   kind: the box itself has the page's line height, so 1lh on it would be the wrong line) sets both the
+   3-line height and the fade, which covers the last line only, so lines 1 and 2 read in full. */
+.du-dod [data-du-kind="quran"] [data-du-clamp] { --du-lh: calc(var(--ayah-size, 1.5rem) * 2.2); }
+.du-dod [data-du-kind="text"] [data-du-clamp] { --du-lh: calc(var(--ayah-size, 1.5rem) * .8 * 2); }
+.du-dod [data-du-clamp]:not(.is-open) { overflow: hidden; max-height: calc(var(--du-lh) * 3); }
+.du-dod [data-du-clamp]:not(.is-open):not(.is-short) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--du-lh)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--du-lh)), transparent); }
+/* Kit v57.1 (UX F-15, M2): «duaMore» is a text-style control at the start edge, lighter than the
+   item's own buttons; still a 44 px target with aria-expanded and aria-controls. */
 .du-more { min-height: 2.75rem; margin-block: .25rem; }
+.du-more.btn { align-self: flex-start; display: inline-flex; align-items: center; justify-content: flex-start; border: 0; background: none; color: var(--link); font-weight: 700; padding-inline: 0; }
+.du-more.btn:hover { text-decoration: underline; }
 .du-more[hidden] { display: none; }
 .du-more[data-pending], .du-more[data-du-short] { visibility: hidden; }
 .du-dod-more { margin: .5rem 0 0; }
@@ -1341,14 +1361,15 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 .du-basmala { margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; text-align: center; }
 /* Kit v54 (D-492, D-494): with the chapter tags, Home's two duas cards side by side as two equal
    cards; one under the other below 20rem and at large text. */
-/* Kit v57.1 (V57-H2, D-578): the pair keeps the card gap above it, as every card in Today does. */
-.du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-card); margin: var(--gap-card) 0 0; }
+.du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-card); }
+/* Kit v57.1 (V57-H2, UX F-02, S1/S2): the pair keeps the card gap above it, as every card in Today does. */
+.jn-home .du-hpair { margin-block-start: var(--gap-card); }
 /* @feature:start duas-with-journey (kit v55) */
 .du-hpair > .jn-hcard { margin: 0; }
 /* @feature:end */
 @media (max-width: 20rem) { .du-hpair { grid-template-columns: 1fr; } }
 :root.rifq-big .du-hpair { grid-template-columns: 1fr; }
-.du-hub-sec + .du-hub-sec { margin-block-start: var(--gap-sec); }
+.du-hub-sec + .du-hub-sec { margin-block-start: 0; }
 /* Kit v54 (QA run): the reference link under a Quranic dua is a 44 px target. */
 .du-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 /* Kit v54 (D-510 A): the audio link check table (development page). */
@@ -1415,7 +1436,8 @@ main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected
 .set-jump { position: sticky; top: var(--header-h, 3.75rem); z-index: 4; display: flex; flex-wrap: nowrap; gap: .5rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: .25rem calc(-1 * var(--gutter)) 1rem; padding: .5rem var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line); }
 .set-jump::-webkit-scrollbar { display: none; }
 .set-jump a { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; box-sizing: border-box; padding: 0 .9rem; border: 1px solid var(--control-border); border-radius: 999px; background: var(--surface); text-decoration: none; white-space: nowrap; }
-.set-jump a[aria-current="true"] { background: var(--selected); box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+/* Kit v57.1 (UX F-08, SG5): no bold, so the selected link keeps its width. */
+.set-jump a[aria-current="true"] { background: var(--selected); box-shadow: inset 0 0 0 2px var(--primary); }
 .set-jump a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .settings-screen { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem)); }
 html:has(.set-jump) { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem) + .5rem); }
@@ -1424,6 +1446,9 @@ html:has(.set-jump) { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--
 @media (forced-colors: active) { .set-jump a { border-color: LinkText; } .set-jump a[aria-current="true"] { border: 1px solid Highlight; box-shadow: inset 0 0 0 2px Highlight; } }
 .set-group-h { margin-block: var(--gap-group) .25rem; font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem) + .5rem); }
 .set-group-h:focus { outline: none; }
+/* Kit v57.1 (UX F-06, D-596): the page's scroll-padding already holds the header, the bar and 8 px;
+   the targets add nothing (it was counted twice: 73 px, 134 px for Prayer). */
+.settings-screen :is(.set-group-h, #set-prayer-h, #set-reciter-h) { scroll-margin-top: 0; }
 .settings-screen .set-sec > h3 { margin-block: .6rem .25rem; font-size: 1.05rem; }
 .set-src-card { margin-block: .5rem 1rem; }
 .set-src-link { display: flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }

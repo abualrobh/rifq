@@ -53,6 +53,7 @@ export function DatesPart({ lang }: { lang: Lang }) {
 }
 
 // Kit v57 (D-602 A): `part` splits it in the Settings Journey group: the switch first, Clear last.
+// Kit v57.1 (J45-06): after Clear the focus goes to the switch, which is in the other part.
 export function JourneyData({ lang, part = 'all' }: { lang: Lang; part?: 'all' | 'switch' | 'clear' }) {
   const [st, setSt] = useState<Loaded | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -97,7 +98,7 @@ export function JourneyData({ lang, part = 'all' }: { lang: Lang; part?: 'all' |
       {part !== 'switch' && hasData && <p><button ref={clr} type="button" className="btn" data-set-clear-journey onClick={() => setConfirm(true)}>{t(lang, 'clearJourney')}</button></p>}
       {confirm && <ClearDialog lang={lang} onClose={() => setConfirm(false)} onConfirm={() => {
         setConfirm(false);
-        if (removeJourney()) { refresh(); announce(); say(t(lang, 'clearJourneyDone')); requestAnimationFrame(() => sw.current?.focus({ preventScroll: true })); }
+        if (removeJourney()) { refresh(); announce(); say(t(lang, 'clearJourneyDone')); requestAnimationFrame(() => (sw.current ?? document.querySelector<HTMLElement>('[data-journey-switch]'))?.focus({ preventScroll: true })); }
         else setNote(t(lang, 'journeyBlocked'));
       }} />}
       <p className="sr-only" role="status" aria-live="polite" data-set-journey-status>{msg}</p>

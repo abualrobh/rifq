@@ -51,17 +51,32 @@ test('V571-U03 (FIND-HZ, D-678 A): the build refuses a list measured without all
   assert.match(m, /tajawalFaces\(\)/);
 });
 
-test('V571-U04 (FIND-IA): the hub clamp is CSS from the first paint; links start out of the tab order', () => {
+test('V571-U04 (FIND-IA, UX F-15): the hub clamp is CSS from the first paint, 3 lines of the item\'s own line, fade on the last line only; links start out of the tab order', () => {
   const g = src('src/site/styles/global.css');
-  assert.match(g, /\.du-dod \[data-du-clamp\]:not\(\.is-open\) \{ overflow: hidden; \}/);
-  assert.match(g, /\.du-dod \[data-du-kind="quran"\] \[data-du-clamp\]:not\(\.is-open\) \{ max-height: calc\(var\(--ayah-size, 1\.5rem\) \* 2\.2 \* 3\); \}/);
-  assert.match(g, /\.du-dod \[data-du-kind="text"\] \[data-du-clamp\]:not\(\.is-open\) \{ max-height: calc\(var\(--ayah-size, 1\.5rem\) \* \.8 \* 2 \* 3\); \}/);
+  assert.match(g, /\.du-dod \[data-du-kind="quran"\] \[data-du-clamp\] \{ --du-lh: calc\(var\(--ayah-size, 1\.5rem\) \* 2\.2\); \}/);
+  assert.match(g, /\.du-dod \[data-du-kind="text"\] \[data-du-clamp\] \{ --du-lh: calc\(var\(--ayah-size, 1\.5rem\) \* \.8 \* 2\); \}/);
+  assert.match(g, /\.du-dod \[data-du-clamp\]:not\(\.is-open\) \{ overflow: hidden; max-height: calc\(var\(--du-lh\) \* 3\); \}/);
+  assert.match(g, /mask-image: linear-gradient\(to bottom, #000 calc\(100% - var\(--du-lh\)\), transparent\)/);
+  assert.doesNotMatch(g, /#000 55%/, 'no fade from the middle');
   assert.match(g, /\.du-more\[data-pending\], \.du-more\[data-du-short\] \{ visibility: hidden; \}/);
   const d = src('src/site/components/DuaItem.astro');
   assert.match(d, /data-du-ref tabindex=\{clamp \? '-1' : undefined\}/);
   assert.match(d, /data-label-less=\{t\(lang, 'duaLess'\)\} data-pending tabindex="-1">/);
   const a = src('src/site/islands/DuasActions.tsx');
   assert.doesNotMatch(a, /box\.style\.maxHeight/, 'no clamp by script');
+});
+
+test('V571-U06 (UX F-03, F-05, F-06, F-07, F-08, F-13, F-14 base): the review\'s CSS and the bar marker', () => {
+  const g = src('src/site/styles/global.css');
+  for (const re of [/\.jn-home \.du-hpair \{ margin-block-start: var\(--gap-card\); \}/, /\.home > \.ah-card \{ margin-block-start: var\(--gutter\); \}/,
+    /\.du-chapters > \.du-card \+ \.du-list \{ margin-block-start: var\(--gap-card\); \}/, /\.home-continue \{ margin-block: var\(--gap-sec\) var\(--gap-card\); \}/,
+    /\.du-items \{ display: flex; flex-direction: column; gap: var\(--gap-card\); \}/, /\.settings-screen :is\(\.set-group-h, #set-prayer-h, #set-reciter-h\) \{ scroll-margin-top: 0; \}/,
+    /\.ah-ref a \{ text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; \}/, /\.mini\.mini-dua \.mini-now \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/]) assert.match(g, re);
+  assert.doesNotMatch(g, /\.set-jump a\[aria-current="true"\] \{[^}]*font-weight/);
+  assert.match(src('src/site/client/set-bar.ts'), /document\.body\.append\(end\)/);
+  const m = src('src/site/islands/MiniPlayer.tsx');
+  assert.match(m, /<p className="mini-sub" data-mini-sub=\{said \? 'state' : 'credit'\}>\n\s*<span data-mini-dua-sub>\{sub\}<\/span>/);
+  assert.match(m, /\{!compact && goBtn\}/, 'no button moved (D-682 pending)');
 });
 
 test('V571-U05 (FIND-IC, FIND-IB): no journey test is skipped; V43-04 and V46-06 run with the card on', () => {
