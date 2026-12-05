@@ -27,6 +27,8 @@
    (TP1-23) and test/e2e/design.spec.ts. --control-border is the 3:1 border of buttons and inputs;
    --line is the decorative separator colour. */
 :root {
+  /* Kit v57 (D-578, D-593): one spacing scale for the layout of every page. */
+  --gap-card: .5rem; --gap-sec: 1.25rem; --gap-group: 1.75rem; --gutter: 1rem; --pad-card: .8rem 1rem;
   --bg: #F7F4EC; --surface: #FFFFFF; --surface2: #EFEADD; --primary: #174D3C; --on-primary: #FFFFFF;
   --link: #2E7D62; --gold: #C9A64B; --fg: #17372F; --muted: #4E6159; --line: #E2DCCB;
   --control-border: #7A8C84; --border: var(--control-border);
@@ -67,7 +69,7 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Content width: 48rem, or 76rem on wide pages (home, index, reader) at tablet and desktop. The
    header is a full-width bar whose content lines up with the page column. */
-main, .site-footer { max-width: var(--page-w); margin-inline: auto; padding-inline: 1rem; }
+main, .site-footer { max-width: var(--page-w); margin-inline: auto; padding-inline: var(--gutter); }
 main:focus { outline: none; }
 
 .banner { margin: 0; padding: .5rem 1rem; background: var(--banner-bg); color: var(--banner-fg); font-weight: 600; text-align: center; }
@@ -151,8 +153,8 @@ h2:focus-visible { outline: 3px solid var(--focus); }
 @media (min-width: 52rem) {
   .home-grid { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); align-items: start; }
 }
-.index-card-wrap { margin-block: 1rem; }
-.index-card { display: flex; flex-direction: column; gap: .15rem; min-height: 3.5rem; box-sizing: border-box; padding: .9rem 1.1rem; border: 1px solid var(--line); border-inline-start: 4px solid var(--gold); border-radius: 1rem; background: var(--surface); color: var(--fg); text-decoration: none; }
+.index-card-wrap { margin-block: var(--gap-sec); }
+.index-card { display: flex; flex-direction: column; gap: .15rem; min-height: 3.5rem; box-sizing: border-box; padding: var(--pad-card); border: 1px solid var(--line); border-inline-start: 4px solid var(--gold); border-radius: 1rem; background: var(--surface); color: var(--fg); text-decoration: none; }
 .index-card:hover { background: var(--selected); }
 .index-card-title { font-size: 1.15rem; font-weight: 700; color: var(--link); }
 .index-card-sub { font-size: .9rem; color: var(--muted); }
@@ -177,7 +179,7 @@ bdi[data-ltr-run] { white-space: nowrap; }
    visual order stays number, English name, Arabic name (RQ-004 v1.0 AC34). */
 .surah-alt { margin-inline-start: .35rem; font-size: .95rem; color: var(--muted); }
 /* D-090 D: the 30 juz, by number only. Each link is a 48 px target. */
-.juz-list { list-style: none; padding: 0; margin: .5rem 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .5rem; }
+.juz-list { list-style: none; padding: 0; margin: var(--gap-card) 0 var(--gap-sec); display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--gap-card); }
 .juz-list a { display: flex; align-items: center; justify-content: center; min-height: 3rem; box-sizing: border-box; padding: .25rem .5rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); color: var(--link); text-decoration: none; font-weight: 500; }
 .juz-list a:hover { background: var(--selected); text-decoration: underline; }
 
@@ -381,7 +383,7 @@ div.ap-more, .src-box { container-type: inline-size; }
    reader's text size and night mode (AC20). The Tafseer font is not decided (RQ-005 open
    question), so Tafseer text uses the system font, which also keeps it visibly apart from the
    Quran text. */
-.tf-section { border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); padding: .25rem 1rem .75rem; margin-block: 1rem; }
+.tf-section { border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); padding: .25rem 1rem .75rem; margin-block: var(--gap-sec); }
 .tf-section > h2 { margin-block: .5rem; }
 .tf-ayat { list-style: none; padding: 0; margin: 0; }
 .tf-ref { font-size: .9rem; color: var(--muted); margin: .25rem 0; }
@@ -468,7 +470,7 @@ div.ap-more, .src-box { container-type: inline-size; }
 
 /* Home (AC9 to AC21). One column, 48rem at most. */
 .home { max-width: 48rem; margin-inline: auto; }
-.home-sec { margin-block: 1.25rem; }
+.home-sec { margin-block: var(--gap-sec); }
 .home-sec h2 { margin-block: 0 .25rem; }
 .home-sec-head { display: flex; justify-content: space-between; align-items: center; gap: .25rem 1rem; flex-wrap: wrap; }
 .home-sec-head a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .95rem; }
@@ -542,7 +544,7 @@ div.ap-more, .src-box { container-type: inline-size; }
 @media (forced-colors: active) { .chips a { border: 1px solid LinkText; } }
 
 /* Settings (AC70 to AC78). */
-.set-sec { margin-block: 1rem; padding: .25rem 1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+.set-sec { margin-block: var(--gap-sec); padding: .25rem 1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
 .set-sec > h2 { margin-block: .6rem .25rem; }
 .set-sec .msg:empty { margin: 0; }
 .set-size { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
@@ -729,7 +731,7 @@ div.ap-more, .src-box { container-type: inline-size; }
 .goto-field input:focus-visible { outline: none; }
 .goto-field input::placeholder { color: var(--muted); opacity: 1; }
 .goto-h { font-size: 1rem; margin-block: 1rem .4rem; }
-.goto-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.goto-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--gap-card); }
 .goto-res { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; min-height: 3rem; box-sizing: border-box; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; }
 .goto-res:hover { background: var(--selected); }
 .goto-kind { flex: none; padding: .1rem .5rem; border-radius: .5rem; background: var(--selected); color: var(--primary); font-size: .8rem; font-weight: 700; }
@@ -785,7 +787,7 @@ div.ap-more, .src-box { container-type: inline-size; }
 /* The page card (AC6, AC10, AC12): a plain card; the ayat flow inline, justified (P-13), in the
    Quran font and size of the scroll reader, with the D-186 B ornament after each ayah. */
 .mushaf { max-width: 46rem; margin-inline: auto; }
-.mushaf-card { box-sizing: border-box; margin-block: .5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); overflow-wrap: anywhere; overscroll-behavior-x: none; }
+.mushaf-card { box-sizing: border-box; margin-block: var(--gap-card); padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); overflow-wrap: anywhere; overscroll-behavior-x: none; }
 .mushaf-card:focus { outline: none; }
 .mushaf-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .mp-title { margin: .5rem 0; text-align: center; font-size: 1.15rem; }
@@ -912,7 +914,7 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .ss-filter .search-row input { min-height: 44px; }
 .ss-filter .msg:empty { display: none; }
 .ss-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 1rem max(1rem, env(safe-area-inset-bottom)); }
-.ss-list { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; }
+.ss-list { grid-template-columns: minmax(0, 1fr); gap: var(--gap-card); margin: 0; }
 .ss-list > li { border-bottom: 0; }
 .ss-list a { min-height: 44px; border: 1px solid var(--line); }
 .ss-list a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
@@ -930,7 +932,7 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .jn-title:focus-visible { outline: 3px solid var(--focus); }
 .jn { display: flex; flex-direction: column; gap: .75rem; }
 .jn p { margin: 0; }
-.jn-card { display: flex; flex-direction: column; gap: .5rem; box-sizing: border-box; padding: 1rem; border: 1px solid var(--line); border-top: 4px solid var(--primary); border-radius: 1rem; background: var(--surface); overflow-wrap: anywhere; }
+.jn-card { display: flex; flex-direction: column; gap: .5rem; box-sizing: border-box; padding: var(--pad-card); border: 1px solid var(--line); border-top: 4px solid var(--primary); border-radius: 1rem; background: var(--surface); overflow-wrap: anywhere; }
 .jn-card h2, .jn-plan-h { margin: 0; font-size: 1.1rem; font-weight: 700; }
 .jn-sub { color: var(--muted); font-size: .9rem; }
 .jn-portion { font-weight: 700; }
@@ -964,8 +966,8 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .jn-phrase p { margin: .25rem 0; }
 .jn-phrase-ar { font-size: 1.2rem; font-weight: 700; }
 /* Home "Today" card (artboard 13): one link, 44 px at least, bar decorative inside it. */
-.jn-hcard { margin: .25rem 0 0; }
-.jn-hcard a { display: flex; flex-direction: column; gap: .35rem; min-height: 3.5rem; box-sizing: border-box; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.jn-hcard { margin: var(--gap-card) 0 0; }
+.jn-hcard a { display: flex; flex-direction: column; gap: .35rem; min-height: 3.5rem; box-sizing: border-box; padding: var(--pad-card); border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
 .jn-hcard a:hover { background: var(--selected); }
 .jn-htop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem 1rem; }
 .jn-hk { font-weight: 600; }
@@ -1044,14 +1046,14 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .nts-del { display: inline-flex; align-items: center; gap: .35rem; }
 .nts-more { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 .nts-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
-.nts-sec { margin-block: 1.5rem 0; }
+.nts-sec { margin-block: var(--gap-sec) 0; }
 .nts-sec h2:focus { outline: none; }
 .nts-sec h2:focus-visible { outline: 3px solid var(--focus); }
 .nts-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
 .nts-btns .btn { display: inline-flex; align-items: center; gap: .35rem; }
 .nts-data .msg:empty { display: none; }
-.nts-list { list-style: none; margin: .75rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
-.nts-list > li { display: flex; flex-direction: column; gap: .25rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); overflow-wrap: anywhere; }
+.nts-list { list-style: none; margin: var(--gap-card) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-card); }
+.nts-list > li { display: flex; flex-direction: column; gap: .25rem; padding: var(--pad-card); border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); overflow-wrap: anywhere; }
 .nts-ref { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
 .nts-text-row { margin: 0; white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .nts-row-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -1088,7 +1090,7 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
    52rem; a list where the early script sets html.rifq-pw-list (narrower than 20rem, or large text).
    The next prayer: the selected tint with a 2px green border and the countdown. Icons green, never
    gold (D-191); tile borders are decoration. Sizes in em, so they follow the text size. */
-.pw-card { position: relative; margin: .25rem 0 0; padding: .5em .75em .75em; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); }
+.pw-card { position: relative; margin: var(--gap-card) 0 0; padding: .5em .75em .75em; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); }
 .pw-card:hover { background: var(--selected); }
 .pw-head { display: flex; align-items: center; gap: .5em; min-height: 2.75rem; color: var(--muted); text-decoration: none; }
 .pw-hl { flex: 1 1 auto; min-width: 0; font-size: .8125em; overflow-wrap: anywhere; }
@@ -1171,17 +1173,34 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .pry-share { min-height: 2.75rem; }
 /* @feature:end */
 
+/* Kit v57 (D-579, D-623): the ayah of the hour card on Home. Hidden unless the early script set
+   data-ah (JavaScript and the switch on); then its room is 3 lines at the reader's size (D-587). */
+.ah-card { display: none; border: 1px solid var(--control-border); border-radius: .75rem; padding: var(--pad-card); background: var(--surface); }
+:root[data-ah] .ah-card { display: block; }
+.ah-card h2 { margin: 0 0 .25rem; font-size: 1rem; }
+.ah-q { margin: 0; min-height: calc(var(--ayah-size, 1.5rem) * 2.2 * 3); }
+.ah-q .ayah { display: inline; }
+.ah-ref { margin: .25rem 0 0; }
+.ah-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.ah-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ah-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.ah-btn[data-pending] { visibility: hidden; }
+.ah-btn .ah-ic-pause { display: none; }
+.ah-btn[aria-pressed="true"] .ah-ic-play { display: none; }
+.ah-btn[aria-pressed="true"] .ah-ic-pause { display: block; }
+.ah-btn[aria-pressed="true"] { background: var(--selected); border-color: var(--link); }
+@media (forced-colors: active) { .ah-card { border: 1px solid CanvasText; } }
 /* @duas:start (kit v51, RQ-014: duas and adhkar; left out of builds without --duas, astro.config.mjs) */
-.du-page { display: flex; flex-direction: column; gap: .75rem; }
+.du-page { display: flex; flex-direction: column; gap: var(--gap-card); }
 .du-en-note { margin: 0; color: var(--muted); }
 .du-card { margin: 0; }
-.du-card a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 700; text-decoration: none; }
+.du-card a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: var(--pad-card); border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 700; text-decoration: none; }
 .du-card a:hover { background: var(--selected); }
 .du-chapters h2 { margin-block: .5rem; }
 .du-filter { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .5rem; }
 .du-filter-label { font-weight: 700; }
 .du-filter-input { box-sizing: border-box; width: 100%; min-height: 3rem; padding: .4rem .75rem; border: 1px solid var(--control-border); border-radius: .875rem; background: var(--surface); color: var(--fg); font: inherit; }
-.du-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.du-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-card); }
 .du-list a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; min-height: 2.75rem; box-sizing: border-box; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
 .du-list a:hover { background: var(--selected); }
 .du-ch-title { min-width: 0; }
@@ -1244,7 +1263,7 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .du-switch[aria-checked="true"] .du-switch-track { background: var(--primary); border-color: var(--primary); justify-content: flex-end; }
 .du-switch[aria-checked="true"] .du-switch-thumb { background: var(--on-primary); }
 .du-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.du-saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.du-saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-card); }
 .du-saved-list a { display: inline-flex; align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; }
 .du-check { margin-block: 1rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .875rem; overflow-wrap: anywhere; }
 .du-check h3 { margin: 0 0 .25rem; font-size: 1rem; }
@@ -1287,13 +1306,13 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 .du-basmala { margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; font-size: var(--ayah-size, 1.5rem); line-height: 2.2; text-align: center; }
 /* Kit v54 (D-492, D-494): with the chapter tags, Home's two duas cards side by side as two equal
    cards; one under the other below 20rem and at large text. */
-.du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-card); }
 /* @feature:start duas-with-journey (kit v55) */
 .du-hpair > .jn-hcard { margin: 0; }
 /* @feature:end */
 @media (max-width: 20rem) { .du-hpair { grid-template-columns: 1fr; } }
 :root.rifq-big .du-hpair { grid-template-columns: 1fr; }
-.du-hub-sec + .du-hub-sec { margin-block-start: 1.5rem; }
+.du-hub-sec + .du-hub-sec { margin-block-start: var(--gap-sec); }
 /* Kit v54 (QA run): the reference link under a Quranic dua is a 44 px target. */
 .du-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 /* Kit v54 (D-510 A): the audio link check table (development page). */
@@ -1302,8 +1321,8 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 .da-url { overflow-wrap: anywhere; font-family: monospace; }
 /* Kit v55 (D-483 A): the static Home duas card of builds without the journey (its look is the Today
    cards', whose rules are left out of those builds). */
-.du-hcard-static { margin: .25rem 0 0; }
-.du-hcard-static a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; }
+.du-hcard-static { margin: var(--gap-card) 0 0; }
+.du-hcard-static a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: var(--pad-card); border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); text-decoration: none; }
 .du-hcard-static a:hover { background: var(--selected); }
 .du-hk { font-weight: 600; }
 @media (forced-colors: active) { .du-hcard-static a { border: 1px solid LinkText; } }
@@ -1356,7 +1375,7 @@ main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected
 /* Kit v54 (D-476 A, mockup P5): Settings in five groups, with a line of links at the top. */
 .set-jump { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-block: .25rem 1rem; }
 .set-jump a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; padding-inline: .25rem; }
-.set-group-h { margin-block: 1.75rem .25rem; font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
+.set-group-h { margin-block: var(--gap-group) .25rem; font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .set-group-h:focus { outline: none; }
 .settings-screen .set-sec > h3 { margin-block: .6rem .25rem; font-size: 1.05rem; }
 .set-src-card { margin-block: .5rem 1rem; }

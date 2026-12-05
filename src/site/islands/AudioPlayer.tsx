@@ -22,7 +22,7 @@
 // mini-player has it, AC64, AC55) and the "Listening continues..." note. The per-ayah play and
 // play-from buttons moved into the ayah actions panel (D-187 A, islands/AyahPanels.tsx).
 import { useEffect, useState } from 'react';
-import { t, type Lang } from '../../core/strings.ts';
+import { settingsPath, t, type Lang } from '../../core/strings.ts';
 import type { Names } from '../client/recitation.ts';
 import { useRecitation } from '../client/use-recitation.ts';
 import SourceDetails from './SourceDetails.tsx';
@@ -82,14 +82,9 @@ export default function AudioPlayer({ lang, s, count, names, dev = false }: Prop
           FIND-C: said here only, not again in the status line; this line is itself the live region. */}
       <p className="msg ap-dead" id="ap-dead" role="status" data-audio-dead={dead || undefined} hidden={!dead}>{dead ? <Coded text={t(lang, dead === 'reciters-empty' ? 'audioNoReciter' : 'audioNoSurah')} code={dead} dev={dev} /> : null}</p>
       <div id="ap-more" className="ap-more" data-audio-more hidden={!open}>
-        {list && (
-          <fieldset className="ap-reciters" data-reciters>
-            <legend>{t(lang, 'audioReciter')}</legend>
-            {list.map((r) => (
-              <label key={r.id} className="ap-choice"><input type="radio" name="reciter" value={r.id} checked={r.id === snap.rid} onChange={() => engine?.chooseReciter(r.id)} data-reciter={r.id} /> <bdi lang={nameLang(r.name)}>{r.name}</bdi></label>
-            ))}
-          </fieldset>
-        )}
+        {/* Kit v57 (D-608 B, amends RQ-006 AC51): the reciter is chosen in Settings only; the player
+            keeps the name, the source details and the credit, with a link to the Settings choice. */}
+        <p className="ap-change"><a href={`${settingsPath(lang)}#set-reciter-h`} data-reciter-change>{t(lang, 'reciterChangeLink')}</a></p>
         {reciter && <SourceDetails lang={lang} reciter={reciter} idBase="ap" />}
         {/* AC52 (D-188 A): the credit is behind the reciter button; while a recitation is loaded the
             mini-player also names the reciter and Quran Foundation on every page. Kit v41 (D-254):

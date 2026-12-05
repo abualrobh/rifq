@@ -262,6 +262,7 @@ const ar0 = {
   reciterChangeLink: 'تغيير القارئ من الإعدادات',
   settingAyahHour: 'إظهار آية الساعة في الرئيسية',
   ayahHourTitle: 'آية الساعة',
+  duaRef: '{surah} {a}',  // kit v57: moved from the duas strings (used by the ayah of the hour, D-623)
   // Kit v39, D-208 C (RQ-008 AC43): the Tafseer previous and next buttons show the target ayah as
   // their visible label (the existing audioNowAyah, «الآية {a}»); these are their accessible names,
   // which keep the direction and contain the visible label (WCAG 2.5.3). Not in RQ-008's table: new
@@ -704,7 +705,6 @@ const arDuas = {
   hisnTextLabel: 'النص كما في المصدر',
   duaTextLabel: 'نص الآية',
   duaTextLabelMany: 'نص الآيات',
-  duaRef: '{surah} {a}',
   duaRefRange: '{surah} {a}–{b}',
   duaOpen: 'افتح {ref} في صفحة القراءة',
   repeatCount: 'التكرار: {n}',
@@ -985,6 +985,7 @@ const en0: typeof ar0 = {
   reciterChangeLink: 'Change the reciter in Settings',
   settingAyahHour: 'Show the ayah of the hour on Home',
   ayahHourTitle: 'Ayah of the hour',
+  duaRef: '{surah} {a}',
   // Kit v39, D-208 C (see the Arabic block).
   prevAyahTo: 'Previous ayah: Ayah {a}',
   nextAyahTo: 'Next ayah: Ayah {a}',
@@ -1390,7 +1391,6 @@ const enDuas: typeof arDuas = {
   hisnTextLabel: 'Text as in the source',
   duaTextLabel: 'Text of the ayah',
   duaTextLabelMany: 'Text of the ayat',
-  duaRef: '{surah} {a}',
   duaRefRange: '{surah} {a}–{b}',
   duaOpen: 'Open {ref} in the reader',
   repeatCount: 'Repeat: {n}',
