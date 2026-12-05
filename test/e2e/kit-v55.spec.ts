@@ -361,7 +361,7 @@ for (const lang of LANGS) {
     test.skip(!RELEASE || !existsSync(join(BUILD, 'site', 'duas')), 'needs a release build with approved duas');
     const { page } = await open(browser, home(lang), { lang });
     await expect(page.locator('[data-home-duas] a[data-du-home-link]')).toHaveAttribute('href', `${home(lang)}duas/`);
-    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    await expect(page.locator('[data-ah-card]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-dod'))).toMatch(/^\d+$/);
     await expect(page.locator('[data-du-dev-note], [data-dev-banner]')).toHaveCount(0);
     // Without JavaScript the card is still there (static HTML).
@@ -592,7 +592,7 @@ for (const lang of LANGS) {
       await expect(page.locator('[data-du-home-pair]')).toHaveCount(0);
     }
     // The dua of the day: one of the pool, shown.
-    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    await expect(page.locator('[data-ah-card]')).toBeVisible();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     const di = await page.evaluate(() => document.documentElement.getAttribute('data-dod'));
     expect(['0', '1']).toContain(di);
     expect([4, 101]).toContain(Number(await page.locator(`.du-dod-i[data-dod-i="${di}"] [data-du-item]`).getAttribute('data-du-item')));
@@ -619,14 +619,14 @@ for (const lang of LANGS) {
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await page.goto(home(lang));
     await hydrated(page);
-    await expect(page.locator('[data-du-dod]')).toBeHidden();
+    await expect(page.locator('[data-ah-card]')).toBeHidden();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     await page.goto(`${home(lang)}settings/`);
     await hydrated(page);
     await page.locator('[data-du-dod-switch]').click();
     await expect(page.locator('[data-du-dod-switch]')).toHaveAttribute('aria-checked', 'true');
     await page.goto(home(lang));
     await hydrated(page);
-    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    await expect(page.locator('[data-ah-card]')).toBeVisible();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     await page.context().close();
   });
 }
@@ -643,7 +643,7 @@ for (const lang of LANGS) {
     const { page } = await open(browser, `${home(lang)}2/`, { lang, items: [['rifq.saves', JSON.stringify({ v: 1, b: [[2, 255]], l: [2, 3] })], ['rifq.recent', JSON.stringify({ v: 1, s: [2] })]] });
     // The whole address (a pattern ending in "/" alone would also match /settings/).
     const atHome = new RegExp(`^http://127\\.0\\.0\\.1:8812${home(lang)}$`);
-    const shown = () => page.locator('[data-du-dod]');
+    const shown = () => page.locator('[data-ah-card]');  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     const marks = () => page.evaluate(() => { const d = document.documentElement; return { dod: d.getAttribute('data-dod'), last: d.classList.contains('rifq-last'), bm: d.classList.contains('rifq-bm'), bmn: d.getAttribute('data-bmn'), rc: d.classList.contains('rifq-rc'), jn: [...d.classList].some((c) => c.startsWith('rifq-jn-')), pr: [...d.classList].some((c) => c.startsWith('rifq-pr-')) }; });
     // 1. The Home tab from a reader page (an in-app page change, no reload).
     await page.evaluate(() => { (window as unknown as { __noReload: boolean }).__noReload = true; });

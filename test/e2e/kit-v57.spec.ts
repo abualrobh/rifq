@@ -30,9 +30,9 @@ test('V57-01 (AH5, AH9, AH11, AH16, D-623): the ayah of the hour: first card, th
   test.skip(!AH_N, 'needs a build with --ayah-hour');
   const ctx = await ctxOf(browser, () => { (window as any).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
   const page = await ctx.newPage();
-  const before = await page.evaluate(() => localStorage.getItem('rifq.saves'));
   await page.goto('/');
   await hydrated(page);
+  const before = await page.evaluate(() => localStorage.getItem('rifq.saves'));
   const card = page.locator('[data-ah-card]');
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute('data-ah-filled', '1');
@@ -225,6 +225,26 @@ test('V57-07 (D-601 to D-605, JS1, JS6 to JS8): the Journey group in Settings; t
   await page.waitForURL('**/settings/#set-g-journey');
   await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('set-g-journey');
   await expect(page.locator('[data-set-jump] a[href="#set-g-journey"]')).toHaveAttribute('aria-current', 'true');
+  // JS3, JS4: the plan and place dialogs from Settings; focus returns to the button; the journey page follows.
+  await page.locator('[data-set-place]').click();
+  await page.locator('[data-jn-place]').fill('10');
+  await page.locator('[data-jn-place-save]').click();
+  await expect(page.locator('[data-set-jn-status]')).toHaveText(AR.setPlaceDone.replace('{c}', '11'));
+  await expect.poll(() => page.evaluate(() => document.activeElement?.hasAttribute('data-set-place'))).toBe(true);
+  await page.locator('[data-set-plan]').click();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+  await page.locator('dialog[open] input[data-jn-days]').first().check();
+  await page.locator('dialog[open] [data-jn-plan-save]').click();
+  await expect(page.locator('[data-set-jn-status]')).toHaveText(AR.planSaved);
+  await page.goto('/journey/');
+  await hydrated(page);
+  await expect(page.locator('[data-jn-state="plan"]')).toBeVisible();
+  // JS5 / Clear in Settings (its existing confirm).
+  await page.goto('/settings/');
+  await hydrated(page);
+  await page.locator('[data-set-clear-journey]').click();
+  await page.locator('dialog[open] [data-jn-clear-confirm]').click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('rifq.journey'))).toBeNull();
   await ctx.close();
 });
 

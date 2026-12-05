@@ -33,3 +33,26 @@ export async function serveAudio(page: Page, lengthOf: (s: number) => number, hi
   });
 }
 export const audioState = (page: Page) => page.evaluate(() => { const a = document.querySelector('audio[data-audio]') as HTMLAudioElement | null; return a ? { paused: a.paused, ready: a.readyState, t: a.currentTime * 1000, src: a.currentSrc || a.getAttribute('src') || '', rate: a.playbackRate } : null; });
+
+// Kit v57 (D-608 B): the reciter is chosen in Settings only. These helpers go to Settings in place
+// (the recitation keeps playing, as a reader would), use the Settings list, and come back in place to
+// the page they started on, so the older tests check the same engine behaviour as before.
+async function viaSettings<T>(page: Page, f: () => Promise<T>): Promise<T> {
+  const u = new URL(page.url());
+  const back = u.pathname + u.hash;
+  const settings = u.pathname.startsWith('/en/') ? '/en/settings/' : '/settings/';
+  await page.evaluate((h) => { const a = document.createElement('a'); a.href = h; document.querySelector('main')!.append(a); a.click(); a.remove(); }, settings);
+  await page.waitForURL(`**${settings}`);
+  await page.waitForFunction(() => !!document.querySelector('[data-set-reciter-more]'));
+  const det = page.locator('[data-set-reciter-more]');
+  if (!(await det.evaluate((d) => (d as HTMLDetailsElement).open))) await det.locator('summary').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-set-reciter-id]').length > 0);
+  const r = await f();
+  await page.evaluate((h) => { const a = document.createElement('a'); a.href = h; document.querySelector('main')!.append(a); a.click(); a.remove(); }, back);
+  await page.waitForURL(`**${back.split('#')[0]}*`);
+  await page.waitForFunction(() => document.querySelectorAll('astro-island').length > 0 && !document.querySelector('astro-island[ssr]'));
+  return r;
+}
+export const chooseReciter = (page: Page, rid: number) => viaSettings(page, async () => { await page.check(`[data-set-reciter-id="${rid}"]`); });
+export const reciterIds = (page: Page) => viaSettings(page, () => page.$$eval('[data-set-reciter-id]', (r) => r.map((x) => (x as HTMLInputElement).value)));
+export const reciterChecked = (page: Page) => viaSettings(page, () => page.$$eval('[data-set-reciter-id]', (r) => r.filter((x) => (x as HTMLInputElement).checked).map((x) => (x as HTMLInputElement).value)));

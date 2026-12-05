@@ -26,7 +26,7 @@ export function mount(): void {
     if (atEnd) { select(links.length - 1); return; }
     const y = lineY();
     let cur = 0;
-    heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= y) cur = i; });
+    heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= y + 2) cur = i; });
     select(cur);
   };
   const size = () => {

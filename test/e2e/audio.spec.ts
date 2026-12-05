@@ -5,6 +5,7 @@
 // Not provable here (Chromium, no phone): AC26, AC27, AC29 and AC57 on the reference phone, and the
 // lock screen part of AC28 and AC54. Those need Hamzeh's iPhone test.
 import type { Page, Route } from '@playwright/test';
+import { chooseReciter, reciterIds, reciterChecked } from './audio-helpers.ts';
 import { test, expect, src, surahs, MOBILE, hydrated, noOverflow, setNight, openAyah, ayahAction, bookmarked } from './helpers.ts';
 import { t } from '../../src/core/strings.ts';
 import { AUDIO_HOST } from '../../src/core/audio.ts';
@@ -161,14 +162,13 @@ test('AU-04 (AC14, AC15, AC19, AC30): reciter list from the data; changing recit
   await seekTo(page, 3 * STEP + 1000);
   await expect.poll(() => marked(page)).toEqual([4]);
   await page.locator('[data-reciter-btn]').click();
-  await expect(page.locator('[data-reciter]')).toHaveCount(2); // 7 and 97 pass on the mock data
-  expect(await page.$$eval('[data-reciter]', (r) => r.map((x) => (x as HTMLInputElement).value))).toEqual(['7', '97']);
+  expect(await reciterIds(page), 'kit v57 (D-608 B): the list is in Settings').toEqual(['7', '97']); // 7 and 97 pass on the mock data
   const dl = page.locator('[data-audio-source]');
   await expect(dl).toContainText(MOCK_RECITER_NAMES[7]);
   await expect(dl).toContainText('Murattal');
   await expect(dl).toContainText('Hafs');
   await expect(dl).toContainText(t('en', 'audioLicence'));
-  await page.check('[data-reciter="97"]');
+  await chooseReciter(page, 97);
   await expect.poll(async () => (await audioState(page)).src).toContain('/97/2.mp3?token=MOCK_SIGNATURE&expires=1');
   await expect.poll(async () => { const a = await audioState(page); return !a.paused && a.ready >= 1 && a.t > 0; }).toBe(true);
   // While the new file loads, the mark stays on ayah 4 (no jump to ayah 1 from the file's start).
@@ -182,8 +182,7 @@ test('AU-04 (AC14, AC15, AC19, AC30): reciter list from the data; changing recit
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings')!))).toMatchObject({ theme: 'dark', reciter: 97 }); // kit v54 (D-475 A): stored as theme
   await page.reload();
   await hydrated(page);
-  await page.locator('[data-reciter-btn]').click();
-  await expect(page.locator('[data-reciter="97"]')).toBeChecked();
+  expect(await reciterChecked(page)).toEqual(['97']);
   // AC55: no cookies, no Referer, the address exactly as given.
   for (const h of hits) { expect(h.headers.cookie).toBeUndefined(); expect(h.headers.referer).toBeUndefined(); expect(h.url.startsWith(`https://${AUDIO_HOST}/`)).toBe(true); }
 });
@@ -228,7 +227,7 @@ test('AU-06 (AC16, AC24): storage blocked keeps the choice for the visit only; a
   expect(await marked(page)).toEqual([2]);
   await expect(page.locator('[data-audio-player]')).toHaveAttribute('data-mode', 'idle');
   await page.locator('[data-reciter-btn]').click();
-  await page.check('[data-reciter="97"]');
+  await chooseReciter(page, 97);
   await expect(page.locator('[data-audio-status]')).toHaveText(t('ar', 'audioNotRemembered'));
 });
 
@@ -388,7 +387,7 @@ test('AU-11 (kit v22 report): the Arabic interface lists the reciters and plays 
   await playSurah(page);
   await expect(page.locator('[data-audio-status]')).toHaveAttribute('data-reason', '');
   await page.locator('[data-reciter-btn]').click();
-  expect(await page.$$eval('[data-reciter]', (r) => r.map((x) => (x as HTMLInputElement).value))).toEqual(['7', '97']);
+  expect(await reciterIds(page)).toEqual(['7', '97']);
   await expect(page.locator('[data-audio-source]')).toContainText('Murattal');
   // When the Worker offers no reciter, the player says so (not the generic outage message).
   const p2 = await page.context().newPage();
@@ -495,7 +494,7 @@ test('AU-15 (QA FIND-1, FIND-4; RQ-008 AC51, AC52): the reciter button is named 
     await expect(page.locator('[data-audio-credit]')).toBeHidden();
     await sum.click();
     await expect(sum).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('[data-reciter]')).toHaveCount(2);
+    expect(await page.locator('[data-reciter-change]').count(), 'kit v57 (D-608 B): a link to Settings, no list').toBe(1);
     await expect(page.locator('[data-audio-credit]')).toBeVisible();
     // Kit v41 (D-254): once the list is in, the credit names the reciter and Quran Foundation.
     await expect(page.locator('[data-audio-credit]')).toHaveText(t(lang, 'audioCreditBy', { name: lang === 'ar' ? AR_WORD(7) : MOCK_RECITER_NAMES[7] }));

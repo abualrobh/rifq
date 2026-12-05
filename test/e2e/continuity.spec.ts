@@ -8,7 +8,7 @@ import { test, expect, surahs, MOBILE, DESKTOP, hydrated, noOverflow, ayahAction
 import { t } from '../../src/core/strings.ts';
 import { AUDIO_HOST } from '../../src/core/audio.ts';
 import { MOCK_RECITER_NAMES } from '../mock/qf-mock.ts';
-import { audioState, serveAudio, STEP, type Hit } from './audio-helpers.ts';
+import { audioState, serveAudio, STEP, type Hit, chooseReciter } from './audio-helpers.ts';
 import { loadRecorded, playFromShape, type RecordedShape } from '../fixtures/recorded-audio.ts';
 
 test.use({ allowHosts: [AUDIO_HOST] });
@@ -246,7 +246,7 @@ test('CN-03 (AC65, AC50 with D-127 A, AC10, AC19): another surah\'s page leaves 
   expect(Math.abs((c1.ct - c0.ct) - (c1.now - c0.now))).toBeLessThan(500);
   // AC19: the reciter changed here restarts the playing recitation (surah 2) in the new reciter.
   await page.locator('[data-reciter-btn]').click();
-  await page.check('[data-reciter="97"]');
+  await chooseReciter(page, 97);
   await page.locator('[data-reciter-btn]').click(); // closed again
   await expect.poll(async () => (await audioState(page))!.src).toContain('/97/2.mp3');
   await expect.poll(async () => { const x = (await audioState(page))!; return !x.paused && x.t >= 12 * STEP - 50 && x.t < 12 * STEP + 1500; }).toBe(true);
@@ -331,7 +331,7 @@ test('CN-12 (QA v26 FIND-H, AC19, AC3): changing the reciter while paused loads 
   await expect.poll(async () => (await audioState(page))!.paused).toBe(true);
   // On the playing surah's own page.
   await page.locator('[data-reciter-btn]').click();
-  await page.check('[data-reciter="97"]');
+  await chooseReciter(page, 97);
   await page.locator('[data-reciter-btn]').click();
   await expect.poll(async () => (await audioState(page))!.src).toContain('/97/2.mp3');
   await page.waitForTimeout(1500);
@@ -349,7 +349,7 @@ test('CN-12 (QA v26 FIND-H, AC19, AC3): changing the reciter while paused loads 
   await tag(page);
   await hop(page, () => page.click('a[data-prev] >> nth=0'), '/1/');
   await page.locator('[data-reciter-btn]').click();
-  await page.check('[data-reciter="7"]');
+  await chooseReciter(page, 7);
   await page.locator('[data-reciter-btn]').click();
   await expect.poll(async () => (await audioState(page))!.src).toContain('/7/2.mp3');
   await page.waitForTimeout(1500);
@@ -861,7 +861,7 @@ test('CN-17 (QA v27 FIND-O): a reciter change while paused, with slow audio meta
   await page.route('**/api/audio', async (route) => { await new Promise((r) => setTimeout(r, 2500)); await route.continue(); });
   const status = page.locator('[data-audio-status]');
   await page.locator('[data-reciter-btn]').click();
-  await page.check('[data-reciter="97"]');
+  await chooseReciter(page, 97);
   await page.locator('[data-reciter-btn]').click();
   // While the metadata is on its way (held paused, nothing will play): no loading message.
   await page.waitForTimeout(1500);
@@ -956,7 +956,7 @@ test('CN-20 (QA v28 FIND-Q): play pressed during a held reciter change starts it
   const status = page.locator('[data-audio-status]');
   for (const [rid, how] of [['97', '[data-mini-toggle]'], ['7', '[data-pause]']] as const) {
     await page.locator('[data-reciter-btn]').click();
-    await page.check(`[data-reciter="${rid}"]`);
+    await chooseReciter(page, Number(rid));
     await page.locator('[data-reciter-btn]').click();
     await page.waitForTimeout(500);
     // While held, the full player offers to resume (not "Play surah" from ayah 1).
@@ -985,7 +985,7 @@ test('CN-21 (QA v28 FIND-R): the give-up message of a late held reciter change g
   await page.route('**/api/audio', async (route) => { await new Promise((r) => setTimeout(r, 17_000)); await route.continue(); });
   const status = page.locator('[data-audio-status]');
   await page.locator('[data-reciter-btn]').click();
-  await page.check('[data-reciter="97"]');
+  await chooseReciter(page, 97);
   await page.locator('[data-reciter-btn]').click();
   // Development builds add the reason code after the message.
   await expect(status).toContainText(t('ar', 'audioUnavailable'), { timeout: 17_000 });
@@ -1009,7 +1009,7 @@ test('CN-22 (QA v29 FIND-V): after a paused reciter change made offline, play sa
   const status = page.locator('[data-audio-status]');
   await context.setOffline(true);
   await page.locator('[data-reciter-btn]').click();
-  await page.check('[data-reciter="97"]');
+  await chooseReciter(page, 97);
   await page.locator('[data-reciter-btn]').click();
   await expect(status).toHaveText(t('ar', 'audioOffline'));
   // Still offline: play gives the normal offline message, never the loading one.
@@ -1042,7 +1042,7 @@ test('CN-23 (QA v29 I-2, D-164 A): a play press during a held change that passes
   await page.route('**/api/audio', async (route) => { await new Promise((r) => setTimeout(r, 17_000)); await route.continue(); });
   const status = page.locator('[data-audio-status]');
   await page.locator('[data-reciter-btn]').click();
-  await page.check('[data-reciter="97"]');
+  await chooseReciter(page, 97);
   await page.locator('[data-reciter-btn]').click();
   await page.waitForTimeout(1000);
   await page.click('[data-pause]');

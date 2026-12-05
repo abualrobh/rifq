@@ -12,7 +12,7 @@ import { test, expect, surahs, MOBILE, hydrated, noOverflow } from './helpers.ts
 import { t, type Lang } from '../../src/core/strings.ts';
 import { AUDIO_HOST } from '../../src/core/audio.ts';
 import { AR_WORD, MOCK_RECITER_NAMES } from '../mock/qf-mock.ts';
-import { audioState, serveAudio, STEP } from './audio-helpers.ts';
+import { audioState, serveAudio, STEP, chooseReciter } from './audio-helpers.ts';
 
 test.use({ allowHosts: [AUDIO_HOST] });
 
@@ -48,9 +48,9 @@ test('V41-01 (D-254, D-253 C): behind the reciter button the credit names the re
     expect(await page.locator('main').textContent()).not.toContain('2026-10-11');
     await noOverflow(page);
     // Choosing the other reciter names that reciter in the credit.
-    await page.check('[data-reciter="97"]');
+    await chooseReciter(page, 97);
     await expect(credit.locator('[data-credit-reciter]')).toHaveText(lang === 'ar' ? AR_WORD(97) : MOCK_RECITER_NAMES[97]);
-    await page.check('[data-reciter="7"]');
+    await chooseReciter(page, 7);
     await expect(credit.locator('[data-credit-reciter]')).toHaveText(name7(lang));
   }
 });

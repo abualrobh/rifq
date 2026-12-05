@@ -55,7 +55,8 @@ for (const lang of LANGS) {
   test(`V54-02 (D-476 A, D-487 A, FIND-FY): Settings in groups with a jump list; Sources is a sub-page, technical details closed, no decision IDs in text or labels; ${lang}`, async ({ browser }) => {
     const page = await open(browser, `${home(lang)}settings/`, { lang });
     const groups = await page.locator('.settings-screen h2.set-group-h').allTextContents();
-    expect(groups).toEqual([t(lang, 'groupReading'), t(lang, 'appearance'), t(lang, 'groupData'), t(lang, 'sourcesTitle')]);
+    // Kit v57 (D-602 A): the Journey group after Appearance in builds with the journey.
+    expect(groups.filter((g) => g !== t(lang, 'journeyTitle'))).toEqual([t(lang, 'groupReading'), t(lang, 'appearance'), t(lang, 'groupData'), t(lang, 'sourcesTitle')]);
     for (const a of await page.locator('nav[data-set-jump] a').all()) {
       const id = (await a.getAttribute('href'))!.slice(1);
       await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
