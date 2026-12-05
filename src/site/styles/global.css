@@ -534,6 +534,11 @@ div.ap-more, .src-box { container-type: inline-size; }
 .browse-rows a:hover { background: var(--selected); }
 .br-n { margin-inline-start: auto; color: var(--muted); font-weight: 400; }
 .br-chev { flex: none; color: var(--muted); }
+/* Kit v57 (D-635 A): at large interface text the Browse rows stack: the label takes the whole line,
+   the count and the chevron go under it, so nothing is cut at 320 px with 200% text. */
+.browse-rows a > span:not(.br-n) { min-width: 0; overflow-wrap: anywhere; }
+.rifq-big .browse-rows a { flex-wrap: wrap; row-gap: .25rem; }
+.rifq-big .browse-rows a > span:not(.br-n) { flex: 1 1 100%; }
 [dir="rtl"] .br-chev { transform: scaleX(-1); }
 @media (forced-colors: active) { .bm-rows, .browse-rows { border: 1px solid CanvasText; } .ph a { background: Canvas !important; } }
 /* Recently read (AC19): chips. */

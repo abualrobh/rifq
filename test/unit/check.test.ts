@@ -155,7 +155,8 @@ test('D-518 A: source-name exception: only the key quranSourceShort, only its su
   assert.deepEqual([...SOURCE_NAME_EXEMPTION.keys], ['quranSourceShort']);
   assert.deepEqual([...SOURCE_NAME_EXEMPTION.surahs], [67]);
   assert.equal(SOURCE_NAME_EXEMPTION.file, 'src/core/strings.ts');
-  assert.deepEqual([...NAME_EXEMPTIONS], [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION]);
+  // Kit v57: D-624 adds its own exemption (prayerJumuah, surah 62) after these two.
+  assert.deepEqual([...NAME_EXEMPTIONS].slice(0, 2), [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION]);
   const { syn, src } = synthetic('check');
   const n1 = src.list.find((a) => a.sora === 1)!.sora_name_ar, n2 = src.list.find((a) => a.sora === 2)!.sora_name_ar;
   const exs = [{ ...SURAH_NAME_EXEMPTION, surahs: [2] }, { ...SOURCE_NAME_EXEMPTION, surahs: [1] }];

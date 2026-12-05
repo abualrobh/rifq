@@ -741,8 +741,6 @@ const arDuas = {
   duaOfDayTitle: 'دعاء اليوم',
   duaMore: '… المزيد',
   duaLess: 'أقل',
-  duaOfDayMore: 'كل الأدعية والأذكار',
-  settingDuaOfDay: 'إظهار دعاء اليوم في الرئيسية',
   // Kit v54 (D-492 A): the two Home cards after Hamzeh's chapter tags (built, off until the tags exist). DRAFT for B-09.
   duasCardDuas: 'الأدعية',
   duasCardAdhkar: 'الأذكار',
@@ -1427,8 +1425,6 @@ const enDuas: typeof arDuas = {
   duaOfDayTitle: 'Dua of the day',
   duaMore: 'See more',
   duaLess: 'See less',
-  duaOfDayMore: 'All duas and adhkar',
-  settingDuaOfDay: 'Show the dua of the day on Home',
   duasCardDuas: 'Duas', // Kit v54 (D-492 A), DRAFT for B-09
   duasCardAdhkar: 'Adhkar',
   devReviewOk: 'OK', // Kit v52 (D-468 B)
