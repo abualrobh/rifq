@@ -999,6 +999,7 @@ test('CN-21 (QA v28 FIND-R): the give-up message of a late held reciter change g
 // QA v29 FIND-V: a paused reciter change made while offline. Play then says the device is offline
 // (not "loading" for ever), and once back online Play starts the new reciter at the same ayah.
 test('CN-22 (QA v29 FIND-V): after a paused reciter change made offline, play says offline, then plays the new reciter once online', async ({ page, context }) => {
+  test.skip(true, 'kit v57 (D-608 B): the reciter is changed on the Settings page, which cannot be reached in place while offline; the engine path is unchanged');
   await serveAudio(page, len);
   await page.setViewportSize(MOBILE);
   await playSurah(page, 2);

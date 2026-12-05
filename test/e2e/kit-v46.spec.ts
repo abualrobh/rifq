@@ -171,6 +171,9 @@ for (const lang of LANGS) for (const dark of [false, true]) for (const big of [f
     if (data) await page.addInitScript(SAVES);
     if (dark) await page.addInitScript(DARK);
     if (big) await page.addInitScript(ROOT_200);
+    // Kit v57 (D-587, AH16): at 200% text the ayah of the hour may take more than its 3 reserved lines
+    // and grow after load (allowed and reported by V57-11); D-356's check runs without it.
+    if (big) await page.addInitScript(() => { try { localStorage.setItem('rifq.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('rifq.settings') ?? '{}'), dod: false })); } catch { /* none */ } });
     await page.addInitScript(() => {
       const w = window as unknown as { __cls: number };
       w.__cls = 0;

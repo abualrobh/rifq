@@ -306,3 +306,21 @@ test('V57-10 (V56-H1, V56-H2): a paused item shows only play; the chapter bar is
   }
   await ctx.close();
 });
+
+test('V57-11 (AH16, D-587): Home layout shift with the ayah of the hour, measured and reported at each text size (asserted at the default size)', async ({ browser }) => {
+  test.skip(!AH_N, 'needs a build with --ayah-hour');
+  const out: Record<string, number> = {};
+  for (const size of [1.5, 1.75, 2, 2.5, 0]) {
+    const ctx = await ctxOf(browser, () => { (window as any).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+    if (size) await ctx.addInitScript((z) => { try { localStorage.setItem('rifq.settings', JSON.stringify({ size: z })); } catch { /* none */ } }, size);
+    else await ctx.addInitScript(() => { const set = () => { if (document.documentElement) document.documentElement.style.fontSize = '200%'; }; set(); new MutationObserver(set).observe(document, { childList: true }); });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await expect(page.locator('[data-ah-card]')).toHaveAttribute('data-ah-filled', '1');
+    await page.waitForTimeout(800);
+    out[size ? `size ${size}rem` : '200% text'] = Math.round(await page.evaluate(() => (window as any).__cls) * 1000) / 1000;
+    await ctx.close();
+  }
+  test.info().annotations.push({ type: 'ayah-hour layout shift', description: JSON.stringify(out) });
+  expect(out['size 1.5rem'], 'AH16: at the default size').toBeLessThanOrEqual(0.1);
+});
