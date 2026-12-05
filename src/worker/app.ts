@@ -31,7 +31,7 @@ import { CATALOGUE_PATH, SHAPE_PATH, makeTafseer, TAFSEER_LIMIT_PER_MINUTE, type
 
 // testMemoryLimits: unit tests only. It lets tests that pass no binding use per-isolate counters
 // (serverLimit, tafseerLimit). scripts/build.ts never sets it, so deployed builds have no fallback.
-export type WorkerCfg = PageCfg & TafseerCfg & { serverLimit?: number; gate?: boolean; assetHeaders?: Record<string, string>; tafseer?: boolean; tafseerLimit?: number; testMemoryLimits?: boolean; verifyHashes?: VerifyHashes | null; lettersQuran?: LettersQuran | null; audio?: boolean; audioLimit?: number; audioRecord?: AudioRecord | null; devMedia?: { path: string; origins: string[] } };
+export type WorkerCfg = PageCfg & TafseerCfg & { serverLimit?: number; gate?: boolean; assetHeaders?: Record<string, string>; tafseer?: boolean; tafseerLimit?: number; testMemoryLimits?: boolean; verifyHashes?: VerifyHashes | null; lettersQuran?: LettersQuran | null; audio?: boolean; audioLimit?: number; audioRecord?: AudioRecord | null; devMedia?: { path: string; origins: string[] }; duasAudio?: { origin: string } };
 export type Env = GateEnv & TafseerEnv & { ASSETS?: { fetch(r: Request): Promise<Response> }; SEARCH_LIMIT?: RateLimit; AUTH_LIMIT?: RateLimit; TAFSEER_LIMIT?: RateLimit; AUDIO_LIMIT?: RateLimit };
 export type WorkerDeps = Parameters<typeof makeTafseer>[1];
 
@@ -293,8 +293,13 @@ export function makeWorker(indexBuf: ArrayBuffer, cfg: WorkerCfg, deps: WorkerDe
         }
         // AC39 v1.3: the same page policy as the static _headers rules: media-src for the approved
         // audio host on every page a reader can open (including the 404 answer), never on /dev/.
-        if (audio && !DEV_PAGE.test(pathname)) {
-          const csp = `${assetHeaders['Content-Security-Policy'] ?? ''}; media-src ${AUDIO_ORIGIN}`;
+        // Kit v56 (RQ-014 v1.3 R6 as changed by D-600 B): with duas audio, every such page's media-src
+        // also allows the duas audio host and blob:, with worker-src 'self'; the duas pages (and the
+        // service worker script there) also allow the host in connect-src. As scripts/headers.ts.
+        const da = cfg.duasAudio;
+        if ((audio || da) && !DEV_PAGE.test(pathname)) {
+          let csp = `${assetHeaders['Content-Security-Policy'] ?? ''}; media-src ${[...(audio ? [AUDIO_ORIGIN] : []), ...(da ? [da.origin, 'blob:'] : [])].join(' ')}${da ? "; worker-src 'self'" : ''}`;
+          if (da && /^(?:\/en)?\/duas(?:\/|$)/.test(pathname)) csp = csp.replace("connect-src 'self'", `connect-src 'self' ${da.origin}`);
           return withHeaders(r, { ...assetHeaders, 'Content-Security-Policy': csp });
         }
         return withHeaders(r, assetHeaders);

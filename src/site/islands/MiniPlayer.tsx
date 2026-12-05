@@ -15,7 +15,8 @@
 // and the recitation source details shown behind the reader's reciter button. "Large text" is
 // measured, not a fixed zoom level: see compactNow(). At other sizes the bar is as in kit v41.
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { ayahPath, t, type Lang } from '../../core/strings.ts';
+import { ayahPath, duasChapterPath, sourcesPath, t, type Lang } from '../../core/strings.ts';
+import { DUA_AUDIO, type Engine, type Snap } from '../client/recitation.ts';
 import { useRecitation } from '../client/use-recitation.ts';
 import { closeModal, openModal, trap } from '../client/modal.ts';
 import SourceDetails from './SourceDetails.tsx';
@@ -52,7 +53,8 @@ export default function MiniPlayer({ lang: first, dev = false }: { lang: Lang; d
   const remProbe = useRef<HTMLSpanElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
-  const shown = snap.phase !== 'none' && snap.s > 0;
+  // Kit v56: a dua (item or chapter) shows the bar too (RQ-014 v1.3 R3).
+  const shown = snap.phase !== 'none' && (snap.s > 0 || (DUA_AUDIO && !!snap.dua));
   // D-270 A: decided on the first render (from the page, not the bar), so the bar never shows in one
   // layout and then jumps to the other.
   const [compact, setCompact] = useState(compactNow);
@@ -126,6 +128,7 @@ export default function MiniPlayer({ lang: first, dev = false }: { lang: Lang; d
   }, [shown]);
 
   if (!shown) return null;
+  if (DUA_AUDIO && snap.dua) return <DuaMini lang={lang} snap={snap} engine={engine} compact={compact} box={box} probe={remProbe} />;
   const s = snap.s, a = snap.last || 1;
   const name = snap.names[lang];
   const list = snap.lists[lang] ?? snap.lists.ar ?? snap.lists.en;
@@ -265,6 +268,103 @@ export default function MiniPlayer({ lang: first, dev = false }: { lang: Lang; d
       </button>
       {live}
       {probe}
+    </section>
+  );
+}
+
+// Kit v56 (RQ-014 v1.3 R3, R5, AC104 to AC106, AC110): the bar while a dua plays. Item mode: the
+// chapter title and hisnNumber, play/pause, previous and next in the chapter, go to the item, close
+// and More. Chapter mode: the chapter title, miniDuaWhole and the elapsed / total time, play/pause, go
+// to the chapter, close and More (no previous or next). No surah, ayah or reciter line in either. More
+// holds the credit (D-557 A) and a link to the sources; at large text also go to and close (as D-270 A).
+const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+let focusAfterNav = '';
+if (DUA_AUDIO && typeof document !== 'undefined') document.addEventListener('astro:page-load', () => {
+  const sel = focusAfterNav; focusAfterNav = '';
+  const el = sel ? document.querySelector<HTMLElement>(sel) : null;
+  if (el) { if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: false }); }
+});
+function DuaMini({ lang, snap, engine, compact, box, probe }: { lang: Lang; snap: Snap; engine: Engine | null; compact: boolean; box: React.RefObject<HTMLElement | null>; probe: React.RefObject<HTMLSpanElement | null> }) {
+  const d = snap.dua!;
+  const sheet = useRef<HTMLDialogElement>(null);
+  const moreBtn = useRef<HTMLButtonElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => { if (more) openModal(sheet.current, '[data-more-title]'); }, [more]);
+  const item = d.kind === 'item';
+  const ended = snap.phase === 'ended', failed = snap.phase === 'failed';
+  const title = d.titles[lang] || d.titles.ar;
+  const status = ended ? t(lang, 'miniDuaEnded') : failed && snap.msg ? t(lang, snap.msg.key) : '';
+  const loading = !status && snap.loading;
+  const said = status || (loading ? t(lang, 'audioLoading') : '');
+  const sub = item ? t(lang, 'hisnNumber', { n: d.id }) : t(lang, 'miniDuaWhole');
+  const time = !item && d.dur > 0 ? t(lang, 'miniDuaTime', { elapsed: mmss(d.pos), total: mmss(d.dur) }) : '';
+  const href = item ? `${duasChapterPath(lang, d.chapter)}#h${d.id}` : duasChapterPath(lang, d.chapter);
+  const target = item ? `#h${d.id}` : '[data-du-title]';
+  const goLabel = item ? t(lang, 'miniDuaGo', { n: d.id }) : t(lang, 'miniDuaGoChapter');
+  const go = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const to = new URL(href, location.href);
+    if (to.pathname !== location.pathname) { focusAfterNav = target; return; } // the router opens it in place
+    e.preventDefault();
+    history.replaceState(history.state, '', to.hash || location.pathname);
+    const el = document.querySelector<HTMLElement>(target);
+    if (el) { if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); }
+  };
+  const hideMore = () => { closeModal(sheet.current); setMore(false); moreBtn.current?.focus({ preventScroll: true }); };
+  const close = () => { closeModal(sheet.current); setMore(false); engine?.close(); document.getElementById('content')?.focus({ preventScroll: true }); };
+  const playLabel = item ? t(lang, snap.playing ? 'miniDuaPause' : 'miniDuaPlay', { n: d.id }) : t(lang, snap.playing ? 'duaPauseChapter' : 'duaPlayChapter');
+  const steps = !ended && !failed && <>
+    {item && <button type="button" className="btn icon-btn mini-step" data-mini-prev aria-label={t(lang, 'miniDuaPrev')} title={t(lang, 'miniDuaPrev')} disabled={snap.mode !== 'dua' || !d.prev} onClick={() => engine?.stepDua(-1)}>
+      <svg className="mini-dir" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5v14M19 5l-9 7 9 7z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+    </button>}
+    <button type="button" className="btn icon-btn mini-play" data-mini-toggle data-state={snap.playing ? 'playing' : 'paused'} aria-label={playLabel} title={playLabel} onClick={() => engine?.pauseOrResume()}>
+      {snap.playing
+        ? <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+        : <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>}
+    </button>
+    {item && <button type="button" className="btn icon-btn mini-step" data-mini-next aria-label={t(lang, 'miniDuaNext')} title={t(lang, 'miniDuaNext')} disabled={snap.mode !== 'dua' || !d.next} onClick={() => engine?.stepDua(1)}>
+      <svg className="mini-dir" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 5v14M5 5l9 7-9 7z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+    </button>}
+  </>;
+  const info = <div className="mini-info" data-mini-info>
+    <p className="mini-now"><bdi dir={lang === 'ar' ? 'rtl' : 'ltr'} lang="ar" data-mini-dua-title>{title}</bdi>{' · '}<span data-mini-dua-sub>{sub}</span></p>
+    <p className="mini-sub" aria-hidden={said ? 'true' : undefined} data-mini-sub={said ? 'state' : 'credit'}>
+      {said ? <span data-mini-state={loading ? 'loading' : snap.phase}>{said}</span>
+        : <>{time && <span data-mini-dua-time>{time}</span>}{time && d.saved && ' · '}{d.saved && <span data-mini-dua-saved>{t(lang, 'miniDuaSaved')}</span>}</>}
+    </p>
+  </div>;
+  const goBtn = <a className="btn icon-btn mini-go" href={href} data-mini-go aria-label={goLabel} title={goLabel} onClick={go}>{goIcon}</a>;
+  const closeBtn = <button type="button" className="btn icon-btn mini-close" data-mini-close aria-label={t(lang, 'miniClose')} title={t(lang, 'miniClose')} onClick={close}>{closeIcon(18)}</button>;
+  const moreB = <button ref={moreBtn} type="button" className="btn icon-btn mini-more" data-mini-more aria-haspopup="dialog" aria-expanded={more} aria-controls="mini-sheet" aria-label={t(lang, 'miniMore')} title={t(lang, 'miniMore')} onClick={() => setMore(true)}>{moreIcon}</button>;
+  return (
+    <section ref={box} className="mini mini-dua" aria-label={t(lang, 'miniRegion')} data-mini-player data-mini-dua={d.kind} data-dua-compact={compact ? '1' : undefined} data-phase={snap.phase} data-playing={snap.playing ? '1' : '0'} data-loading={loading ? '1' : '0'} aria-busy={loading || undefined} data-chapter={d.chapter} data-id={d.id}>
+      {steps}
+      {info}
+      {!compact && goBtn}
+      {!compact && closeBtn}
+      {moreB}
+      <dialog ref={sheet} id="mini-sheet" className="sheet mini-sheet" aria-modal="true" aria-labelledby="mini-sheet-h" data-mini-sheet
+        onCancel={(e) => { e.preventDefault(); hideMore(); }} onClick={(e) => { if (e.target === e.currentTarget) hideMore(); }} onKeyDown={trap}>
+        {more && <div className="sheet-in">
+          <div className="sheet-grab" aria-hidden="true" />
+          <div className="sheet-head">
+            <div className="sheet-titles">
+              <h2 className="sheet-title" id="mini-sheet-h" tabIndex={-1} data-more-title>{t(lang, 'miniMore')}</h2>
+              <p className="sheet-sub" data-more-now><bdi lang="ar">{title}</bdi>{' · '}{sub}</p>
+            </div>
+            <button type="button" className="btn icon-btn sheet-close" data-more-close aria-label={t(lang, 'close')} title={t(lang, 'close')} onClick={hideMore}>{closeIcon(20)}</button>
+          </div>
+          {said && <p className="msg sheet-status" data-more-state>{said}</p>}
+          <p className="mini-sub more-credit" data-mini-sub="credit"><bdi dir="auto" data-mini-dua-credit>{t(lang, 'duaAudioCredit')}</bdi></p>
+          <div className="more-acts">
+            {compact && <a className="more-act" href={href} data-mini-go onClick={(e) => { closeModal(sheet.current); setMore(false); go(e); }}>{goIcon}<span>{goLabel}</span></a>}
+            {compact && <button type="button" className="more-act" data-mini-close onClick={close}>{closeIcon(18)}<span>{t(lang, 'miniClose')}</span></button>}
+            <a className="more-act" href={sourcesPath(lang)} data-mini-dua-sources onClick={() => { closeModal(sheet.current); setMore(false); }}>{goIcon}<span>{t(lang, 'sourcesTitle')}</span></a>
+          </div>
+        </div>}
+      </dialog>
+      <p className="sr-only" role="status" aria-live="polite" data-mini-status>{said}</p>
+      <span ref={probe} className="mini-rem" aria-hidden="true" />
     </section>
   );
 }

@@ -32,8 +32,8 @@ import { t, homePath, indexPath, privacyPath, searchPath, settingsPath, sourcesP
 // early script: with Mushaf pages as the stored view it opens the Mushaf page before the first paint
 // (AC5, AC25).
 type Reader = { s: number; name: string; meta: string; view?: { to: 'pages' | 'scroll'; href: string }; mushaf?: number; pageRuns?: string };
-interface Props { lang: Lang; title: string; alt: string; wide?: boolean; inPlace?: boolean; notFound?: boolean; tab?: Tab; textSize?: boolean; reader?: Reader; homeDate?: boolean; duasFooter?: boolean }
-const { lang, title, wide = false, inPlace = true, notFound = false, tab, textSize = false, reader, homeDate = false, duasFooter = false } = Astro.props;
+interface Props { lang: Lang; title: string; alt: string; wide?: boolean; inPlace?: boolean; notFound?: boolean; tab?: Tab; textSize?: boolean; reader?: Reader; homeDate?: boolean; duasFooter?: boolean; audioPage?: boolean }
+const { lang, title, wide = false, inPlace = true, notFound = false, tab, textSize = false, reader, homeDate = false, duasFooter = false, audioPage = false } = Astro.props;
 // Kit v45: the surah button's chevron, and the words after "{s}. {name}. " in surahSwitchName.
 const chevron = '<svg class="rh-chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // The early script (below). Kit v45: the journey part (P-14) only in builds with the journey (AC6).
@@ -139,6 +139,8 @@ const switchTail = t(lang, 'surahSwitchName', { s: '\u0001', name: '\u0001' }).s
         and tab order, and before the footer; it is fixed at the bottom of the screen. */}
     {inPlace && <TabBar lang={lang} tab={tab} variant="bottom" />}
     {inPlace && <script>import '../client/tabbar.ts';</script>}
+    {/* Kit v56 (D-572 A, D-573 A): the duas service worker, or its clean-up, on Home, the duas pages and Settings. */}
+    {inPlace && (duasFooter || audioPage) && <script>import '../client/audio-sw.ts';</script>}
     {reader && <script>import '../client/surah-switch.ts';</script>}
     <footer class="site-footer">
       {/* Kit v49 (D-426): the Quran text source details are no longer in the footer of every page: they

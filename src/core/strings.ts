@@ -1422,6 +1422,91 @@ const enDuas: typeof arDuas = {
   pvDuas: 'the app keeps the numbers of the duas and adhkar you save, and your choice to show the dua of the day, on this device only; sharing hands the text to the app you choose; the app sends nothing about it.',
 };
 
+// Kit v56 (RQ-014 v1.3, D-582): the duas audio strings, exactly as approved (rows 1 to 33, 39 keys),
+// written by a script from the approved requirement. Built only with --duas-audio (__RIFQ_DUAS_AUDIO__).
+const arDuasAudio = {
+  hisnPlay: "استمع إلى حصن المسلم {n}",
+  hisnPause: "إيقاف حصن المسلم {n} مؤقتًا",
+  duaPlayChapter: "استمع إلى الباب كاملًا",
+  duaPauseChapter: "إيقاف الباب مؤقتًا",
+  miniDuaPlay: "تشغيل حصن المسلم {n}",
+  miniDuaPause: "إيقاف حصن المسلم {n} مؤقتًا",
+  miniDuaPrev: "السابق في هذا الباب",
+  miniDuaNext: "التالي في هذا الباب",
+  miniDuaGo: "الانتقال إلى حصن المسلم {n}",
+  miniDuaGoChapter: "الانتقال إلى الباب",
+  miniDuaWhole: "الباب كاملًا",
+  miniDuaTime: "{elapsed} من {total}",
+  miniDuaEnded: "انتهى التسجيل.",
+  miniDuaSaved: "يُشغَّل من هذا الجهاز",
+  duaAudioUnavailable: "التسجيل غير متاح الآن. النص متاح كالمعتاد.",
+  duaAudioCredit: "الصوت: hisnmuslim.com",
+  duasAudioSourceItem: "تسجيلات الأدعية والأذكار من موقع hisnmuslim.com، وتُشغَّل منه مباشرةً أو من نسخة حفظتها على جهازك. لا يذكر المصدر اسم القارئ.",
+  duaSaveOffline: "احفظ صوت الباب للاستماع دون اتصال",
+  duaSaveConfirmTitle: "حفظ صوت الباب؟",
+  duaSaveConfirmBody: "سيُنزَّل نحو {size} ميغابايت من موقع hisnmuslim.com ويُحفظ على هذا الجهاز.",
+  duaSaveConfirmYes: "حفظ",
+  duaSaveCancel: "إلغاء",
+  duaSaving: "جارٍ الحفظ: {n} من {m}",
+  duaSavedOffline: "صوت هذا الباب محفوظ على هذا الجهاز.",
+  duaRemoveChapter: "إزالة صوت الباب من هذا الجهاز",
+  duaSaveIncomplete: "لم يكتمل الحفظ.",
+  duaSaveRetry: "أعد المحاولة",
+  duaStorageFull: "لا توجد مساحة كافية على هذا الجهاز. لم يُحفظ صوت الباب.",
+  duaSaveFailed: "تعذّر حفظ صوت الباب.",
+  duaSaveBlocked: "الحفظ على هذا الجهاز غير متاح في هذا المتصفح.",
+  duaAudioSettingsTitle: "الصوت المحفوظ",
+  duaAudioSettingsCount: "أبواب محفوظة: {n} · الحجم: {size} ميغابايت",
+  duaAudioClear: "إزالة الصوت المحفوظ",
+  duaAudioClearTitle: "إزالة الصوت المحفوظ؟",
+  duaAudioClearBody: "سيُحذف صوت الأدعية والأذكار المحفوظ من هذا الجهاز. لن تتغير محفوظاتك ولا علاماتك.",
+  duaAudioCleared: "أُزيل الصوت المحفوظ.",
+  pvDuasAudioL: "الاستماع إلى الأدعية والأذكار",
+  pvDuasAudio: "عند تشغيل تسجيل دعاء أو ذكر يجلب متصفحك الملف مباشرةً من موقع www.hisnmuslim.com، فيصل إليه عنوان شبكتك وبيانات متصفحك. لا يُرسل التطبيق إليه شيئًا آخر.",
+  pvDuasAudioOffline: "إذا حفظت صوت باب للاستماع دون اتصال، تُنزَّل ملفاته من الموقع نفسه وتُحفظ على جهازك فقط، ويمكنك إزالتها من الإعدادات.",
+};
+const enDuasAudio: typeof arDuasAudio = {
+  hisnPlay: "Listen to Hisn al-Muslim {n}",
+  hisnPause: "Pause Hisn al-Muslim {n}",
+  duaPlayChapter: "Listen to the whole chapter",
+  duaPauseChapter: "Pause the chapter",
+  miniDuaPlay: "Play Hisn al-Muslim {n}",
+  miniDuaPause: "Pause Hisn al-Muslim {n}",
+  miniDuaPrev: "Previous in this chapter",
+  miniDuaNext: "Next in this chapter",
+  miniDuaGo: "Go to Hisn al-Muslim {n}",
+  miniDuaGoChapter: "Go to the chapter",
+  miniDuaWhole: "Whole chapter",
+  miniDuaTime: "{elapsed} of {total}",
+  miniDuaEnded: "The recording has ended.",
+  miniDuaSaved: "Playing from this device",
+  duaAudioUnavailable: "The recording is not available now. The text is still here.",
+  duaAudioCredit: "Audio: hisnmuslim.com",
+  duasAudioSourceItem: "Duas and adhkar recordings are from hisnmuslim.com and play from it directly, or from a copy you saved on your device. The source does not name the reciter.",
+  duaSaveOffline: "Save this chapter's audio for offline listening",
+  duaSaveConfirmTitle: "Save this chapter's audio?",
+  duaSaveConfirmBody: "About {size} MB will be downloaded from hisnmuslim.com and kept on this device.",
+  duaSaveConfirmYes: "Save",
+  duaSaveCancel: "Cancel",
+  duaSaving: "Saving: {n} of {m}",
+  duaSavedOffline: "This chapter's audio is saved on this device.",
+  duaRemoveChapter: "Remove this chapter's audio from this device",
+  duaSaveIncomplete: "Saving is not complete.",
+  duaSaveRetry: "Try again",
+  duaStorageFull: "There is not enough space on this device. The chapter's audio was not saved.",
+  duaSaveFailed: "The chapter's audio could not be saved.",
+  duaSaveBlocked: "Saving on this device is not available in this browser.",
+  duaAudioSettingsTitle: "Saved audio",
+  duaAudioSettingsCount: "Saved chapters: {n} · Size: {size} MB",
+  duaAudioClear: "Remove saved audio",
+  duaAudioClearTitle: "Remove saved audio?",
+  duaAudioClearBody: "The saved duas and adhkar audio will be deleted from this device. Your saved items and bookmarks do not change.",
+  duaAudioCleared: "Saved audio was removed.",
+  pvDuasAudioL: "Listening to duas and adhkar",
+  pvDuasAudio: "When you play a dua or dhikr recording, your browser fetches the file directly from www.hisnmuslim.com, which receives your network address and browser details. The app sends it nothing else.",
+  pvDuasAudioOffline: "If you save a chapter's audio for offline listening, its files are downloaded from the same site and kept on your device only. You can remove them in Settings.",
+};
+
 // __RIFQ_JOURNEY__ is set by the Astro build (astro.config.mjs): false in a build without the journey.
 // Elsewhere (the Worker, Node scripts, unit tests) it is not defined and every string is kept.
 declare const __RIFQ_JOURNEY__: boolean | undefined;
@@ -1431,8 +1516,11 @@ const JOURNEY_STRINGS = typeof __RIFQ_JOURNEY__ === 'undefined' || __RIFQ_JOURNE
 // Kit v51: the duas strings follow their own flag (__RIFQ_DUAS__, set with --duas).
 declare const __RIFQ_DUAS__: boolean | undefined;
 const DUAS_STRINGS = typeof __RIFQ_DUAS__ === 'undefined' || __RIFQ_DUAS__;
-const ar = { ...ar0, ...(JOURNEY_STRINGS ? { ...arJourney, ...arNotes, ...arPrayer } : null), ...(DUAS_STRINGS ? arDuas : null) } as typeof ar0 & typeof arJourney & typeof arNotes & typeof arPrayer & typeof arDuas;
-const en: typeof ar = { ...en0, ...(JOURNEY_STRINGS ? { ...enJourney, ...enNotes, ...enPrayer } : null), ...(DUAS_STRINGS ? enDuas : null) } as typeof ar;
+// Kit v56 (D-562 A): the duas audio strings only with --duas-audio.
+declare const __RIFQ_DUAS_AUDIO__: boolean | undefined;
+const DUAS_AUDIO_STRINGS = typeof __RIFQ_DUAS_AUDIO__ === 'undefined' || __RIFQ_DUAS_AUDIO__;
+const ar = { ...ar0, ...(JOURNEY_STRINGS ? { ...arJourney, ...arNotes, ...arPrayer } : null), ...(DUAS_STRINGS ? arDuas : null), ...(DUAS_AUDIO_STRINGS ? arDuasAudio : null) } as typeof ar0 & typeof arJourney & typeof arNotes & typeof arPrayer & typeof arDuas & typeof arDuasAudio;
+const en: typeof ar = { ...en0, ...(JOURNEY_STRINGS ? { ...enJourney, ...enNotes, ...enPrayer } : null), ...(DUAS_STRINGS ? enDuas : null), ...(DUAS_AUDIO_STRINGS ? enDuasAudio : null) } as typeof ar;
 
 export type Key = keyof typeof ar;
 export const STRINGS: Record<Lang, typeof ar> = { ar, en };

@@ -9,7 +9,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 ---
-<Layout lang={lang} title={`${t(lang, 'tabSettings')} - ${t(lang, 'siteName')}`} alt={settingsPath(other)} tab="settings">
+<Layout lang={lang} title={`${t(lang, 'tabSettings')} - ${t(lang, 'siteName')}`} alt={settingsPath(other)} tab="settings" audioPage>
   <h1 class="home-title">{t(lang, 'tabSettings')}</h1>
   <SettingsScreen lang={lang} counts={counts} names={names} audio={audioOn} tafseer={tafseerOn} dev={dev} journey={journeyOn} {...(duas ? { duasPool: duas.pool.length } : {})} client:idle />
   {/* Kit v54 (D-476 A): the Sources moved to their own sub-page of Settings (SourcesPage.astro). */}

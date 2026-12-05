@@ -1203,6 +1203,18 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .du-ic-pause { display: none; }
 [data-du-play][aria-pressed="true"] .du-ic-play { display: none; }
 [data-du-play][aria-pressed="true"] .du-ic-pause { display: block; }
+/* Kit v56 (RQ-014 v1.3 R2, R7, R9): item and chapter Play, and the offline save box; 44 px targets, 8 px apart, no motion. */
+[data-du-audio][aria-pressed="true"] .du-ic-play, [data-du-chapter-play][aria-pressed="true"] .du-ic-play { display: none; }
+[data-du-audio][aria-pressed="true"] .du-ic-pause, [data-du-chapter-play][aria-pressed="true"] .du-ic-pause { display: block; }
+.du-audio { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; margin: .5rem 0 1rem; }
+.du-cplay { gap: .5rem; padding-inline: .75rem; }
+.du-save { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.du-save[hidden], .du-save [hidden] { display: none; }
+.du-save-btn { min-height: 2.75rem; }
+.du-save-btn:disabled { opacity: .6; }
+.du-save-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.du-save-row .btn { min-height: 2.75rem; }
+.du-progress { margin: 0; font-variant-numeric: tabular-nums; }
 .du-msg { margin: 0; }
 .du-foot { margin: 0 0 .5rem; }
 .du-dod { display: none; margin-block: .5rem 1rem; }

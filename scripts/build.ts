@@ -19,7 +19,11 @@
 // Steps: source gate, search index, Astro pages, security headers, byte comparison of every ayah,
 // client JavaScript scan, then a local Worker config. Output goes to --out, which must be outside
 // this repository unless the record is synthetic test data. Logs show counts and hashes only.
-import { audioOrigins } from '../src/core/duas-audio.ts';
+import { audioOrigins, AUDIO_ORIGIN_HISN, buildHisnAudio, type Override } from '../src/core/duas-audio.ts';
+import { missingGates } from '../src/core/duas-audio-gates.ts';
+import { hisnAudio } from './duas.ts';
+import { buildSync } from 'esbuild';
+import { gzipSync } from 'node:zlib';
 import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
 import { checkBasmalaBuilt } from './basmala-check.ts';
 import { pagesWithIds, stringsWithIds } from './decision-ids.ts';
@@ -150,8 +154,12 @@ export function compactCities(rows: CityRow[]): CityRow[] {
 
 export type TafseerOpts = { on: boolean; fingerprints?: string; record?: string };
 export type AudioOpts = { on: boolean; record?: string };
+// Kit v56 (RQ-014 v1.3 R1, R10, D-562 A): --duas-audio (off by default) with its private inputs: the
+// overrides (D-554 B: empty at first), the D-510 check export (bytes per file, for the size shown before
+// saving) and, for a release, the approving fingerprints of hisn-audio.json and the overrides.
+export type DuasAudioOpts = { on: boolean; overrides?: string; sizes?: string; approval?: string };
 
-export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null, duasOpts: DuasOpts | null = null) {
+export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null, duasOpts: DuasOpts | null = null, da: DuasAudioOpts = { on: false }) {
   const t0 = performance.now();
   recordPath = resolve(recordPath); outDir = resolve(outDir);
   const log = (o: object) => console.log(JSON.stringify(o));
@@ -269,6 +277,9 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   if (!duasOpts) log({ step: 'duas', left: 'out', reason: 'no --duas' });
   process.env.RIFQ_DUAS = duas ? 'on' : 'off';
   process.env.RIFQ_DUAS_VIEW = duas ? duas.path : '';
+  const dAudio = duasAudioPart(da, duasOpts, duas, au.on, mode, outDir, log);
+  process.env.RIFQ_DUAS_AUDIO = dAudio ? 'on' : 'off';
+  process.env.RIFQ_DUAS_AUDIO_MAP = dAudio ? dAudio.mapPath : '';
   // Kit v54 (D-492): the two Home duas cards and hub lists only with a tags file that tags every chapter.
   process.env.RIFQ_DUAS_SPLIT = duas?.view.tags ? 'on' : 'off';
   // Kit v52 (D-468 B): the commit the build is made from, for the review page's decisions file (git
@@ -292,7 +303,12 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // Kit v54 (D-510 A): the duas audio link check page (development builds with the duas) may load
   // the links' hosts; no other page changes.
   const devMedia = mode !== 'release' && duas?.view.audio?.length ? { path: '/dev/duas-audio-check/', origins: audioOrigins(duas.view.audio) } : null;
-  const hdr = writeHeaders(join(outDir, 'site'), { ...(au.on ? { audioOrigin: AUDIO_ORIGIN } : {}), geolocationSelf: journeyOn, ...(devMedia ? { devMedia } : {}) });
+  // Kit v56 (D-572 A, P-17): the id -> URL map the pages load on first use, and the duas service worker
+  // (one static file per interface, named after this build's files), only with --duas-audio.
+  const swInfo = dAudio ? writeDuasAudioFiles(join(outDir, 'site'), dAudio.mapPath, log) : null;
+  // Kit v56 (D-600 B): with --duas-audio, media-src adds the host and blob: on every page, connect-src
+  // the host on the duas pages only (scripts/headers.ts, the one switch point).
+  const hdr = writeHeaders(join(outDir, 'site'), { ...(au.on ? { audioOrigin: AUDIO_ORIGIN } : {}), geolocationSelf: journeyOn, ...(devMedia ? { devMedia } : {}), ...(dAudio ? { duasAudio: { origin: AUDIO_ORIGIN_HISN } } : {}) });
   log({ step: 'headers', inlineScripts: hdr.scripts, inlineStyles: hdr.styles });
 
   // 5. Byte comparison of every ayah in both routes, and the client JavaScript scan.
@@ -373,7 +389,10 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   log({ step: 'basmala', ...bas });
   const duasLeft = duas ? null : duasCodeIn(join(outDir, 'site'));
   if (duasLeft) log({ step: 'duas-left-out', folders: duasLeft.folders, hits: duasLeft.hits });
-  const bad0 = !bas.ok || idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  // Kit v56 (AC92, AC137): without --duas-audio no audio file is served; with it, no page holds a URL
+  // of the host's files (P-17: ids only; the map JSON is the one file with them). AC139: sizes.
+  const audioBad = checkDuasAudioBuilt(join(outDir, 'site'), !!dAudio, log);
+  const bad0 = !bas.ok || audioBad || idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the
@@ -391,6 +410,7 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   const cfg = {
     dev: mode !== 'release', gate: gateOn,
     ...(devMedia && gateOn ? { devMedia } : {}),
+    ...(dAudio && gateOn ? { duasAudio: { origin: AUDIO_ORIGIN_HISN } } : {}),
     record: { name: l.record.name, edition: l.record.edition, status: l.record.status },
     // The Worker gets the base policy and adds media-src itself to every page but /dev/ (AC39 v1.3).
     ...(gateOn ? { assetHeaders: { ...hdr.headers, 'Content-Security-Policy': hdr.basePolicy } } : {}),
@@ -441,7 +461,7 @@ export default makeWorker(idx as ArrayBuffer, withWorkerData(cfg, data as ArrayB
     mode, gate: gateOn, tafseer: tf.on, fingerprintEntries: fingerprints?.entries.length ?? 0, record: cfg.record, sourceSha256: l.sha256, indexSha256: sha256(idx.buf), index: idx.stats,
     rulesAwaitingD012Reviewer: RULES_AWAITING_D012_REVIEWER,
     bytes: reports.map((r) => ({ route: r.route, pages: r.pages, ayat: r.ayat, equal: r.equal, mismatches: r.mismatches, refErrors: r.refErrors })),
-    clientJs: js, csp: hdr.csp, seconds: Math.round((performance.now() - t0) / 10) / 100,
+    clientJs: js, csp: hdr.csp, duasAudio: dAudio ? { report: dAudio.report, hisnAudioSha256: dAudio.sha, overridesSha256: dAudio.overridesSha, serviceWorker: swInfo } : null, seconds: Math.round((performance.now() - t0) / 10) / 100,
   };
   mkdirSync(join(outDir, 'reports'), { recursive: true });
   writeFileSync(join(outDir, 'reports', 'build-summary.json'), JSON.stringify(summary, null, 2));
@@ -449,6 +469,100 @@ export default makeWorker(idx as ArrayBuffer, withWorkerData(cfg, data as ArrayB
   log({ step: 'done', ok: !bad, seconds: summary.seconds });
   if (bad) { process.exitCode = 3; throw new Error('byte comparison or client JavaScript scan failed'); }
   return summary;
+}
+
+// Kit v56 (RQ-014 v1.3 R1, R10): the audio part. Null (no audio part, no CSP change, no
+// hisn-audio.json; the pages get the D-573 clean-up) without --duas-audio, without the duas, or in a
+// release whose R10 gates are not all recorded (AC136: the log names the missing gates).
+export function duasAudioPart(da: DuasAudioOpts, duasOpts: DuasOpts | null, duas: ReturnType<typeof makeDuasView>, audio: boolean, mode: Mode, outDir: string, log: (o: object) => void) {
+  if (!da.on) { log({ step: 'duas-audio', on: false, reason: 'no --duas-audio' }); return null; }
+  // R10: it needs --duas and the audio flag; without them there is no audio part (logged).
+  if (!duasOpts) { log({ step: 'duas-audio', on: false, reason: 'no --duas' }); return null; }
+  if (!audio) { log({ step: 'duas-audio', on: false, reason: 'no --audio on' }); return null; }
+  if (!duas) { log({ step: 'duas-audio', on: false, reason: 'no duas in this build' }); return null; }
+  const view = duas.view;
+  // AC85, R1.4: data equals the D-533 data SHA-256 (the approval file, when given).
+  if (duasOpts.approval) {
+    const ap = JSON.parse(readFileSync(duasOpts.approval, 'utf8')) as Record<string, string>;
+    if (ap.data !== view.fingerprints.data) { process.exitCode = 2; throw new Error('duas audio check failed: data (the approval data SHA-256 differs)'); }
+  }
+  const sizes = new Map<string, number>();
+  if (da.sizes) {
+    const ex = JSON.parse(readFileSync(da.sizes, 'utf8')) as { links?: { url: string; result?: { size?: unknown } | null }[] };
+    for (const l of ex.links ?? []) { const n = l.result?.size; if (typeof n === 'number' && n > 0) { sizes.set(l.url, n); sizes.set(l.url.replace(/^http:/, 'https:'), n); } }
+  }
+  const ovRaw = da.overrides ? readFileSync(da.overrides) : Buffer.from('[]\n');
+  const overrides = JSON.parse(ovRaw.toString('utf8')) as Override[];
+  if (!Array.isArray(overrides)) throw new Error('duas audio check failed: override-form (the overrides file is not a list)');
+  const r = buildHisnAudio({
+    links: hisnAudio(duasOpts.src), data: view.fingerprints.data, sizes, overrides,
+    items: view.items.map((i) => ({ id: i.id, chapter: i.chapter, shownQuran: i.shown === 'quran', hidden: i.shown === 'hidden' })), chapters: view.chapters.map((c) => c.id),
+  });
+  const fileBuf = Buffer.from(JSON.stringify(r.file, null, 1) + '\n');
+  const sha = sha256(fileBuf), overridesSha = sha256(ovRaw);
+  const noBytes = [...r.file.items, ...r.file.chapters].filter((e) => e.bytes === null).length;
+  log({ step: 'duas-audio-check', errors: r.errors, ...r.report, sizesFrom: da.sizes ? 'check export' : 'none', withoutBytes: noBytes, hisnAudioSha256: sha, overridesSha256: overridesSha, overrides: overrides.length });
+  if (r.errors.length) { process.exitCode = 2; throw new Error(`duas audio check failed: ${r.errors.slice(0, 8).join('; ')}`); }
+  if (mode === 'release') {
+    let fingerprintsMatch = false;
+    if (da.approval) { const ap = JSON.parse(readFileSync(da.approval, 'utf8')) as Record<string, string>; fingerprintsMatch = ap.hisnAudio === sha && ap.overrides === overridesSha; }
+    const missing = missingGates({ duasReleased: true, fingerprintsMatch });
+    if (missing.length) { log({ step: 'duas-audio', on: false, mode, missingGates: missing }); return null; }
+  }
+  // R1.6: private, next to the site (never inside it, never in the repository).
+  writeFileSync(join(outDir, 'hisn-audio.json'), fileBuf);
+  const mapPath = join(outDir, 'duas-audio-map.json');
+  writeFileSync(mapPath, JSON.stringify(r.map));
+  log({ step: 'duas-audio', on: true, mode, file: 'hisn-audio.json', itemPlays: r.report.itemPlays, chapterPlays: r.report.chapterPlays });
+  return { mapPath, sha, overridesSha, report: r.report };
+}
+
+// The served audio files: site/duas/audio-map.json and the two service workers. The worker's version
+// is a hash of every other file of the site, so any change to the site gives a new worker and a new
+// page cache (no mixed old and new files).
+export function writeDuasAudioFiles(site: string, mapPath: string, log: (o: object) => void) {
+  const map = readFileSync(mapPath);
+  writeFileSync(join(site, 'duas', 'audio-map.json'), map);
+  const files: string[] = [];
+  const walk = (d: string) => { for (const n of readdirSync(d, { withFileTypes: true })) { const f = join(d, n.name); if (n.isDirectory()) walk(f); else if (n.name !== 'sw.js') files.push(f); } };
+  walk(site);
+  files.sort();
+  const version = sha256(Buffer.from(files.map((f) => `${relative(site, f)}\n${sha256(readFileSync(f))}`).join('\n'))).slice(0, 16);
+  // esbuild runs as a child process, which gets this process's environment: the large build data in
+  // it (RIFQ_META, RIFQ_CITIES, ...) is set aside for the call (E2BIG otherwise), then put back.
+  const big = Object.entries(process.env).filter(([, v]) => (v?.length ?? 0) > 4096);
+  for (const [k] of big) delete process.env[k];
+  let out: ReturnType<typeof buildSync>;
+  try { out = buildSync({ entryPoints: [join(ROOT, 'src/site/sw/duas-sw.ts')], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020', define: { __SW_VERSION__: JSON.stringify(version), __SW_QURAN__: 'false' }, legalComments: 'none' }); }
+  finally { for (const [k, v] of big) process.env[k] = v; }
+  const code = Buffer.from(out.outputFiles![0].text);
+  for (const d of [join(site, 'duas'), join(site, 'en', 'duas')]) writeFileSync(join(d, 'sw.js'), code);
+  const info = { version, bytes: code.length, sha256: sha256(code), mapBytes: map.length, quranChaptersCached: false };
+  log({ step: 'duas-audio-files', ...info });
+  return info;
+}
+
+// AC92, AC137, AC139 and P-17.
+export function checkDuasAudioBuilt(site: string, on: boolean, log: (o: object) => void): boolean {
+  const served = [join(site, 'duas', 'audio-map.json'), join(site, 'duas', 'sw.js'), join(site, 'en', 'duas', 'sw.js')].filter(existsSync).map((f) => relative(site, f));
+  const urlHits: string[] = [];
+  let chunk = { file: '', gzip: 0 };
+  const pages: Record<string, number> = {};
+  const walk = (d: string) => {
+    for (const n of readdirSync(d, { withFileTypes: true })) {
+      const f = join(d, n.name);
+      if (n.isDirectory()) { walk(f); continue; }
+      if (!/\.(html|js|css|json)$/.test(n.name) || n.name === 'audio-map.json' || relative(site, f).startsWith(`dev${sep}`)) continue;
+      const b = readFileSync(f);
+      if (/hisnmuslim\.com\/audio\//.test(b.toString('utf8'))) urlHits.push(relative(site, f));
+      if (on && n.name.endsWith('.js') && b.includes('audio-map.json') && !n.name.startsWith('sw')) { const g = gzipSync(b).length; if (g > chunk.gzip) chunk = { file: relative(site, f), gzip: g }; }
+    }
+  };
+  walk(site);
+  for (const c of [27, 28, 1]) for (const l of ['', 'en/']) { const f = join(site, l, 'duas', String(c), 'index.html'); if (existsSync(f)) pages[`${l}duas/${c}`] = gzipSync(readFileSync(f)).length; }
+  const bad = on ? urlHits.length > 0 || served.length !== 3 : served.length > 0;
+  log({ step: 'duas-audio-built', on, served, pagesWithUrls: urlHits.slice(0, 10), urlHitCount: urlHits.length, audioChunk: chunk, chapterPagesGzip: pages, ok: !bad });
+  return bad;
 }
 
 // D-156 A: the version of the matching code. Any change to these files gives new marks a new cache
@@ -483,7 +597,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const opt = (k: string) => { const j = process.argv.indexOf(k); return j >= 0 ? process.argv[j + 1] : undefined; };
   const du: DuasOpts | null = opt('--duas') ? { src: opt('--duas') as string, record: opt('--duas-record') ?? '', mapping: opt('--duas-mapping'), titles: opt('--duas-titles'), approval: opt('--duas-approval'), tags: opt('--duas-tags') } : null;
   if (du && !du.record) throw new Error('--duas needs --duas-record');
-  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null, du).catch((e) => {
+  // Kit v56 (D-562 A): --duas-audio on|off (off by default) [--duas-audio-overrides <file>]
+  // [--duas-audio-sizes <D-510 check export>] [--duas-audio-approval <file>].
+  const dav = opt('--duas-audio') ?? 'off';
+  if (dav !== 'on' && dav !== 'off') throw new Error('--duas-audio must be on or off');
+  const da: DuasAudioOpts = { on: dav === 'on', overrides: opt('--duas-audio-overrides'), sizes: opt('--duas-audio-sizes'), approval: opt('--duas-audio-approval') };
+  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null, du, da).catch((e) => {
     console.error(JSON.stringify({ error: (e as Error).message }));
     if (!process.exitCode) process.exitCode = 1;
   });

@@ -30,7 +30,19 @@ import { revealRow } from './reveal.ts';
 
 export type Reciter = { id: number; name: string; style: string | null; qirat: string | null };
 type Meta = { url: string; duration: number; t: [number, number][] };
-export type Mode = 'idle' | 'ayah' | 'surah';
+export type Mode = 'idle' | 'ayah' | 'surah' | 'dua';
+// Kit v56 (RQ-014 v1.3 R3, P-15): the duas audio, a 'dua' mode of this engine with two kinds: an item
+// file (auto-next in id order within its chapter, D-559 B) or a whole chapter file. Built only with
+// --duas-audio (__RIFQ_DUAS_AUDIO__); elsewhere the code below is removed from the bundle.
+declare const __RIFQ_DUAS_AUDIO__: boolean | undefined;
+export const DUA_AUDIO = typeof __RIFQ_DUAS_AUDIO__ === 'undefined' || __RIFQ_DUAS_AUDIO__;
+export type DuaKind = 'item' | 'chapter';
+// prev/next: the playable items before and after in the chapter (0: none); pos/dur in seconds.
+export type DuaNow = { kind: DuaKind; chapter: number; id: number; titles: Names; saved: boolean; prev: number; next: number; pos: number; dur: number };
+// Given by the duas audio module (client/duas-audio.ts): where a file plays from (a saved copy's
+// blob: URL, or the host's https URL, P-16), and the chapter's playable items in id order.
+export type DuaSource = { url: string; saved: boolean; revoke?: () => void } | null;
+export type DuaHooks = { source(kind: DuaKind, id: number): Promise<DuaSource>; allowed(kind: DuaKind, id: number, url: string): boolean; order(chapter: number): Promise<number[]> };
 // none: nothing loaded (no mini-player). active: loading, playing or paused. ended / failed: the
 // mini-player shows the ended or not-available state until the next page change or close (D-128).
 export type Phase = 'none' | 'active' | 'ended' | 'failed';
@@ -47,6 +59,8 @@ export type Snap = {
   page: number;
   // The interface language of the page on screen (the persisted mini-player reads it, AC74).
   lang: Lang;
+  // Kit v56: the dua playing, ended or failed (null otherwise).
+  dua: DuaNow | null;
 };
 
 export const LOADING_MS = 1000; // AC20: loading state after 1 s
@@ -54,7 +68,7 @@ export const GIVE_UP_MS = 15000; // P-5: give up after 15 s
 export const SCROLL_PAUSE_MS = 5000; // P-2
 const CHANNEL = 'rifq-recitation';
 
-const IDLE: Snap = { phase: 'none', mode: 'idle', s: 0, count: 0, names: { ar: '', en: '' }, current: 0, playing: false, loading: false, follow: true, rid: null, lists: {}, dead: null, msg: null, reason: '', nowSeq: 0, ready: false, last: 0, page: 0, lang: 'ar' };
+const IDLE: Snap = { phase: 'none', mode: 'idle', s: 0, count: 0, names: { ar: '', en: '' }, current: 0, playing: false, loading: false, follow: true, rid: null, lists: {}, dead: null, msg: null, reason: '', nowSeq: 0, ready: false, last: 0, page: 0, lang: 'ar', dua: null };
 
 async function post(path: string, body: unknown): Promise<{ status: number; data: Record<string, unknown> | null }> {
   try {
@@ -91,7 +105,10 @@ function create(el: HTMLAudioElement, dev: boolean) {
     // QA v29 FIND-V: a held reciter change that could not load because the device was offline. The
     // next play press starts it (at the same ayah, new reciter) instead of doing nothing.
     retry: null as null | { m: 'ayah' | 'surah'; s: number; a: number; info: { count: number; names: Names } },
+    // Kit v56: the dua playing and the blob: URL to revoke when it stops (AC118).
+    dua: null as DuaNow | null, revoke: null as null | (() => void), tick: 0,
   };
+  let duaHooks: DuaHooks | null = null;
   const set = (p: Partial<Snap>) => { snap = { ...snap, ...p }; subs.forEach((f) => f()); };
   let seq = 0;
   // Messages are kept as keys, so they show in the language of the page on screen (AC74). `at` is
@@ -145,8 +162,23 @@ function create(el: HTMLAudioElement, dev: boolean) {
 
   // AC28: the lock-screen title is the playing surah's name and ayah, in the interface language of
   // the page on screen, with the reciter; never the surah of the page on screen (D-126 3A).
+  // Kit v56 (AC106): item: hisnNumber · chapter title; chapter: chapter title · miniDuaWhole; the
+  // artist is the credit (D-557 A), the album the site name.
+  function duaMedia(force = false) {
+    const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
+    const d = x.dua;
+    if (!DUA_AUDIO || !ms || !d || x.mode !== 'dua') return;
+    const lang = pageLang();
+    const title = d.kind === 'item' ? `${t(lang, 'hisnNumber', { n: d.id })} · ${d.titles[lang]}` : `${d.titles[lang]} · ${t(lang, 'miniDuaWhole')}`;
+    const artist = t(lang, 'duaAudioCredit');
+    const cur = ms.metadata;
+    if (!force && cur && cur.title === title && cur.artist === artist) return;
+    try { ms.metadata = new MediaMetadata({ title, artist, album: t(lang, 'siteName') }); } catch { /* none */ }
+    try { ms.playbackState = el.paused ? 'paused' : 'playing'; } catch { /* none */ }
+  }
   function media(a: number, force = false) {
     const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
+    if (x.mode === 'dua') { duaMedia(force); return; }
     if (!ms || !a || x.mode === 'idle') return;
     const lang = pageLang();
     const title = t(lang, 'audioMediaTitle', { name: x.names[lang], a }), artist = reciterName(lang);
@@ -171,6 +203,8 @@ function create(el: HTMLAudioElement, dev: boolean) {
     stall.stop();
     el.pause();
     x.mode = 'idle'; x.stopAt = -1; x.until = 0;
+    // AC118: a saved copy's blob: URL is revoked when it stops or changes.
+    if (DUA_AUDIO && x.revoke) { const r = x.revoke; x.revoke = null; x.srcSet = ''; r(); }
     set({ mode: 'idle', playing: false });
     if (!keepMark) mark(0);
     paint();
@@ -180,12 +214,31 @@ function create(el: HTMLAudioElement, dev: boolean) {
   // The end of a single ayah or of the surah (AC9, AC53): stopped, mark removed; the mini-player
   // shows the ended state until the next page change or close (AC75, D-128).
   function ended() {
+    // Kit v56 (D-559 B, AC101): an item that ends starts the next playable item of its chapter; the
+    // last one, and a chapter file, end with miniDuaEnded. Never into another chapter.
+    if (DUA_AUDIO && x.mode === 'dua' && x.dua) {
+      const d = x.dua;
+      if (d.kind === 'item' && d.next) { playDua('item', d.chapter, d.next, d.titles, false); return; }
+      stop(false);
+      set({ phase: 'ended', dua: { ...d, pos: d.dur } });
+      clearMedia();
+      return;
+    }
     stop(false);
     if (x.begun) set({ phase: 'ended' });
     clearMedia();
   }
 
   function fail(key: Key, code: string) {
+    // Kit v56 (R8, AC132, D-575 A): a dua that fails says duaAudioUnavailable (polite) and stops; in
+    // item mode auto-next stops at the failed item.
+    if (DUA_AUDIO && x.dua && (x.mode === 'dua' || snap.dua)) {
+      stop(true);
+      why(code);
+      set({ phase: 'failed' });
+      say('duaAudioUnavailable', false, code);
+      return;
+    }
     const was = x.begun;
     // QA v29 I-2: a play press made during a held reciter change that then passed the 15 s give-up
     // is kept, so the recitation starts if the reciter still arrives (as a plain start does, FIND-R).
@@ -279,6 +332,7 @@ function create(el: HTMLAudioElement, dev: boolean) {
     // FIND-Q: while held, the players show the paused recitation (mode kept), and a play press is
     // remembered (requestPlay) instead of being lost.
     if (hold) { x.holding = true; set({ mode: m }); }
+    if (DUA_AUDIO && x.dua) { x.dua = null; set({ dua: null }); }
     if (x.s !== s) { x.meta = null; x.metaKey = ''; }
     x.s = s; x.count = info.count; x.names = info.names; x.begun = false;
     set({ s, count: info.count, names: info.names, phase: 'active', reason: '', msg: null, current: 0, last: a });
@@ -361,6 +415,56 @@ function create(el: HTMLAudioElement, dev: boolean) {
     });
   }
 
+  // Kit v56 (R3): plays an item or a chapter file. Stops whatever played (AC99). `tap`: from a press,
+  // so the element is unlocked at once on iPhone (as start does); auto-next is not a tap (AC107).
+  function playDua(kind: DuaKind, chapter: number, id: number, titles: Names, tap = true) {
+    if (!DUA_AUDIO || !duaHooks) return;
+    const hooks = duaHooks;
+    if (tap && !x.srcSet) void el.play().catch(() => undefined);
+    stop();
+    const job = ++x.job;
+    x.s = 0; x.meta = null; x.metaKey = ''; x.begun = true;
+    x.dua = { kind, chapter, id, titles, saved: false, prev: 0, next: 0, pos: 0, dur: 0 };
+    set({ s: 0, dua: x.dua, phase: 'active', reason: '', msg: null, current: 0, last: 0 });
+    clearTimers();
+    x.loadT = window.setTimeout(() => { set({ loading: true }); say('audioLoading'); }, LOADING_MS);
+    x.giveT = window.setTimeout(() => fail('duaAudioUnavailable', 'timeout-loading'), GIVE_UP_MS);
+    void (async () => {
+      const order = kind === 'item' ? await hooks.order(chapter).catch(() => [] as number[]) : [];
+      const src = await hooks.source(kind, id).catch(() => null);
+      if (job !== x.job) { src?.revoke?.(); return; }
+      // P-16: only a saved copy (blob:) or the built file's URL for this kind and id.
+      if (!src || !(src.saved ? src.url.startsWith('blob:') : hooks.allowed(kind, id, src.url))) { src?.revoke?.(); fail('duaAudioUnavailable', 'address'); return; }
+      const i = order.indexOf(id);
+      x.dua = { ...x.dua!, saved: src.saved, prev: i > 0 ? order[i - 1] : 0, next: i >= 0 && i < order.length - 1 ? order[i + 1] : 0 };
+      x.revoke = src.revoke ?? null;
+      x.mode = 'dua';
+      set({ mode: 'dua', dua: x.dua });
+      el.preload = 'none';
+      el.src = src.url; x.srcSet = src.url;
+      el.play().catch((e) => {
+        const name = (e as Error)?.name ?? 'Error';
+        if ((x.mode as Mode) === 'idle' || name === 'AbortError') return;
+        if (name === 'NotAllowedError') { clearTimers(); set({ playing: false }); why('play-NotAllowedError'); say('audioTapToPlay', true, 'play-NotAllowedError'); return; }
+        fail('duaAudioUnavailable', `play-${name}`);
+      });
+    })();
+  }
+  // AC102: previous or next playable item of the chapter (item mode only); nothing at the ends.
+  function stepDua(dir: -1 | 1) {
+    const d = x.dua;
+    if (!DUA_AUDIO || !d || d.kind !== 'item' || x.mode !== 'dua') return;
+    const to = dir < 0 ? d.prev : d.next;
+    if (to) playDua('item', d.chapter, to, d.titles, true);
+  }
+  function duaTime() {
+    const d = x.dua;
+    if (!d) return;
+    stall.progress();
+    const pos = Math.floor(el.currentTime || 0), dur = Number.isFinite(el.duration) ? Math.round(el.duration) : 0;
+    if (pos !== d.pos || dur !== d.dur) { x.dua = { ...d, pos, dur }; set({ dua: x.dua }); }
+  }
+
   function seekAyah(a: number) {
     // Only while an ayah or the surah is playing or paused: after a stop (or from the lock screen
     // when nothing is playing) next and previous do nothing, so no sound starts without a mark.
@@ -409,14 +513,15 @@ function create(el: HTMLAudioElement, dev: boolean) {
     if (!writeReciter(id)) say('audioNotRemembered', true, '', {}, pageSurah() || x.s); // AC16, said where it was chosen
     x.rid = id; x.ridOutage = false; x.meta = null; x.metaKey = '';
     set({ rid: id });
-    if (x.mode !== 'idle') start(x.mode, at, x.current || 1, { count: x.count, names: x.names }, null, el.paused);
+    if (x.mode === 'ayah' || x.mode === 'surah') start(x.mode, at, x.current || 1, { count: x.count, names: x.names }, null, el.paused);
   }
 
   // D-128 B: the close control stops the recitation and hides the mini-player.
   function close() {
     stop(false);
     x.begun = false;
-    set({ phase: 'none', msg: null, reason: '' });
+    x.dua = null;
+    set({ phase: 'none', msg: null, reason: '', dua: null });
     clearMedia();
   }
 
@@ -429,6 +534,7 @@ function create(el: HTMLAudioElement, dev: boolean) {
   // ----- the element's events -----
   const stall = stallWatch({ ms: GIVE_UP_MS, pos: () => el.currentTime, live: () => x.mode !== 'idle' && !el.paused, giveUp: () => fail('audioUnavailable', 'timeout-stalled') });
   function onTime() {
+    if (DUA_AUDIO && x.mode === 'dua') { duaTime(); return; }
     if (!x.meta || x.mode === 'idle' || x.seekPending) return;
     stall.progress(); // any movement restarts the 15 s stall clock (AC24)
     const ms = el.currentTime * 1000;
@@ -454,6 +560,7 @@ function create(el: HTMLAudioElement, dev: boolean) {
     if (!x.raf) x.raf = requestAnimationFrame(loop);
     setHandlers();
     if (x.current) media(x.current, true);
+    if (DUA_AUDIO && x.mode === 'dua') duaMedia(true);
     if ('mediaSession' in navigator) try { navigator.mediaSession.playbackState = 'playing'; } catch { /* none */ }
     try { bc?.postMessage({ t: 'playing', id: tab }); } catch { /* none */ }
   });
@@ -467,7 +574,11 @@ function create(el: HTMLAudioElement, dev: boolean) {
   el.addEventListener('ended', () => ended());
   // A policy that blocks the audio host (for example after a redirect to another host) shows here.
   document.addEventListener('securitypolicyviolation', (e) => {
-    if (!/^media-src/.test(e.effectiveDirective || e.violatedDirective) || x.mode === 'idle') return;
+    if (!/^media-src/.test(e.effectiveDirective || e.violatedDirective)) return;
+    // Kit v56 (AC133): a blocked dua file says duaAudioUnavailable and logs the code csp in a
+    // development build, also when the element's own error came first and already stopped it.
+    if (DUA_AUDIO && (x.mode === 'dua' || (snap.dua && snap.phase !== 'none'))) { if (x.mode === 'dua') fail('duaAudioUnavailable', 'csp'); else why('csp'); return; }
+    if (x.mode === 'idle') return;
     let host = 'unknown';
     try { host = new URL(e.blockedURI).host || e.blockedURI.slice(0, 20); } catch { /* not a URL */ }
     fail('audioUnavailable', host === AUDIO_HOST ? 'csp-media-redirect' : `csp-media-${host}`);
@@ -514,8 +625,16 @@ function create(el: HTMLAudioElement, dev: boolean) {
     h('play', () => { if (requestPlay() || retryHeld()) return; if (x.mode !== 'idle') void el.play().catch(() => undefined); });
     h('pause', () => el.pause());
     h('stop', () => close());
-    h('previoustrack', () => seekAyah(x.current - 1));
-    h('nexttrack', () => seekAyah(x.current + 1));
+    // Kit v56 (AC102, AC106): item mode steps through the chapter's items; chapter mode has
+    // play/pause only (previous and next set to null).
+    if (DUA_AUDIO && x.mode === 'dua' && x.dua) {
+      const item = x.dua.kind === 'item';
+      h('previoustrack', item ? () => stepDua(-1) : null);
+      h('nexttrack', item ? () => stepDua(1) : null);
+    } else {
+      h('previoustrack', () => seekAyah(x.current - 1));
+      h('nexttrack', () => seekAyah(x.current + 1));
+    }
     h('seekbackward', null);
     h('seekforward', null);
   }
@@ -534,10 +653,11 @@ function create(el: HTMLAudioElement, dev: boolean) {
       x.scrollT = window.setTimeout(resume, SCROLL_PAUSE_MS);
     }
     // D-128: an ended or not-available mini-player goes once the reader moves to another page.
-    if (snap.phase === 'ended' || snap.phase === 'failed') { x.begun = false; set({ phase: 'none' }); }
+    if (snap.phase === 'ended' || snap.phase === 'failed') { x.begun = false; set({ phase: 'none' }); if (DUA_AUDIO && x.mode !== 'dua') { x.dua = null; set({ dua: null }); } }
     set({ page: pageSurah(), lang: pageLang() });
     paint();
     if (x.mode !== 'idle' && x.current) media(x.current, true); // AC74: title in the new language
+    if (DUA_AUDIO && x.mode === 'dua') duaMedia(true);
     // AC74: the reciter's name as QF gives it for the new interface language. Kit v38: also when
     // nothing is loaded any more but the list was already asked for in this tab (play or the list
     // opened before), so the reader's reciter button and Settings show the name in both languages.
@@ -552,6 +672,8 @@ function create(el: HTMLAudioElement, dev: boolean) {
     get: () => snap,
     subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); }; },
     paint, start, seekAyah, pauseOrResume, chooseReciter, close, setFollow, loadReciters,
+    // Kit v56: the duas audio (client/duas-audio.ts gives the hooks once).
+    setDuaHooks(h: DuaHooks) { duaHooks = h; }, playDua, stepDua,
     // AC64: "go to the playing ayah" turns automatic scrolling back on.
     goPlaying() { x.follow = true; set({ follow: true }); clearTimeout(x.scrollT); },
     reveal() { if (x.current && own()) scrollToAyah(x.current); },

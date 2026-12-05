@@ -33,7 +33,28 @@ async function head(url: string): Promise<{ type: string; size: number | 'not re
   } catch { return null; }
 }
 
+// Kit v56 (RQ-014 v1.3 Open question 6, blocking for offline save): a CORS GET of a few audio files,
+// after a tap. It reports only whether the body is readable and its length in bytes (the body itself
+// is dropped at once); 'opaque' or an error means offline save cannot work. The files are the first
+// three item links and the first two chapter links that have a file name.
+export type CorsGet = { key: string; url: string; status: number | null; type: string; readable: boolean; bytes: number | null; ms: number; error?: string };
+export async function corsGet(url: string, key: string): Promise<CorsGet> {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+    if (r.type === 'opaque') return { key, url, status: null, type: 'opaque', readable: false, bytes: null, ms: Math.round(performance.now() - t0) };
+    const b = await r.arrayBuffer();
+    return { key, url, status: r.status, type: r.type, readable: r.ok, bytes: b.byteLength, ms: Math.round(performance.now() - t0) };
+  } catch (e) {
+    return { key, url, status: null, type: 'error', readable: false, bytes: null, ms: Math.round(performance.now() - t0), error: (e as Error)?.name ?? 'error' };
+  }
+}
+export const corsSample = (links: AudioLink[]) => [...links.filter((l) => l.kind === 'item' && !noFileName(l.url)).slice(0, 3), ...links.filter((l) => l.kind === 'chapter' && !noFileName(l.url)).slice(0, 2)];
+
 export default function DuasAudioCheck({ links, data, commit }: Props) {
+  const [cors, setCors] = useState<CorsGet[] | null>(null);
+  const [corsBusy, setCorsBusy] = useState(false);
+  const runCors = async () => { setCorsBusy(true); const out: CorsGet[] = []; for (const l of corsSample(links)) { out.push(await corsGet(l.url, linkKey(l))); setCors([...out]); } setCorsBusy(false); };
   const [results, setResults] = useState<Record<string, LinkResult | undefined>>({});
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [out, setOut] = useState('');
@@ -64,7 +85,7 @@ export default function DuasAudioCheck({ links, data, commit }: Props) {
   };
   const test = (ls: AudioLink[]) => { const q = new Set(queue.current.map(linkKey)); for (const l of ls) if (!q.has(linkKey(l)) && !busy.has(linkKey(l))) queue.current.push(l); pump(); };
   const doExport = async () => {
-    const d = buildExport(links, results, { commit, data, created: new Date().toISOString(), userAgent: navigator.userAgent });
+    const d = { ...buildExport(links, results, { commit, data, created: new Date().toISOString(), userAgent: navigator.userAgent }), ...(cors ? { corsGet: cors } : {}) };
     const text = JSON.stringify(d, null, 1) + '\n';
     setOut(text);
     try {
@@ -92,6 +113,12 @@ export default function DuasAudioCheck({ links, data, commit }: Props) {
         <button type="button" className="btn" onClick={doExport} data-da-export>Export results</button>
         <label className="du-rv-note">Show <select value={only} onChange={(e) => setOnly(e.target.value as typeof only)} data-da-only><option value="all">all</option><option value="chapter">chapters (AUDIO_URL)</option><option value="item">items (AUDIO)</option></select></label>
       </div>
+      <h2 id="da-cors-h">CORS GET (offline save, Open question 6)</h2>
+      <p>Fetches {corsSample(links).length} files with mode cors after a tap and reports only whether the body is readable and its length. Offline save is enabled only if every row is readable.</p>
+      <p><button type="button" className="btn" onClick={() => void runCors()} disabled={corsBusy} data-da-cors>Test CORS GET</button>
+        {' '}<strong data-da-cors-verdict>{cors && !corsBusy ? (cors.every((c) => c.readable && (c.bytes ?? 0) > 0) ? 'PASS: readable' : 'FAIL: not readable') : ''}</strong></p>
+      {cors && <table className="da-table" data-da-cors-table><thead><tr><th scope="col">Link</th><th scope="col">Status</th><th scope="col">Type</th><th scope="col">Readable</th><th scope="col">Bytes</th><th scope="col">ms</th></tr></thead>
+        <tbody>{cors.map((c) => <tr key={c.key} data-da-cors-row={c.key}><th scope="row">{c.key}</th><td>{c.status ?? ''}</td><td>{c.type}{c.error ? ` (${c.error})` : ''}</td><td data-da-cors-readable>{c.readable ? 'yes' : 'no'}</td><td>{c.bytes ?? ''}</td><td>{c.ms}</td></tr>)}</tbody></table>}
       {out && <textarea className="du-rv-out" readOnly value={out} aria-label="Audio check export" rows={6} data-da-out />}
       <table className="da-table" data-da-table>
         <thead><tr><th scope="col">Link</th><th scope="col">Scheme</th><th scope="col">Host and path</th><th scope="col">Plays</th><th scope="col">https</th><th scope="col">Duration (s)</th><th scope="col">Type, size</th><th scope="col">Duplicate of</th><th scope="col">Test</th></tr></thead>

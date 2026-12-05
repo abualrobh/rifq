@@ -12,6 +12,7 @@ import { t, ayahPath, duasChapterPath, type Lang } from '../../core/strings.ts';
 import { ayatOf, surahName, surahCount, chapterById, duas, type ViewItem } from '../lib/duas';
 import { record } from '../lib/data';
 import { textHash } from '../lib/text-hash';
+import { hasItemPlay } from '../lib/duas-audio';
 interface Props { lang: Lang; item: ViewItem; n: number; total: number; audio: boolean; chapterLink?: boolean; home?: boolean }
 const { lang, item, n, total, audio, chapterLink = false, home = false } = Astro.props;
 const quran = item.shown === 'quran';
@@ -64,6 +65,8 @@ const sx = item.shown === 'surahs' ? item.surahs ?? null : null;
     : <div class="du-body" role="group" aria-label={t(lang, 'hisnTextLabel')}><p class="du-text" lang="ar" dir="rtl" translate="no" data-du-text={item.id} data-h={textHash(item.ar)}>{item.ar}</p></div>}
   {item.repeat > 1 && <p class="du-rep" data-du-repeat>{t(lang, 'repeatCount', { n: item.repeat })}</p>}
   <div class="du-actions">
+    {/* Kit v56 (RQ-014 v1.3 R2, AC93, P-17): the item's recording, first in the row; the id only (no URL). */}
+    {!quran && hasItemPlay(item.id) && <button type="button" class="btn icon-btn du-btn" data-du-audio={item.id} data-chapter={item.chapter} data-title-ar={ch?.titleAr ?? ''} data-title-en={ch?.titleEn ?? ''} data-label-play={t(lang, 'hisnPlay', { n: item.id })} data-label-pause={t(lang, 'hisnPause', { n: item.id })} aria-label={t(lang, 'hisnPlay', { n: item.id })} aria-pressed="false" data-pending tabindex="-1"><svg class="du-ic-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg><svg class="du-ic-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg></button>}
     {quran && audio && r && <button type="button" class="btn icon-btn du-btn" data-du-play data-s={r.s} data-a={r.a} data-b={r.b} data-count={surahCount(r.s)} data-name-ar={surahName('ar', r.s)} data-name-en={surahName('en', r.s)} data-label-play={t(lang, 'duaPlay', { ref: refText })} data-label-pause={t(lang, 'duaPause', { ref: refText })} aria-label={t(lang, 'duaPlay', { ref: refText })} aria-pressed="false" data-pending tabindex="-1"><svg class="du-ic-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg><svg class="du-ic-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg></button>}
     {quran && r
       ? <button type="button" class="btn icon-btn du-btn" data-du-save="quran" data-s={r.s} data-a={r.a} data-label-off={t(lang, 'duaBookmarkOff', { surah: name, a: r.a })} data-label-on={t(lang, 'duaBookmarkOn', { surah: name, a: r.a })} aria-label={t(lang, 'duaBookmarkOff', { surah: name, a: r.a })} aria-pressed="false" data-pending tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.5h10v17l-5-3.6-5 3.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg></button>
