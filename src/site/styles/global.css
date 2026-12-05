@@ -1247,6 +1247,10 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 :root[data-dod] .du-dod { display: block; }
 .du-dod h2 { margin-block: .25rem .5rem; }
 .du-dod-i { display: none; }
+/* Kit v57 (D-590): the clamp on the hub's dua of the day; a fade, no character added. */
+.du-clampbox.is-clamped { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.du-more { min-height: 2.75rem; margin-block: .25rem; }
+.du-more[hidden] { display: none; }
 .du-dod-more { margin: .5rem 0 0; }
 .du-dod-more a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .du-dlg { box-sizing: border-box; width: min(26rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--surface); color: var(--fg); box-shadow: 0 8px 32px rgb(0 0 0 / .2); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
@@ -1373,9 +1377,20 @@ main .ap-main[data-play-surah]:hover:not(:disabled) { background: var(--selected
 .saved-manage[hidden] { display: none; }
 .saved-manage > h2 { font-size: 1.1rem; }
 /* Kit v54 (D-476 A, mockup P5): Settings in five groups, with a line of links at the top. */
-.set-jump { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-block: .25rem 1rem; }
-.set-jump a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; padding-inline: .25rem; }
-.set-group-h { margin-block: var(--gap-group) .25rem; font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
+/* Kit v57 (D-581, D-596 to D-598): the group bar: framed links in one line that scrolls sideways
+   inside itself, sticky under the header, the current group filled with a thicker (inset) border, so
+   no state changes its size. Headings and focused controls stay clear of it (--set-bar-h, set-bar.ts). */
+.set-jump { position: sticky; top: var(--header-h, 3.75rem); z-index: 4; display: flex; flex-wrap: nowrap; gap: .5rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: .25rem calc(-1 * var(--gutter)) 1rem; padding: .5rem var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line); }
+.set-jump::-webkit-scrollbar { display: none; }
+.set-jump a { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; box-sizing: border-box; padding: 0 .9rem; border: 1px solid var(--control-border); border-radius: 999px; background: var(--surface); text-decoration: none; white-space: nowrap; }
+.set-jump a[aria-current="true"] { background: var(--selected); box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+.set-jump a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.settings-screen { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem)); }
+html:has(.set-jump) { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem) + .5rem); }
+.set-jump.set-jump-flat { position: static; }
+#set-prayer-h, #set-reciter-h { scroll-margin-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem) + .5rem); }
+@media (forced-colors: active) { .set-jump a { border-color: LinkText; } .set-jump a[aria-current="true"] { border: 1px solid Highlight; box-shadow: inset 0 0 0 2px Highlight; } }
+.set-group-h { margin-block: var(--gap-group) .25rem; font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem) + .5rem); }
 .set-group-h:focus { outline: none; }
 .settings-screen .set-sec > h3 { margin-block: .6rem .25rem; font-size: 1.05rem; }
 .set-src-card { margin-block: .5rem 1rem; }

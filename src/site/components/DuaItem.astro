@@ -13,8 +13,10 @@ import { ayatOf, surahName, surahCount, chapterById, duas, type ViewItem } from 
 import { record } from '../lib/data';
 import { textHash } from '../lib/text-hash';
 import { hasItemPlay } from '../lib/duas-audio';
-interface Props { lang: Lang; item: ViewItem; n: number; total: number; audio: boolean; chapterLink?: boolean; home?: boolean }
-const { lang, item, n, total, audio, chapterLink = false, home = false } = Astro.props;
+interface Props { lang: Lang; item: ViewItem; n: number; total: number; audio: boolean; chapterLink?: boolean; home?: boolean; clamp?: boolean }
+const { lang, item, n, total, audio, chapterLink = false, home = false, clamp = false } = Astro.props;
+// Kit v57 (D-590): on the hub's dua of the day the text can be clamped to 3 lines (DuasActions measures).
+const clampId = `du-cl-${item.id}`;
 const quran = item.shown === 'quran';
 const r = item.refs[0];
 const name = r ? surahName(lang, r.s) : '';
@@ -37,6 +39,7 @@ const sx = item.shown === 'surahs' ? item.surahs ?? null : null;
 ---
 <article class={home ? 'du-item du-home-item' : 'du-item'} id={home ? undefined : `h${item.id}`} aria-label={t(lang, 'duaItemLabel', { n, total })} data-du-item={item.id} data-du-kind={quran ? 'quran' : sx ? 'surahs' : 'text'}>
   <p class="du-num"><bdi dir="ltr">{num}</bdi>{chapterLink && ch && <> · <a href={`${duasChapterPath(lang, item.chapter)}#h${item.id}`} data-du-chapter-link>{t(lang, 'inChapter', { chapter: chTitle })}</a></>}</p>
+  <div class="du-clampbox" id={clamp ? clampId : undefined} data-du-clamp={clamp ? '' : undefined}>
   {sx
     ? <div class="du-surahs" data-du-surahs>
         {sx.before !== null && <div class="du-body" role="group" aria-label={t(lang, 'hisnTextLabel')}><p class="du-text" lang="ar" dir="rtl" translate="no" data-du-cut={`${item.id}:before`} data-h={textHash(sx.before)}>{sx.before}</p></div>}
@@ -63,6 +66,8 @@ const sx = item.shown === 'surahs' ? item.surahs ?? null : null;
         {r && <p class="du-ref"><a href={ayahPath(lang, r.s, r.a)} aria-label={t(lang, 'duaOpen', { ref: refText })} data-du-ref>{refText}</a></p>}
       </>
     : <div class="du-body" role="group" aria-label={t(lang, 'hisnTextLabel')}><p class="du-text" lang="ar" dir="rtl" translate="no" data-du-text={item.id} data-h={textHash(item.ar)}>{item.ar}</p></div>}
+  </div>
+  {clamp && <button type="button" class="btn du-more" data-du-more aria-expanded="false" aria-controls={clampId} data-label-more={t(lang, 'duaMore')} data-label-less={t(lang, 'duaLess')} hidden>{t(lang, 'duaMore')}</button>}
   {item.repeat > 1 && <p class="du-rep" data-du-repeat>{t(lang, 'repeatCount', { n: item.repeat })}</p>}
   <div class="du-actions">
     {/* Kit v56 (RQ-014 v1.3 R2, AC93, P-17): the item's recording, first in the row; the id only (no URL). */}

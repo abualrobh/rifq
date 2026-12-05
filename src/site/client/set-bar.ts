@@ -1,0 +1,79 @@
+// Kit v57 (D-581, D-596 to D-598): the Settings group bar. One IntersectionObserver watches the group
+// headings crossing a line 8 px under the sticky bar (D-597) and a sentinel at the end of the page;
+// the current group's link gets aria-current="true" (not announced) and is scrolled into view inside
+// the bar. A tap selects its link at once and holds the selection until the scroll settles. If the
+// bar is taller than 20% of the screen (large text), it stops being sticky there (D-598 C).
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cleanup: (() => void) | null = null;
+
+export function mount(): void {
+  cleanup?.();
+  const bar = document.querySelector<HTMLElement>('[data-set-jump]');
+  if (!bar) return;
+  const links = [...bar.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+  const heads = links.map((a) => document.getElementById(a.hash.slice(1))).filter((h): h is HTMLElement => !!h);
+  const root = document.documentElement;
+  let hold = 0;
+  const lineY = () => (parseFloat(getComputedStyle(root).getPropertyValue('--header-h')) || 60) + bar.offsetHeight + 8;
+  const select = (i: number) => {
+    links.forEach((a, k) => { if (k === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    const a = links[i];
+    if (a) { const l = a.offsetLeft, r = l + a.offsetWidth; if (l < bar.scrollLeft || r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l - (bar.clientWidth - a.offsetWidth) / 2; }
+  };
+  let atEnd = false;
+  const update = () => {
+    if (hold) return;
+    if (atEnd) { select(links.length - 1); return; }
+    const y = lineY();
+    let cur = 0;
+    heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= y) cur = i; });
+    select(cur);
+  };
+  const size = () => {
+    root.style.setProperty('--set-bar-h', `${bar.offsetHeight}px`);
+    bar.classList.toggle('set-jump-flat', bar.offsetHeight > innerHeight * 0.2);
+  };
+  size();
+  const end = document.createElement('div');
+  end.setAttribute('aria-hidden', 'true');
+  end.style.height = '1px';
+  bar.parentElement?.append(end);
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) if (e.target === end) atEnd = e.isIntersecting;
+    update();
+  }, { rootMargin: `-${Math.round(lineY())}px 0px 0px 0px`, threshold: [0, 1] });
+  heads.forEach((h) => io.observe(h));
+  io.observe(end);
+  const settle = () => { hold = 0; update(); };
+  const onClick = (e: MouseEvent) => {
+    const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!a || !bar.contains(a) || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const h = document.getElementById(a.hash.slice(1));
+    if (!h) return;
+    e.preventDefault();
+    select(links.indexOf(a));
+    clearTimeout(hold);
+    hold = window.setTimeout(settle, 900);
+    h.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    history.replaceState(history.state, '', a.hash);
+    if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    h.focus({ preventScroll: true });
+  };
+  const onEnd = () => { if (hold) { clearTimeout(hold); hold = window.setTimeout(settle, 150); } };
+  bar.addEventListener('click', onClick);
+  addEventListener('scrollend', onEnd);
+  addEventListener('resize', size);
+  // A page opened at a group (a link such as jnSettingsLink, D-605): its heading gets focus, and its
+  // link is selected (JS8).
+  const fromHash = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  if (fromHash && (heads.includes(fromHash) || fromHash.id === 'set-reciter-h')) {
+    const i = heads.indexOf(fromHash);
+    requestAnimationFrame(() => {
+      fromHash.scrollIntoView({ block: 'start' });
+      if (!fromHash.hasAttribute('tabindex')) fromHash.setAttribute('tabindex', '-1');
+      fromHash.focus({ preventScroll: true });
+      if (i >= 0) { select(i); clearTimeout(hold); hold = window.setTimeout(settle, 600); }
+    });
+  } else update();
+  cleanup = () => { io.disconnect(); end.remove(); bar.removeEventListener('click', onClick); removeEventListener('scrollend', onEnd); removeEventListener('resize', size); cleanup = null; };
+}

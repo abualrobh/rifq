@@ -4,31 +4,25 @@
 // rifq.duas only and announces hisnCleared.
 import { useEffect, useRef, useState } from 'react';
 import { t, type Key, type Lang } from '../../core/strings.ts';
-import { clearDuas, DUAS_EVENT, readDod, readDuas, writeDod } from '../client/duas.ts';
+import { clearDuas, DUAS_EVENT, readDuas } from '../client/duas.ts';
 import { closeModal, openModal, trap } from '../client/modal.ts';
 import { DUA_AUDIO } from '../client/recitation.ts';
 type DuaAudio = typeof import('../client/duas-audio.ts');
 
 export default function DuasSettings({ lang, pool }: { lang: Lang; pool: number }) {
-  const [on, setOn] = useState(true);
   const [n, setN] = useState(0);
   const [ask, setAsk] = useState(false);
   const [msg, setMsg] = useState('');
   useEffect(() => {
-    setOn(readDod());
     const read = () => setN(readDuas().ids.length);
     read();
     window.addEventListener('storage', read);
     document.addEventListener(DUAS_EVENT, read);
     return () => { window.removeEventListener('storage', read); document.removeEventListener(DUAS_EVENT, read); };
   }, []);
-  const flip = () => { const v = !on; setOn(v); if (!writeDod(v)) setMsg(t(lang, 'settingsNotRemembered')); };
   return (
     <section className="set-sec du-set" aria-labelledby="du-set-h" data-du-settings>
       <h3 id="du-set-h">{t(lang, 'duasHubTitle')}</h3>
-      {pool > 0 && <p className="du-switch-row">
-        <button type="button" role="switch" aria-checked={on ? 'true' : 'false'} className="du-switch" onClick={flip} id="du-dod-sw" data-du-dod-switch><span className="du-switch-track" aria-hidden="true"><span className="du-switch-thumb" /></span><span>{t(lang, 'settingDuaOfDay')}</span></button>
-      </p>}
       <p data-du-count>{t(lang, 'hisnSettingsCount', { n })}</p>
       {n > 0 && <p><button type="button" className="btn" onClick={() => setAsk(true)} data-du-clear>{t(lang, 'hisnClear')}</button></p>}
       <p className="sr-only" role="status" aria-live="polite" data-du-set-status>{msg}</p>

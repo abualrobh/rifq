@@ -5,7 +5,7 @@
 // the page itself. Everything is worked out on the device from `rifq.journey` and the build's page,
 // surah and juz tables (A2, A3, AC15); nothing is sent (AC72).
 import { useEffect, useRef, useState } from 'react';
-import { ayahPath, t, type Lang } from '../../core/strings.ts';
+import { ayahPath, settingsPath, t, type Lang } from '../../core/strings.ts';
 import {
   PAGES, PRESETS, dailyAmount, dayOfPlan, pagesWeek, parseWhole, planStatus, portionDone, portionFor,
   progress, readIn, savePlan, setPlace, startNew, type Journey as J,
@@ -98,7 +98,9 @@ export default function Journey({ lang }: { lang: Lang }) {
   function doNewKhatma() {
     const j = fresh(); if (!j || !tb) return;
     startNew(j, tb, today());
-    if (save(j)) { say(t(lang, 'newKhatmaDone')); setNoFresh(true); setDlg('plan'); }
+    // D-604: no plan dialog after it any more; the page shows the Settings link (the plan carries on as
+    // startNew leaves it).
+    if (save(j)) say(t(lang, 'newKhatmaDone'));
   }
   function doClear() {
     setDlg(null);
@@ -109,6 +111,8 @@ export default function Journey({ lang }: { lang: Lang }) {
   const blockedNote = note === 'blocked' || state.blocked ? <p className="msg" data-jn-blocked>{t(lang, 'journeyBlocked')}</p> : null;
   const fullNote = note === 'full' ? <p className="msg" data-jn-full>{t(lang, 'journeyFull')}</p> : null;
   const live = <p className="sr-only" role="status" aria-live="polite" data-jn-status>{msg}</p>;
+  // Kit v57 (D-605): one link to the Settings Journey group instead of the page's settings.
+  const settingsLink = <p><a className="btn jn-set-link" href={`${settingsPath(lang)}#set-g-journey`} data-jn-settings-link>{t(lang, 'jnSettingsLink')}</a></p>;
 
   // AC1, AC66: no journey (or storage blocked).
   if (state.blocked || state.kind === 'none') {
@@ -125,8 +129,7 @@ export default function Journey({ lang }: { lang: Lang }) {
     return (
       <div className="jn" data-jn-state="bad">
         <p className="msg" data-jn-unreadable>{t(lang, 'journeyUnreadable')}</p>
-        <p><button type="button" className="btn" data-jn-clear onClick={() => setDlg('clear')}>{t(lang, 'clearJourney')}</button></p>
-        {dlg === 'clear' && <ClearDialog lang={lang} onClose={() => setDlg(null)} onConfirm={doClear} />}
+        {settingsLink}
         {live}
       </div>
     );
@@ -179,7 +182,7 @@ export default function Journey({ lang }: { lang: Lang }) {
         <Bar lang={lang} r={pr.r} real />
         <p data-jn-page>{pageOf(pr.c)}</p>
         {cont}
-        <p><button type="button" className="btn" data-jn-setplan onClick={() => { setNoFresh(false); setDlg('plan'); }}>{t(lang, 'setPlan')}</button></p>
+        {settingsLink}
       </section>
     );
   }
@@ -205,42 +208,9 @@ export default function Journey({ lang }: { lang: Lang }) {
       </section>
       {j.k >= 1 && !j.f && <p data-jn-khatmas>{fillNodes(lang, 'khatmasCompleted', { n: <N n={j.k} /> })}</p>}
       <p className="jn-calm" data-jn-calm>{t(lang, 'calmLine')}</p>
-      <details className="jn-how" data-jn-how>
-        <summary>{t(lang, 'howCountedTitle')}</summary>
-        <p>{t(lang, 'howCountedBody')}</p>
-      </details>
-      <p className="jn-actions">
-        {!j.f && j.p && <button type="button" className="btn" data-jn-changeplan onClick={() => { setNoFresh(false); setDlg('plan'); }}>{t(lang, 'changePlan')}</button>}
-        {!j.f && !j.p && <button type="button" className="btn" data-jn-setplan2 onClick={() => { setNoFresh(false); setDlg('plan'); }}>{t(lang, 'setPlan')}</button>}
-        <button type="button" className="btn" data-jn-setplace onClick={() => setDlg('place')}>{t(lang, 'setPlace')}</button>
-        <button type="button" className="btn" data-jn-clear onClick={() => setDlg('clear')}>{t(lang, 'clearJourney')}</button>
-      </p>
+      {/* Kit v57 (D-601, D-605): plan, place, the note and Clear are in Settings (Journey group). */}
+      {settingsLink}
       {live}
-      {dlg === 'plan' && <PlanDialog lang={lang} j={j} r={pr.r} c={pr.c} noFresh={noFresh} onClose={() => setDlg(null)}
-        onSave={(n, freshK) => {
-          const x = fresh(); if (!x || !tb) return;
-          if (freshK) startNew(x, tb, today());
-          savePlan(x, tb, n, today());
-          if (save(x)) { setDlg(null); say(t(lang, 'planSaved')); }
-        }}
-        onRemove={() => { const x = fresh(); if (!x) return; x.p = null; x.t = null; if (save(x)) { setDlg(null); say(t(lang, 'planRemovedDone')); } }} />}
-      {dlg === 'place' && <PlaceDialog lang={lang} onClose={() => setDlg(null)}
-        onSave={(P) => {
-          if (P === 0) { setDlg('fresh-place'); return; }
-          const x = fresh(); if (!x || !tb) return;
-          setPlace(x, tb, P, today());
-          if (save(x)) {
-            setDlg(null);
-            const c = progress(tb, x.a).c;
-            if (c) say(t(lang, 'setPlaceDone', { c }));
-          }
-        }} />}
-      {dlg === 'fresh-place' && <ConfirmNew lang={lang} onClose={() => setDlg(null)} onConfirm={() => {
-        const x = fresh(); if (!x || !tb) return;
-        startNew(x, tb, today());
-        if (save(x)) { setDlg(null); say(t(lang, 'setPlaceDone', { c: 1 })); }
-      }} />}
-      {dlg === 'clear' && <ClearDialog lang={lang} onClose={() => setDlg(null)} onConfirm={doClear} />}
       {dlg === 'congrats' && <CongratsDialog lang={lang} onClose={() => setDlg(null)} onNew={() => { setTimeout(doNewKhatma, 0); }} />}
     </div>
   );
@@ -343,5 +313,68 @@ function PlaceDialog({ lang, onClose, onSave }: { lang: Lang; onClose: () => voi
         </p>
       </form>
     </Modal>
+  );
+}
+
+// Kit v57 (D-601, D-602 A): the plan and place part of the Settings Journey group: the plan line with
+// Set plan / Change plan and Set my place, using the journey page's own dialogs, checks, messages and
+// storage (rifq.journey, the journey event), so Home's card and the journey page follow at once.
+// With the journey off, unreadable or storage blocked, both are disabled with the existing message.
+export function JourneyPlan({ lang }: { lang: Lang }) {
+  const tb = journeyTables();
+  const [state, setState] = useState<Loaded | null>(null);
+  const [dlg, setDlg] = useState<'' | 'plan' | 'place' | 'fresh-place'>('');
+  const [msg, setMsg] = useState('');
+  const [note, setNote] = useState('');
+  const back = useRef<HTMLButtonElement | null>(null);
+  const refresh = () => setState(readJourney());
+  useEffect(() => {
+    refresh();
+    addEventListener('storage', refresh);
+    document.addEventListener(JOURNEY_EVENT, refresh);
+    return () => { removeEventListener('storage', refresh); document.removeEventListener(JOURNEY_EVENT, refresh); };
+  }, []);
+  if (!tb || !state) return null;
+  const say = (x: string) => { setMsg(''); requestAnimationFrame(() => setMsg(x)); };
+  const j = !state.blocked && state.kind === 'ok' ? state.j : null;
+  const usable = !!j && j.on && !j.f;
+  const why = state.blocked ? t(lang, 'journeyBlocked') : state.kind === 'bad' ? t(lang, 'journeyUnreadable') : j && !j.on ? t(lang, 'journeyPaused') : '';
+  const fresh = (): J | null => { const r = readJourney(); return !r.blocked && r.kind === 'ok' ? { ...r.j, a: new Uint8Array(r.j.a) } : null; };
+  const close = () => { setDlg(''); requestAnimationFrame(() => back.current?.focus({ preventScroll: true })); };
+  const save = (x: J): boolean => { const w = writeJourney(x); if (w === 'ok') { refresh(); announce(); return true; } setNote(t(lang, w === 'full' ? 'journeyFull' : 'journeyBlocked')); return false; };
+  const pr = j ? progress(tb, j.a) : null;
+  return (
+    <div className="set-journey-plan" data-set-journey-plan>
+      <p data-set-plan-line>{j?.p ? t(lang, 'planMine', { days: plural(lang, 'daysN', j.p.n) }) : t(lang, 'noPlan')}</p>
+      <p className="set-row-btns">
+        <button type="button" className="btn" data-set-plan disabled={!usable} aria-describedby={why ? 'set-jn-why' : undefined}
+          onClick={(e) => { back.current = e.currentTarget; setDlg('plan'); }}>{t(lang, j?.p ? 'changePlan' : 'setPlan')}</button>
+        <button type="button" className="btn" data-set-place disabled={!usable} aria-describedby={why ? 'set-jn-why' : undefined}
+          onClick={(e) => { back.current = e.currentTarget; setDlg('place'); }}>{t(lang, 'setPlace')}</button>
+      </p>
+      {why && <p className="hint" id="set-jn-why" data-set-jn-why>{why}</p>}
+      {note && <p className="msg" data-set-jn-note>{note}</p>}
+      <p className="sr-only" role="status" aria-live="polite" data-set-jn-status>{msg}</p>
+      {dlg === 'plan' && j && pr && <PlanDialog lang={lang} j={j} r={pr.r} c={pr.c} noFresh={false} onClose={close}
+        onSave={(n, freshK) => {
+          const x = fresh(); if (!x) return;
+          if (freshK) startNew(x, tb, today());
+          savePlan(x, tb, n, today());
+          if (save(x)) { close(); say(t(lang, 'planSaved')); }
+        }}
+        onRemove={() => { const x = fresh(); if (!x) return; x.p = null; x.t = null; if (save(x)) { close(); say(t(lang, 'planRemovedDone')); } }} />}
+      {dlg === 'place' && <PlaceDialog lang={lang} onClose={close}
+        onSave={(P) => {
+          if (P === 0) { setDlg('fresh-place'); return; }
+          const x = fresh(); if (!x) return;
+          setPlace(x, tb, P, today());
+          if (save(x)) { close(); const c = progress(tb, x.a).c; if (c) say(t(lang, 'setPlaceDone', { c })); }
+        }} />}
+      {dlg === 'fresh-place' && <ConfirmNew lang={lang} onClose={close} onConfirm={() => {
+        const x = fresh(); if (!x) return;
+        startNew(x, tb, today());
+        if (save(x)) { close(); say(t(lang, 'setPlaceDone', { c: 1 })); }
+      }} />}
+    </div>
   );
 }

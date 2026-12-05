@@ -36,6 +36,9 @@ import { onDeviceChange } from '../client/device-events.ts';
 import { clearTipsSeen, tipList } from '../../core/tips.ts';
 import { TipsDialog } from './Tips.tsx';
 import { DatesPart, JourneyData } from './SettingsJourney.tsx';
+import { JourneyPlan } from './Journey.tsx';
+import { mount as mountBar } from '../client/set-bar.ts';
+import { AyahHourSwitch } from './AyahHourSwitch.tsx';
 import { JOURNEY_BUILT } from '../client/flags.ts';
 import { NotesSettings, PrayerClearData, PrayerPart } from './PrayerPart.tsx';
 
@@ -69,6 +72,8 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
   const [view, setViewState] = useState<View>('scroll');
   const [viewMsg, setViewMsg] = useState('');
   useEffect(() => { setViewState(currentView()); }, []);
+  // Kit v57 (D-581): the group bar's scroll position marking (client/set-bar.ts).
+  useEffect(() => { mountBar(); }, []);
   const chooseView = (v: View) => {
     setViewState(v);
     const okV = writeView(v);
@@ -163,9 +168,12 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
   return (
     <div className="settings-screen" data-settings-screen>
       {/* Kit v54 (D-476 A, mockup P5): five groups, with a line of links to them at the top. */}
+      {/* Kit v57 (D-581, D-596 to D-598): framed links, sticky under the header, the group in view marked
+          with aria-current (client/set-bar.ts); D-602 A adds the Journey group in journey builds. */}
       <nav className="set-jump" aria-label={t(lang, 'tabSettings')} data-set-jump>
-        <a href="#set-g-reading">{t(lang, 'groupReading')}</a>
+        <a href="#set-g-reading" aria-current="true">{t(lang, 'groupReading')}</a>
         <a href="#set-g-appearance">{t(lang, 'appearance')}</a>
+        {JOURNEY_BUILT && journey && <a href="#set-g-journey">{t(lang, 'journeyTitle')}</a>}
         {JOURNEY_BUILT && journey && <a href="#set-prayer-h">{t(lang, 'prayerTimesTitle')}</a>}
         <a href="#set-g-data">{t(lang, 'groupData')}</a>
         <a href="#set-g-sources">{t(lang, 'sourcesTitle')}</a>
@@ -192,9 +200,10 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
           <p className="msg alert" role="status" aria-live="polite" data-set-view-status>{viewMsg}</p>
         </section>
       )}
+      <AyahHourSwitch lang={lang} />
       {audio && (
         <section className="set-sec" aria-labelledby="set-reciter-h" data-set-reciter>
-          <h3 id="set-reciter-h">{t(lang, 'audioReciter')}</h3>
+          <h3 id="set-reciter-h" tabIndex={-1}>{t(lang, 'audioReciter')}</h3>
           <p className="set-reciter-now" data-set-reciter-now>{reciter ? fill(lang, 'reciterChip', { name: <bdi lang={nameLang(reciter.name)} data-set-reciter-name>{reciter.name}</bdi> }) : null}</p>
           <details className="ap-more" data-set-reciter-more onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void engine?.loadReciters(lang); }}>
             <summary className="ap-summary">
@@ -238,8 +247,23 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
           ))}
         </ul>
       </section>
-      {/* RQ-011 AC100, P-19 (kit v45): Dates, after Appearance (journey builds only). */}
-      {JOURNEY_BUILT && journey && <DatesPart lang={lang} />}
+      {/* Kit v57 (D-602 A): the Journey group, after Appearance and before Prayer times: the switch,
+          the plan, the place, the dates, how progress is counted, and Clear journey. */}
+      {JOURNEY_BUILT && journey && <>
+        <h2 className="set-group-h" id="set-g-journey" tabIndex={-1}>{t(lang, 'journeyTitle')}</h2>
+        <section className="set-sec" aria-labelledby="set-g-journey" data-set-journey-group>
+          <JourneyData lang={lang} part="switch" />
+          <JourneyPlan lang={lang} />
+        </section>
+        <DatesPart lang={lang} />
+        <section className="set-sec" data-set-journey-how>
+          <details className="jn-how" data-jn-how>
+            <summary>{t(lang, 'howCountedTitle')}</summary>
+            <p>{t(lang, 'howCountedBody')}</p>
+          </details>
+          <JourneyData lang={lang} part="clear" />
+        </section>
+      </>}
       {/* Kit v47 (RQ-013 AC39, P-12): Prayer times, after Dates (journey builds only). */}
       {JOURNEY_BUILT && journey && <PrayerPart lang={lang} />}
       <h2 className="set-group-h" id="set-g-data" tabIndex={-1}>{t(lang, 'groupData')}</h2>
@@ -254,7 +278,6 @@ export default function SettingsScreen({ lang, counts, names, audio, tafseer = f
         {/* D-478 A: the privacy sentence once on this page, where the data is managed. */}
         <p className="hint" data-set-privacy>{t(lang, 'bookmarksNote')}</p>
         {/* RQ-011 AC3, AC62 (kit v45): the journey switch and Clear journey data. */}
-        {JOURNEY_BUILT && journey && <JourneyData lang={lang} />}
         {/* Kit v47 (RQ-012 AC42; RQ-013 AC55, AC78): notes, then Clear prayer times data. */}
         {JOURNEY_BUILT && journey && <NotesSettings lang={lang} counts={counts} />}
         {JOURNEY_BUILT && journey && <PrayerClearData lang={lang} />}

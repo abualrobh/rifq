@@ -52,7 +52,8 @@ export function DatesPart({ lang }: { lang: Lang }) {
   );
 }
 
-export function JourneyData({ lang }: { lang: Lang }) {
+// Kit v57 (D-602 A): `part` splits it in the Settings Journey group: the switch first, Clear last.
+export function JourneyData({ lang, part = 'all' }: { lang: Lang; part?: 'all' | 'switch' | 'clear' }) {
   const [st, setSt] = useState<Loaded | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState('');
@@ -86,14 +87,14 @@ export function JourneyData({ lang }: { lang: Lang }) {
   const hasData = !st.blocked && st.kind !== 'none';
   return (
     <div className="set-journey" data-set-journey>
-      <button ref={sw} type="button" role="switch" className="switch" aria-checked={on} data-journey-switch onClick={toggle} disabled={!st.blocked && st.kind === 'bad'}>
+      {part !== 'clear' && <><button ref={sw} type="button" role="switch" className="switch" aria-checked={on} data-journey-switch onClick={toggle} disabled={!st.blocked && st.kind === 'bad'}>
         <span className="switch-label">{t(lang, 'journeySwitch')}</span>
         <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
       </button>
       {j && !j.on && <p className="hint" data-set-journey-paused>{t(lang, 'journeyPaused')}</p>}
       {!st.blocked && st.kind === 'bad' && <p className="msg" data-set-journey-bad>{t(lang, 'journeyUnreadable')}</p>}
-      {note && <p className="msg" data-set-journey-note>{note}</p>}
-      {hasData && <p><button ref={clr} type="button" className="btn" data-set-clear-journey onClick={() => setConfirm(true)}>{t(lang, 'clearJourney')}</button></p>}
+      {note && <p className="msg" data-set-journey-note>{note}</p>}</>}
+      {part !== 'switch' && hasData && <p><button ref={clr} type="button" className="btn" data-set-clear-journey onClick={() => setConfirm(true)}>{t(lang, 'clearJourney')}</button></p>}
       {confirm && <ClearDialog lang={lang} onClose={() => setConfirm(false)} onConfirm={() => {
         setConfirm(false);
         if (removeJourney()) { refresh(); announce(); say(t(lang, 'clearJourneyDone')); requestAnimationFrame(() => sw.current?.focus({ preventScroll: true })); }
