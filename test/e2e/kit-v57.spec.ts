@@ -190,8 +190,8 @@ test('V57-06 (D-581, D-596, D-597, D-598, SG1 to SG5): the Settings bar: framed,
   expect(hb.y).toBeGreaterThanOrEqual(bb.y + bb.height - 1);
   expect((await bar.boundingBox())!.height, 'SG5: no size change').toBeCloseTo(h0, 0);
   // At the bottom the last group is current.
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForTimeout(600);
+  await page.mouse.wheel(0, 30000);
+  await page.waitForTimeout(800);
   await expect(bar.locator('a').last()).toHaveAttribute('aria-current', 'true');
   // D-598: 320 px with 200% text: one line, scrolling inside, no page scroll.
   await page.setViewportSize({ width: 320, height: 700 });

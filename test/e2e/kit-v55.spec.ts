@@ -595,9 +595,9 @@ for (const lang of LANGS) {
     await expect(page.locator('[data-ah-card]')).toBeVisible();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     const di = await page.evaluate(() => document.documentElement.getAttribute('data-dod'));
     expect(['0', '1']).toContain(di);
-    expect([4, 101]).toContain(Number(await page.locator(`.du-dod-i[data-dod-i="${di}"] [data-du-item]`).getAttribute('data-du-item')));
-    // The hub: two lists, the Quranic duas card under the duas.
+    // The hub: two lists, the Quranic duas card under the duas; kit v57 (D-579): the dua of the day is here.
     await page.goto(`${home(lang)}duas/`);
+    expect([4, 101]).toContain(Number(await page.locator(`.du-dod-i[data-dod-i="${di}"] [data-du-item]`).getAttribute('data-du-item')));
     await hydrated(page);
     await expect(page.locator('section[data-du-tag]')).toHaveCount(2);
     await expect(page.locator('#du-duas-h')).toHaveText(t(lang, 'duasCardDuas'));
@@ -613,7 +613,7 @@ for (const lang of LANGS) {
     // The Settings switch turns the dua of the day off on the next load, and on again.
     await page.goto(`${home(lang)}settings/`);
     await hydrated(page);
-    const sw = page.locator('[data-du-dod-switch]');
+    const sw = page.locator('[data-ah-switch]');
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -622,8 +622,8 @@ for (const lang of LANGS) {
     await expect(page.locator('[data-ah-card]')).toBeHidden();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     await page.goto(`${home(lang)}settings/`);
     await hydrated(page);
-    await page.locator('[data-du-dod-switch]').click();
-    await expect(page.locator('[data-du-dod-switch]')).toHaveAttribute('aria-checked', 'true');
+    await page.locator('[data-ah-switch]').click();
+    await expect(page.locator('[data-ah-switch]')).toHaveAttribute('aria-checked', 'true');
     await page.goto(home(lang));
     await hydrated(page);
     await expect(page.locator('[data-ah-card]')).toBeVisible();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
@@ -676,9 +676,9 @@ for (const lang of LANGS) {
     // 4. The switch off (Settings), then Home by the tab: no card; on again: the card.
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
     await hydrated(page);
-    await expect(page.locator('astro-island:not([ssr]) [data-du-dod-switch]')).toHaveCount(1);
-    await page.locator('[data-du-dod-switch]').click();
-    await expect(page.locator('[data-du-dod-switch]')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('astro-island:not([ssr]) [data-ah-switch]')).toHaveCount(1);
+    await page.locator('[data-ah-switch]').click();
+    await expect(page.locator('[data-ah-switch]')).toHaveAttribute('aria-checked', 'false');
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
     await expect(page).toHaveURL(atHome);
     await hydrated(page);
@@ -686,8 +686,8 @@ for (const lang of LANGS) {
     expect((await marks()).dod).toBeNull();
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
     await hydrated(page);
-    await expect(page.locator('astro-island:not([ssr]) [data-du-dod-switch]')).toHaveCount(1);
-    await page.locator('[data-du-dod-switch]').click();
+    await expect(page.locator('astro-island:not([ssr]) [data-ah-switch]')).toHaveCount(1);
+    await page.locator('[data-ah-switch]').click();
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
     await hydrated(page);
     await expect(shown()).toBeVisible();

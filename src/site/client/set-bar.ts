@@ -1,7 +1,7 @@
 // Kit v57 (D-581, D-596 to D-598): the Settings group bar. One IntersectionObserver watches the group
 // headings crossing a line 8 px under the sticky bar (D-597) and a sentinel at the end of the page;
 // the current group's link gets aria-current="true" (not announced) and is scrolled into view inside
-// the bar. A tap selects its link at once and holds the selection until the scroll settles. If the
+// the bar. A tap selects its link at once and keeps it until the reader scrolls again. If the
 // bar is taller than 20% of the screen (large text), it stops being sticky there (D-598 C).
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cleanup: (() => void) | null = null;
@@ -45,7 +45,7 @@ export function mount(): void {
   }, { rootMargin: `-${Math.round(lineY())}px 0px 0px 0px`, threshold: [0, 1] });
   heads.forEach((h) => io.observe(h));
   io.observe(end);
-  const settle = () => { hold = 0; update(); };
+  const settle = () => { clearTimeout(hold); hold = 0; update(); };
   const onClick = (e: MouseEvent) => {
     const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
     if (!a || !bar.contains(a) || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -53,16 +53,18 @@ export function mount(): void {
     if (!h) return;
     e.preventDefault();
     select(links.indexOf(a));
+    // The tapped link stays selected until the reader scrolls again (so a group too near the end to
+    // reach the line is not replaced by the last one, SG4).
     clearTimeout(hold);
-    hold = window.setTimeout(settle, 900);
+    hold = -1;
     h.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
     history.replaceState(history.state, '', a.hash);
     if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
     h.focus({ preventScroll: true });
   };
-  const onEnd = () => { if (hold) { clearTimeout(hold); hold = window.setTimeout(settle, 150); } };
+  const onUser = (e: Event) => { if (hold && (!(e instanceof KeyboardEvent) || ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key))) settle(); };
   bar.addEventListener('click', onClick);
-  addEventListener('scrollend', onEnd);
+  for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, onUser, { passive: true });
   addEventListener('resize', size);
   // A page opened at a group (a link such as jnSettingsLink, D-605): its heading gets focus, and its
   // link is selected (JS8).
@@ -73,8 +75,8 @@ export function mount(): void {
       fromHash.scrollIntoView({ block: 'start' });
       if (!fromHash.hasAttribute('tabindex')) fromHash.setAttribute('tabindex', '-1');
       fromHash.focus({ preventScroll: true });
-      if (i >= 0) { select(i); clearTimeout(hold); hold = window.setTimeout(settle, 600); }
+      if (i >= 0) { select(i); clearTimeout(hold); hold = -1; }
     });
   } else update();
-  cleanup = () => { io.disconnect(); end.remove(); bar.removeEventListener('click', onClick); removeEventListener('scrollend', onEnd); removeEventListener('resize', size); cleanup = null; };
+  cleanup = () => { io.disconnect(); end.remove(); bar.removeEventListener('click', onClick); for (const ev of ['wheel', 'touchmove', 'keydown']) removeEventListener(ev, onUser); removeEventListener('resize', size); cleanup = null; };
 }
