@@ -54,7 +54,8 @@ function SavedAudio({ lang }: { lang: Lang }) {
     <div className="du-audio-set" role="group" aria-labelledby="du-audio-h" data-du-audio-settings>
       <h4 id="du-audio-h">{t(lang, 'duaAudioSettingsTitle')}</h4>
       <p data-du-audio-count>{t(lang, 'duaAudioSettingsCount', { n: sum?.chapters ?? 0, size: mb(sum?.bytes ?? 0) })}</p>
-      {sum?.usage != null && <p className="hint" dir="ltr" data-du-audio-estimate>{mb(sum.usage)}{sum.quota != null ? ` / ${mb(sum.quota)}` : ''} MB</p>}
+      {/* The line is always there (a no-break space until the estimate arrives), so nothing below moves. */}
+      <p className="hint" dir="ltr" data-du-audio-estimate>{sum?.usage != null ? `${mb(sum.usage)}${sum.quota != null ? ` / ${mb(sum.quota)}` : ''} MB` : '\u00a0'}</p>
       {!!sum && !sum.blocked && sum.chapters > 0 && <p><button type="button" className="btn" onClick={() => setAsk(true)} data-du-audio-clear>{t(lang, 'duaAudioClear')}</button></p>}
       <p className="sr-only" role="status" aria-live="polite" data-du-audio-status>{msg}</p>
       {ask && <Confirm lang={lang} keys={['duaAudioClearTitle', 'duaAudioClearBody', 'duaAudioClear']} onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); void mod.current?.clearSaved().then(() => { setMsg(t(lang, 'duaAudioCleared')); read(); }); }} />}
