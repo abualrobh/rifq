@@ -1,0 +1,57 @@
+// Kit v57 (D-579, D-583, D-587, D-592): the build's part of the ayah of the hour. The list (private,
+// made by scripts/ayah-hour-measure.ts) must be for this Quran file and today's fonts and number style;
+// the day files are written from the approved file's bytes and checked back byte for byte (AH5).
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { AH_DIR, AH_FONT_PX, AH_FORMAT, AH_LINE_HEIGHT, AH_PER_FILE, AH_TEXT_WIDTH, fileCount, type AyahHourList, type DayFile } from '../src/core/ayah-hour.ts';
+import { FONT_FILES, numberCss } from './ayah-hour-measure.ts';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
+
+export function ayahHourProblems(list: AyahHourList, sourceSha: string): string[] {
+  const p: string[] = [];
+  if (list.format !== AH_FORMAT || list.v !== 1) p.push('format');
+  if (list.source !== sourceSha) p.push('source (another Quran file)');
+  const st = list.settings;
+  if (st.textWidth !== AH_TEXT_WIDTH || st.fontPx !== AH_FONT_PX || st.lineHeight !== AH_LINE_HEIGHT) p.push('card box (width, size or line height changed)');
+  for (const f of FONT_FILES) if (st.fonts[f] !== sha(readFileSync(join(ROOT, f)))) p.push(`font ${f}`);
+  if (st.numberCss !== sha(numberCss())) p.push('ayah number style');
+  if (!list.items.length || list.items.some((x) => x.lines < 1 || x.lines > 3)) p.push('items');
+  if (list.items.some((x) => x.s === 1 && x.a === 1)) p.push('1:1 is in the list (D-586)');
+  const o = [...list.order].sort((a, b) => a - b);
+  if (o.length !== list.items.length || o.some((v, i) => v !== i)) p.push('order is not a permutation');
+  return p;
+}
+
+export function ayahHourCheck(path: string, sourceSha: string, log: (o: object) => void) {
+  const raw = readFileSync(path);
+  const list = JSON.parse(raw.toString('utf8')) as AyahHourList;
+  const problems = ayahHourProblems(list, sourceSha);
+  const perLines = [1, 2, 3].map((k) => list.items.filter((x) => x.lines === k).length);
+  const out = { list, sha: sha(raw), perLines };
+  log({ step: 'ayah-hour', n: list.items.length, perLines, seed: list.seed, listSha256: out.sha, engines: list.settings.engines, fonts: list.settings.fonts, oneWordLeftOut: list.rules.oneWordLeftOut, problems });
+  if (problems.length) { process.exitCode = 2; throw new Error(`ayah of the hour list does not fit this build (measure again): ${problems.join('; ')}`); }
+  return out;
+}
+
+export function writeAyahHourFiles(site: string, list: AyahHourList, quran: { sora: number; aya_no: number }[], slices: Buffer[], log: (o: object) => void) {
+  const at = new Map(quran.map((q, i) => [`${q.sora}:${q.aya_no}`, i]));
+  const dir = join(site, AH_DIR);
+  mkdirSync(dir, { recursive: true });
+  const n = fileCount(list.items.length);
+  let mismatches = 0, entries = 0;
+  for (let k = 0; k < n; k++) {
+    const ids = list.order.slice(k * AH_PER_FILE, (k + 1) * AH_PER_FILE);
+    const f: DayFile = { v: 1, k, items: ids.map((i) => { const it = list.items[i]; return { s: it.s, a: it.a, t: slices[at.get(`${it.s}:${it.a}`)!].toString('utf8') }; }) };
+    writeFileSync(join(dir, `${k}.json`), JSON.stringify(f));
+    // AH5: read back; each text equals the approved file's bytes.
+    const back = JSON.parse(readFileSync(join(dir, `${k}.json`), 'utf8')) as DayFile;
+    for (const it of back.items) { entries++; if (!Buffer.from(it.t, 'utf8').equals(slices[at.get(`${it.s}:${it.a}`)!])) mismatches++; }
+  }
+  const ok = mismatches === 0 && entries === list.items.length;
+  log({ step: 'ayah-hour-files', files: n, entries, mismatches, ok });
+  return { files: n, ok };
+}

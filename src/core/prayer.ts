@@ -107,6 +107,10 @@ export type DayTimes = { date: Ymd; times: Record<PrayerName, Date | null>; rama
 export type Calc = (lat: number, lon: number, date: Ymd, m: Method, hanafi: boolean, ishaPlus: number) => Record<PrayerName, Date>;
 // Next prayer (Definitions, P-4: never Sunrise).
 export const FIVE = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
+// Kit v57 (D-624): on a Friday at the chosen place (its date, judged in the place's time zone, D-366),
+// Dhuhr is named Jumu'ah everywhere prayer names show; the time and icon are Dhuhr's.
+export const isFriday = (x: Ymd) => new Date(Date.UTC(x.y, x.m - 1, x.d, 12)).getUTCDay() === 5;
+export const prayerKey = (k: PrayerName, day?: Ymd | null): string => (k === 'dhuhr' && day && isFriday(day) ? 'prayerJumuah' : PRAYER_KEYS[k]);
 // D-462 A (kit v51.1): `now` is set for NOW_MIN minutes after one of the five begins (never
 // Sunrise): that prayer stays the highlighted item and shows prayerNow in place of the countdown.
 export type Next = { name: PrayerName; at: Date; tomorrow: boolean; now?: boolean } | null;

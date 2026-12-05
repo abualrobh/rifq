@@ -234,7 +234,8 @@ for (const lang of LANGS) {
     // AC21: direction, no Quran text on home.
     expect(await page.evaluate(() => document.documentElement.dir)).toBe(lang === 'ar' ? 'rtl' : 'ltr');
     // No ayah on Home outside the dua of the day (kit v55: a release with approved duas shows it, D-437).
-    expect(await page.locator('p.ayah').evaluateAll((ps) => ps.filter((p) => !p.closest('[data-du-dod]')).length)).toBe(0);
+    // Kit v57 (D-579): the ayah of the hour is the one ayah on Home.
+    expect(await page.locator('p.ayah').evaluateAll((ps) => ps.filter((p) => !p.closest('[data-du-dod]') && !p.closest('[data-ah-card]')).length)).toBe(0);
     await noOverflow(page);
     // The card opens the reader at that ayah.
     await card.click();
@@ -388,7 +389,8 @@ for (const lang of LANGS) {
     const duas = (await page.locator('[data-du-settings]').count()) ? [t(lang, 'duasHubTitle')] : [];
     // Kit v54 (D-476 A): five groups (h2), the parts under them (h3); Prayer times keeps its h2.
     const prayer = (await page.locator('[data-set-prayer]').count()) ? [t(lang, 'prayerSettingsPart')] : [];
-    expect(heads).toEqual([t(lang, 'groupReading'), t(lang, 'appearance'), ...prayer, t(lang, 'groupData'), t(lang, 'sourcesTitle')]);
+    // Kit v57 (D-602 A): the Journey group after Appearance in journey builds.
+    expect(heads).toEqual([t(lang, 'groupReading'), t(lang, 'appearance'), ...(prayer.length ? [t(lang, 'journeyTitle')] : []), ...prayer, t(lang, 'groupData'), t(lang, 'sourcesTitle')]);
     const h3 = await page.locator('.settings-screen h3').allTextContents();
     const want = [t(lang, 'textSize'), ...view, t(lang, 'audioReciter'), t(lang, 'themeLabel'), t(lang, 'interfaceLanguage'), ...dates.filter((x) => x === t(lang, 'dateCalendar')), t(lang, 'deviceData'), ...duas];
     expect(h3.filter((x) => want.includes(x))).toEqual(want);

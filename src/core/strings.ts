@@ -259,6 +259,10 @@ const ar0 = {
   tafseerPanelTitle: 'التفسير · {name} {a}',
   closeTafseer: 'إغلاق التفسير',
   reciterChip: 'القارئ: {name}',
+  reciterChangeLink: 'تغيير القارئ من الإعدادات',
+  settingAyahHour: 'إظهار آية الساعة في الرئيسية',
+  ayahHourTitle: 'آية الساعة',
+  duaRef: '{surah} {a}',  // kit v57: moved from the duas strings (used by the ayah of the hour, D-623)
   // Kit v39, D-208 C (RQ-008 AC43): the Tafseer previous and next buttons show the target ayah as
   // their visible label (the existing audioNowAyah, «الآية {a}»); these are their accessible names,
   // which keep the direction and contain the visible label (WCAG 2.5.3). Not in RQ-008's table: new
@@ -455,6 +459,7 @@ const arJourney = {
   changePlan: 'تغيير الخطة',
   setPlan: 'ضع خطة ختمة',
   clearJourney: 'مسح بيانات الرحلة',
+  jnSettingsLink: 'إعدادات الرحلة',
   journeyDeviceOnly: 'تُحفظ على جهازك فقط',
   safariNote: 'قد يحذف Safari هذه البيانات بعد 7 أيام من استخدامه دون فتح التطبيق. يقلّ ذلك إذا أضفت التطبيق إلى الشاشة الرئيسية.',
   howCountedTitle: 'كيف يُحسب التقدّم؟',
@@ -588,6 +593,7 @@ const arPrayer = {
   prayerFajr: 'الفجر',
   prayerSunrise: 'الشروق',
   prayerDhuhr: 'الظهر',
+  prayerJumuah: 'الجمعة',
   prayerAsr: 'العصر',
   prayerMaghrib: 'المغرب',
   prayerIsha: 'العشاء',
@@ -699,7 +705,6 @@ const arDuas = {
   hisnTextLabel: 'النص كما في المصدر',
   duaTextLabel: 'نص الآية',
   duaTextLabelMany: 'نص الآيات',
-  duaRef: '{surah} {a}',
   duaRefRange: '{surah} {a}–{b}',
   duaOpen: 'افتح {ref} في صفحة القراءة',
   repeatCount: 'التكرار: {n}',
@@ -734,8 +739,8 @@ const arDuas = {
   shareHisnRef: 'حصن المسلم {n}',
   shareHisnSource: 'المصدر: hisnmuslim.com',
   duaOfDayTitle: 'دعاء اليوم',
-  duaOfDayMore: 'كل الأدعية والأذكار',
-  settingDuaOfDay: 'إظهار دعاء اليوم في الرئيسية',
+  duaMore: '… المزيد',
+  duaLess: 'أقل',
   // Kit v54 (D-492 A): the two Home cards after Hamzeh's chapter tags (built, off until the tags exist). DRAFT for B-09.
   duasCardDuas: 'الأدعية',
   duasCardAdhkar: 'الأذكار',
@@ -745,7 +750,7 @@ const arDuas = {
   devReviewRemove: 'حذف',
   // Privacy page item (RQ-014 "Personal data"): a PLACEHOLDER draft for D-099, shown only in builds
   // with the duas and marked as a draft there; Hamzeh writes or approves the final wording.
-  pvDuas: 'يحفظ التطبيق على هذا الجهاز فقط أرقام الأدعية والأذكار التي تحفظها، واختيارك لإظهار دعاء اليوم. عند المشاركة يُسلَّم النص إلى التطبيق الذي تختاره، ولا يُرسل التطبيق شيئًا عن ذلك.',
+  pvDuas: 'يحفظ التطبيق على هذا الجهاز فقط أرقام الأدعية والأذكار التي تحفظها، واختيارك لإظهار آية الساعة. عند المشاركة يُسلَّم النص إلى التطبيق الذي تختاره، ولا يُرسل التطبيق شيئًا عن ذلك.',  // kit v57: D-625 row 606 (also the D-099 approval for this text)
 };
 
 const en0: typeof ar0 = {
@@ -975,6 +980,10 @@ const en0: typeof ar0 = {
   tafseerPanelTitle: 'Tafseer · {name} {a}',
   closeTafseer: 'Close Tafseer',
   reciterChip: 'Reciter: {name}',
+  reciterChangeLink: 'Change the reciter in Settings',
+  settingAyahHour: 'Show the ayah of the hour on Home',
+  ayahHourTitle: 'Ayah of the hour',
+  duaRef: '{surah} {a}',
   // Kit v39, D-208 C (see the Arabic block).
   prevAyahTo: 'Previous ayah: Ayah {a}',
   nextAyahTo: 'Next ayah: Ayah {a}',
@@ -1144,6 +1153,7 @@ const enJourney: typeof arJourney = {
   changePlan: 'Change plan',
   setPlan: 'Set a khatma plan',
   clearJourney: 'Clear journey data',
+  jnSettingsLink: 'Journey settings',
   journeyDeviceOnly: 'Kept on your device only',
   safariNote: 'Safari may delete this data after 7 days of Safari use without opening the app. This is less likely if you add the app to your Home Screen.',
   howCountedTitle: 'How is progress counted?',
@@ -1272,6 +1282,7 @@ const enPrayer: typeof arPrayer = {
   prayerFajr: 'Fajr',
   prayerSunrise: 'Sunrise',
   prayerDhuhr: 'Dhuhr',
+  prayerJumuah: "Jumu'ah",
   prayerAsr: 'Asr',
   prayerMaghrib: 'Maghrib',
   prayerIsha: 'Isha',
@@ -1378,7 +1389,6 @@ const enDuas: typeof arDuas = {
   hisnTextLabel: 'Text as in the source',
   duaTextLabel: 'Text of the ayah',
   duaTextLabelMany: 'Text of the ayat',
-  duaRef: '{surah} {a}',
   duaRefRange: '{surah} {a}–{b}',
   duaOpen: 'Open {ref} in the reader',
   repeatCount: 'Repeat: {n}',
@@ -1413,13 +1423,13 @@ const enDuas: typeof arDuas = {
   shareHisnRef: 'Hisn al-Muslim {n}',
   shareHisnSource: 'Source: hisnmuslim.com',
   duaOfDayTitle: 'Dua of the day',
-  duaOfDayMore: 'All duas and adhkar',
-  settingDuaOfDay: 'Show the dua of the day on Home',
+  duaMore: 'See more',
+  duaLess: 'See less',
   duasCardDuas: 'Duas', // Kit v54 (D-492 A), DRAFT for B-09
   duasCardAdhkar: 'Adhkar',
   devReviewOk: 'OK', // Kit v52 (D-468 B)
   devReviewRemove: 'Remove',
-  pvDuas: 'the app keeps the numbers of the duas and adhkar you save, and your choice to show the dua of the day, on this device only; sharing hands the text to the app you choose; the app sends nothing about it.',
+  pvDuas: 'The app keeps the numbers of the duas and adhkar you save, and your choice to show the ayah of the hour, on this device only; sharing hands the text to the app you choose; the app sends nothing about it.',
 };
 
 // Kit v56 (RQ-014 v1.3, D-582): the duas audio strings, exactly as approved (rows 1 to 33, 39 keys),

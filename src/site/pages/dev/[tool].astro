@@ -8,7 +8,7 @@ import EnCoverage from '../../islands/EnCoverage.tsx';
 import { counts, dev, record, surahs, textCheck } from '../../lib/data';
 // Kit v44: text-check only when the record names the D-045 development file to compare with (the
 // official record does); never in a release build (textCheck is null there).
-export const getStaticPaths = () => (dev ? [{ params: { tool: 'verify-text' } }, { params: { tool: 'font-check' } }, { params: { tool: 'quote-check' } }, { params: { tool: 'tafseer-en-coverage' } }, ...(textCheck ? [{ params: { tool: 'text-check' } }] : [])] : []);
+export const getStaticPaths = () => (dev ? [{ params: { tool: 'verify-text' } }, { params: { tool: 'font-check' } }, { params: { tool: 'clock' } }, { params: { tool: 'quote-check' } }, { params: { tool: 'tafseer-en-coverage' } }, ...(textCheck ? [{ params: { tool: 'text-check' } }] : [])] : []);
 const { tool } = Astro.params;
 // Font check: a fixed set of ayat, taken from the approved file at build time.
 const WANT = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7], [2, 255], [2, 282], [112, 1], [112, 2], [112, 3], [112, 4]];
@@ -78,6 +78,32 @@ const rows = WANT.map(([s, a]) => surahs[s - 1]?.items[a - 1]).filter((x) => !!x
           </li>
         ))}
       </ol>
+    </>
+  )}
+  {tool === 'clock' && (
+    <>
+      <h1 class="surah-title">Kit v57: clock shift for checks (development builds only)</h1>
+      <p>Shifts RIFQ's clock in this browser tab only (sessionStorage), for the Friday check (D-624: Dhuhr named Jumu'ah) and the ayah of the hour (D-579). Open Home, Daily or the prayer settings in the same tab after setting it. Closing the tab ends it. A release build has no shift at all.</p>
+      <p>Clock now: <output data-clock-now>-</output></p>
+      <p class="dev-clock-acts">
+        <button type="button" class="btn" data-clock-friday>Next Friday, 12:30 device time</button>
+        <button type="button" class="btn" data-clock-hour>Plus one hour</button>
+        <button type="button" class="btn" data-clock-clear>Clear the shift</button>
+      </p>
+      <p><a href="/">Home</a> · <a href="/daily/">Daily</a> · <a href="/en/">Home (English)</a></p>
+      <script>
+        import { DEV_SHIFT_KEY, devNow, devShift } from '../../client/dev-clock.ts';
+        const out = document.querySelector('[data-clock-now]');
+        const show = () => { if (out) out.textContent = `${devNow().toString()} (shift ${Math.round(devShift() / 60000)} min)`; };
+        const set = (ms: number) => { try { if (ms) sessionStorage.setItem(DEV_SHIFT_KEY, String(ms)); else sessionStorage.removeItem(DEV_SHIFT_KEY); } catch { /* blocked */ } show(); };
+        document.querySelector('[data-clock-friday]')?.addEventListener('click', () => {
+          const now = new Date(); const t = new Date(now); t.setDate(now.getDate() + ((5 - now.getDay() + 7) % 7 || 7)); t.setHours(12, 30, 0, 0);
+          set(t.getTime() - now.getTime());
+        });
+        document.querySelector('[data-clock-hour]')?.addEventListener('click', () => set(devShift() + 3600000));
+        document.querySelector('[data-clock-clear]')?.addEventListener('click', () => set(0));
+        show();
+      </script>
     </>
   )}
 </Layout>

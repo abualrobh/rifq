@@ -9,13 +9,22 @@ import Layout from '../layouts/Layout.astro';
 import DuasHubFilter from '../islands/DuasHub.tsx';
 import DuasHubRow from './DuasHubRow.astro';
 import { t, homePath, duasPath, duasQuranPath, type Lang } from '../../core/strings.ts';
-import { duas } from '../lib/duas';
+import { duas, itemById } from '../lib/duas';
+import DuaItem from './DuaItem.astro';
+import DuasActions from '../islands/DuasActions.tsx';
+import { audioOn } from '../lib/data';
+import { iconSvg } from '../../core/icons.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const list = (duas?.chapters ?? []).filter((c) => c.shown > 0);
 const quranCount = duas?.counts.quran ?? 0;
 const tags = duas?.tags ?? null;
+// Kit v57 (D-579, D-590, D-591): the dua of the day moved here from Home: every pool item is in the
+// HTML, hidden; the early script sets html[data-dod] (always, no switch here) and one inline style
+// shows that item. A tall item is clamped to 3 lines with «duaMore» to open it in place (DuasActions).
+const pool = duas ? duas.pool : [];
+const dodCss = pool.map((_, i) => `:root[data-dod="${i}"] .du-dod-i[data-dod-i="${i}"]{display:block}`).join('');
 ---
 <Layout lang={lang} title={`${t(lang, 'duasHubTitle')} - ${t(lang, 'siteName')}`} alt={duasPath(other)} tab="home" duasFooter>
   <div class="du-page" data-du-hub>
@@ -25,6 +34,14 @@ const tags = duas?.tags ?? null;
       <h1 class="home-title du-title" tabindex="-1" data-du-h>{t(lang, 'duasHubTitle')}</h1>
     </div>
     {lang === 'en' && <p class="du-en-note" data-du-en-note>{t(lang, 'duasEnNote')}</p>}
+    {pool.length > 0 && <>
+      <style is:inline set:html={dodCss}></style>
+      <section class="du-dod" aria-labelledby="du-dod-h" data-du-dod>
+        <h2 id="du-dod-h"><Fragment set:html={iconSvg('duas')} />{t(lang, 'duaOfDayTitle')}</h2>
+        {pool.map((id, i) => <div class="du-dod-i" data-dod-i={i}><DuaItem lang={lang} item={itemById(id)!} n={1} total={1} audio={audioOn} home clamp /></div>)}
+      </section>
+      <DuasActions lang={lang} client:idle />
+    </>}
     {/* Kit v54 (D-492 A): with Hamzeh's chapter tags, two lists: the duas (with the Quranic duas card
         first) and the adhkar, each under its own heading, one filter for both. Without tags, one list. */}
     {tags

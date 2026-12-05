@@ -24,6 +24,7 @@ import { missingGates } from '../src/core/duas-audio-gates.ts';
 import { hisnAudio } from './duas.ts';
 import { buildSync } from 'esbuild';
 import { gzipSync } from 'node:zlib';
+import { ayahHourCheck, writeAyahHourFiles } from './ayah-hour-build.ts';
 import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
 import { checkBasmalaBuilt } from './basmala-check.ts';
 import { pagesWithIds, stringsWithIds } from './decision-ids.ts';
@@ -159,7 +160,7 @@ export type AudioOpts = { on: boolean; record?: string };
 // saving) and, for a release, the approving fingerprints of hisn-audio.json and the overrides.
 export type DuasAudioOpts = { on: boolean; overrides?: string; sizes?: string; approval?: string };
 
-export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null, duasOpts: DuasOpts | null = null, da: DuasAudioOpts = { on: false }) {
+export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null, duasOpts: DuasOpts | null = null, da: DuasAudioOpts = { on: false }, ahList: string | null = null) {
   const t0 = performance.now();
   recordPath = resolve(recordPath); outDir = resolve(outDir);
   const log = (o: object) => console.log(JSON.stringify(o));
@@ -277,6 +278,10 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   if (!duasOpts) log({ step: 'duas', left: 'out', reason: 'no --duas' });
   process.env.RIFQ_DUAS = duas ? 'on' : 'off';
   process.env.RIFQ_DUAS_VIEW = duas ? duas.path : '';
+  // Kit v57 (D-579, D-583, D-592): the ayah of the hour, only with --ayah-hour <list> (made by
+  // scripts/ayah-hour-measure.ts for this Quran file and these fonts; refused otherwise).
+  const ah = ahList ? ayahHourCheck(resolve(ahList), l.sha256 ?? '', log) : null;
+  process.env.RIFQ_AH_N = ah ? String(ah.list.items.length) : '0';
   const dAudio = duasAudioPart(da, duasOpts, duas, au.on, mode, outDir, log);
   process.env.RIFQ_DUAS_AUDIO = dAudio ? 'on' : 'off';
   process.env.RIFQ_DUAS_AUDIO_MAP = dAudio ? dAudio.mapPath : '';
@@ -305,6 +310,7 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   const devMedia = mode !== 'release' && duas?.view.audio?.length ? { path: '/dev/duas-audio-check/', origins: audioOrigins(duas.view.audio) } : null;
   // Kit v56 (D-572 A, P-17): the id -> URL map the pages load on first use, and the duas service worker
   // (one static file per interface, named after this build's files), only with --duas-audio.
+  const ahFiles = ah ? writeAyahHourFiles(join(outDir, 'site'), ah.list, src.list, src.slices, log) : null;
   const swInfo = dAudio ? writeDuasAudioFiles(join(outDir, 'site'), dAudio.mapPath, log) : null;
   // Kit v56 (D-600 B): with --duas-audio, media-src adds the host and blob: on every page, connect-src
   // the host on the duas pages only (scripts/headers.ts, the one switch point).
@@ -392,7 +398,7 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // Kit v56 (AC92, AC137): without --duas-audio no audio file is served; with it, no page holds a URL
   // of the host's files (P-17: ids only; the map JSON is the one file with them). AC139: sizes.
   const audioBad = checkDuasAudioBuilt(join(outDir, 'site'), !!dAudio, log);
-  const bad0 = !bas.ok || audioBad || idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  const bad0 = !bas.ok || audioBad || (ahFiles !== null && !ahFiles.ok) || idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the
@@ -461,7 +467,7 @@ export default makeWorker(idx as ArrayBuffer, withWorkerData(cfg, data as ArrayB
     mode, gate: gateOn, tafseer: tf.on, fingerprintEntries: fingerprints?.entries.length ?? 0, record: cfg.record, sourceSha256: l.sha256, indexSha256: sha256(idx.buf), index: idx.stats,
     rulesAwaitingD012Reviewer: RULES_AWAITING_D012_REVIEWER,
     bytes: reports.map((r) => ({ route: r.route, pages: r.pages, ayat: r.ayat, equal: r.equal, mismatches: r.mismatches, refErrors: r.refErrors })),
-    clientJs: js, csp: hdr.csp, duasAudio: dAudio ? { report: dAudio.report, hisnAudioSha256: dAudio.sha, overridesSha256: dAudio.overridesSha, serviceWorker: swInfo } : null, seconds: Math.round((performance.now() - t0) / 10) / 100,
+    clientJs: js, csp: hdr.csp, ayahHour: ah ? { n: ah.list.items.length, listSha256: ah.sha, perLines: ah.perLines, seed: ah.list.seed, engines: ah.list.settings.engines, fonts: ah.list.settings.fonts, files: ahFiles?.files ?? 0 } : null, duasAudio: dAudio ? { report: dAudio.report, hisnAudioSha256: dAudio.sha, overridesSha256: dAudio.overridesSha, serviceWorker: swInfo } : null, seconds: Math.round((performance.now() - t0) / 10) / 100,
   };
   mkdirSync(join(outDir, 'reports'), { recursive: true });
   writeFileSync(join(outDir, 'reports', 'build-summary.json'), JSON.stringify(summary, null, 2));
@@ -602,7 +608,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dav = opt('--duas-audio') ?? 'off';
   if (dav !== 'on' && dav !== 'off') throw new Error('--duas-audio must be on or off');
   const da: DuasAudioOpts = { on: dav === 'on', overrides: opt('--duas-audio-overrides'), sizes: opt('--duas-audio-sizes'), approval: opt('--duas-audio-approval') };
-  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null, du, da).catch((e) => {
+  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null, du, da, opt('--ayah-hour') ?? null).catch((e) => {
     console.error(JSON.stringify({ error: (e as Error).message }));
     if (!process.exitCode) process.exitCode = 1;
   });

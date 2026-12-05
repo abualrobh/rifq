@@ -2,7 +2,8 @@
 // the settings do not load adhan): the settings in use, a clock that ticks on the minute, and labels.
 import { useEffect, useState } from 'react';
 import { t, type Key, type Lang } from '../../core/strings.ts';
-import { METHOD_KEY, PRAYER_KEYS, type Place, type PrayerSettings } from '../../core/prayer.ts';
+import { METHOD_KEY, PRAYER_KEYS, prayerKey, type Place, type PrayerSettings, type Ymd } from '../../core/prayer.ts';
+import { devNow } from '../client/dev-clock.ts';
 import { currentPrayer, PRAYER_EVENT } from '../client/prayer.ts';
 
 export type PrayerState = ReturnType<typeof currentPrayer>;
@@ -24,12 +25,12 @@ export function usePrayer(): PrayerState | null {
 // A clock that ticks on the minute, and again when the tab is shown or the clock or zone changed
 // (AC26: within 1 minute).
 export function useMinute(): Date {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => devNow());
   useEffect(() => {
     let to = 0;
-    const tick = () => { setNow(new Date()); to = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50); };
+    const tick = () => { setNow(devNow()); to = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50); };
     to = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
-    const vis = () => { if (document.visibilityState === 'visible') setNow(new Date()); };
+    const vis = () => { if (document.visibilityState === 'visible') setNow(devNow()); };
     document.addEventListener('visibilitychange', vis);
     addEventListener('pageshow', vis);
     return () => { clearTimeout(to); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); };
@@ -43,4 +44,5 @@ export function placeName(lang: Lang, p: Place): string {
   return t(lang, 'myLocationNear', { city: lang === 'ar' && p.near.na ? p.near.na : p.near.n });
 }
 export const methodName = (lang: Lang, s: PrayerSettings) => t(lang, METHOD_KEY[s.m] as Key);
-export const prayerName = (lang: Lang, k: keyof typeof PRAYER_KEYS) => t(lang, PRAYER_KEYS[k] as Key);
+// Kit v57 (D-624): `day` is the place's date the time belongs to; a Friday names Dhuhr Jumu'ah.
+export const prayerName = (lang: Lang, k: keyof typeof PRAYER_KEYS, day?: Ymd | null) => t(lang, prayerKey(k, day) as Key);
