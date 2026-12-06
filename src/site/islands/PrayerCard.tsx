@@ -8,6 +8,7 @@ import { dailyPath, prayerSettingsPath, STRINGS, t, type Key, type Lang } from '
 import { countdown, PRAYERS, timeText, type PrayerName, type PrayerSettings } from '../../core/prayer.ts';
 import { prayerDay, type PrayerDay } from '../../core/prayer-calc.ts';
 import { nameLangOf, placeName, prayerName, useMinute, type PrayerState } from './PrayerView.tsx';
+import { devNow } from '../client/dev-clock.ts';
 export { methodName, nameLangOf, placeName, prayerName, useMinute, usePrayer, type PrayerState } from './PrayerView.tsx';
 import { pluralOf } from '../../core/journey.ts';
 import { hijriAdj } from '../client/prayer.ts';
@@ -29,7 +30,7 @@ export function prayerShareCard(lang: Lang, s: PrayerSettings, now: Date): Card 
   const day = ymdText(d.today.date);
   const parts = dateParts(lang, day, 'b', hijriAdj(), d.today.date.y);
   const date = `${weekdayText(lang, d.today.date)} ${parts.length > 1 ? `${parts[1]} · ${parts[0]}` : parts[0]}`;
-  const rows = PRAYERS.map((k) => { const at = d.today.times[k]; return { icon: PRAYER_ICONS[k], name: prayerName(lang, k), time: at ? timeText(lang, at, s.p.tz, s.f) : t(lang, 'timeUnavailable') }; });
+  const rows = PRAYERS.map((k) => { const at = d.today.times[k]; return { icon: PRAYER_ICONS[k], name: prayerName(lang, k, d.today.date), time: at ? timeText(lang, at, s.p.tz, s.f) : t(lang, 'timeUnavailable') }; });
   return {
     lang, what: `prayer-${day}`, t1: t(lang, 'prayerTimesTitle'), t2: placeName(lang, s.p), t3: date,
     body: { kind: 'prayer', rows, ...(d.today.ramadanIsha ? { note: t(lang, 'ramadanIshaNote') } : {}) },
@@ -37,7 +38,7 @@ export function prayerShareCard(lang: Lang, s: PrayerSettings, now: Date): Card 
   };
 }
 export function sharePrayer(lang: Lang, s: PrayerSettings, opener: HTMLElement) {
-  const card = prayerShareCard(lang, s, new Date());
+  const card = prayerShareCard(lang, s, devNow());
   if (!card) return;
   void import('../client/share-sheet.ts').then((m) => m.openShare({ lang, sub: `${card.t2} · ${card.t3}`, previewRef: card.t1, primary: 'shareBtn', cards: [card] }, opener));
 }
@@ -132,7 +133,7 @@ export default function PrayerCard({ lang, st }: { lang: Lang; st: PrayerState }
           return (
             <li key={k} className={isNext ? 'pw-t pw-next' : 'pw-t'} data-pr-tile={k} data-pr-next={isNext ? k : undefined} data-pr-now={isNowTile ? k : undefined}>
               {PW_ICONS[k]}
-              <span className="pw-n">{prayerName(lang, k)}</span>
+              <span className="pw-n">{prayerName(lang, k, isNext && n.tomorrow ? d.tomorrow?.date ?? null : d.today.date)}</span>
               {at ? <span className="pw-tm" aria-hidden={isNowTile ? 'true' : undefined}><bdi dir="ltr" data-pr-time={isNext ? '' : undefined}>{timeText(lang, at, s.p.tz, s.f)}</bdi></span>
                 : <span className="pw-tm pw-na" data-pr-na>{t(lang, 'timeUnavailable')}</span>}
               {isNext && n.tomorrow && <span className="pw-tom" data-pr-tomorrow>{t(lang, 'tomorrowTag')}</span>}

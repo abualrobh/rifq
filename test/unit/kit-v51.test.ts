@@ -120,7 +120,8 @@ test('V51-U06 (AC52, D-448 A): the dua of the day index is pool[d mod N] from 20
   assert.equal(dayIndex(2026, 3, 29, 5), dayIndex(2026, 3, 30, 5) === 0 ? 4 : dayIndex(2026, 3, 30, 5) - 1, 'consecutive local days (a DST change day in many zones)');
   assert.equal(dayIndex(2026, 3, 1, 0), -1, 'empty pool');
   const layout = readFileSync(new URL('../../src/site/layouts/Layout.astro', import.meta.url), 'utf8');
-  const snip = /\$\{dodN \? `(try\{if\(!\(v&&v\.dod===false\)\)\{[^`]*)` : ''\}/.exec(layout);
+  // Kit v57 (D-591): the hub's dua of the day has no switch, so the early script always picks it.
+  const snip = /\$\{dodN \? `(try\{\{[^`]*)` : ''\}/.exec(layout);
   assert.ok(snip, 'the early script part');
   // Run the script's rule for some dates and pool sizes and compare with dayIndex.
   for (const [y, m, d, n] of [[2026, 1, 1, 3], [2027, 6, 15, 11], [2025, 2, 28, 4], [2026, 12, 31, 1]]) {
@@ -132,10 +133,10 @@ test('V51-U06 (AC52, D-448 A): the dua of the day index is pool[d mod N] from 20
     new Function('v', 'document', 'Date', code)(undefined, fakeDoc, D);
     assert.equal(got, String(dayIndex(y, m, d, n)), `${y}-${m}-${d} N=${n}`);
   }
-  // Switch off: no attribute.
+  // Kit v57 (D-591, D-589): the switch now belongs to the ayah of the hour; the hub's dua of the day is set anyway.
   let set = false;
   new Function('v', 'document', 'Date', snip![1].split('${dodN}').join('3'))({ dod: false }, { documentElement: { setAttribute: () => { set = true; } } }, Date);
-  assert.equal(set, false);
+  assert.equal(set, true);
 });
 
 test('V51-U07 (P-11, AC47): the title matching form and the share text', () => {

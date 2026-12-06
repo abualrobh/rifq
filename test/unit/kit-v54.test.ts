@@ -45,7 +45,8 @@ test('V54-U03 (D-491 A): no dev banner string or element on any page; the duas n
   for (const l of ['ar', 'en'] as const) for (const k of ['devBanner', 'devBannerOfficial']) assert.ok(!(k in STRINGS[l]), `${l}.${k}`);
   assert.doesNotMatch(src('src/site/layouts/Layout.astro'), /data-dev-banner/);
   assert.doesNotMatch(src('src/worker/page.ts'), /bannerKey/);
-  assert.match(src('src/site/components/Home.astro'), /\{duas\?\.draft && <p class="banner du-dev-note"/);
+  // Kit v57: the dua of the day left Home (D-579); the hub keeps the duas notice.
+  assert.match(src('src/site/components/DuasHub.astro'), /\{duas\?\.draft && <p class="banner du-dev-note"/);
 });
 
 test('V54-U04 (FIND-GC): reseed() clears the since set (and the journey one) before it reseeds', () => {
@@ -77,7 +78,8 @@ test('V54-U06 (D-493 to D-497): seven line icons, 24 viewBox, currentColor, kept
   for (const a of ['viewBox="0 0 24 24"', 'stroke="currentColor"', 'aria-hidden="true"', 'focusable="false"', 'fill="none"']) assert.ok(svg.includes(a), a);
   for (const v of Object.values(ICONS)) assert.doesNotMatch(v, /<text|<image|href=|fill="#/, 'drawings only, no text, image or fixed colour');
   const home = src('src/site/components/Home.astro');
-  assert.match(home, /<h2 id="du-dod-h"><Fragment set:html=\{iconSvg\('duas'\)\} \/>/, 'D-497: the dua of the day uses the duas icon');
+  // Kit v57: the dua of the day is on the hub.
+  assert.match(src('src/site/components/DuasHub.astro'), /<h2 id="du-dod-h"><Fragment set:html=\{iconSvg\('duas'\)\} \/>/, 'D-497: the dua of the day uses the duas icon');
   assert.match(home, /iconSvg\('surahs'\)/);
   assert.match(home, /iconSvg\('juz'\)/);
   const hs = src('src/site/islands/HomeSaved.tsx');

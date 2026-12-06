@@ -163,6 +163,8 @@ test('V56-04 (AC102, AC104, AC106): item mode previous and next in the chapter; 
   expect(order.length).toBe(24);
   await page.locator(`[data-du-audio="${order[0]}"]`).click();
   await expect.poll(async () => (await engine(page)).paused).toBe(false);
+  // Kit v57.1 (D-682 B): Previous, Next and Go to the item are in the More sheet in item mode.
+  await page.locator('[data-mini-more]').click();
   await expect(page.locator('[data-mini-prev]')).toBeDisabled();
   await page.locator('[data-mini-next]').click();
   await expect.poll(async () => (await engine(page)).id).toBe(order[1]);
@@ -171,14 +173,14 @@ test('V56-04 (AC102, AC104, AC106): item mode previous and next in the chapter; 
   await page.locator('[data-mini-prev]').click();
   await expect.poll(async () => (await engine(page)).id).toBe(order[0]);
   // AC110: More shows the credit and a link to the sources.
-  await page.locator('[data-mini-more]').click();
   await expect(page.locator('[data-mini-dua-credit]')).toHaveText(AR.duaAudioCredit);
   await expect(page.locator('[data-mini-dua-sources]')).toHaveAttribute('href', '/settings/sources/');
   await page.keyboard.press('Escape');
   // AC105: go to the playing item from another page.
   await clickLink(page, '/duas/');
   await page.waitForURL('**/duas/');
-  await page.locator('[data-mini-go]').first().click();
+  await page.locator('[data-mini-more]').click();
+  await page.locator('dialog[data-mini-sheet] [data-mini-go]').click();
   await page.waitForURL(`**/duas/27/#h${order[0]}`);
   await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe(`h${order[0]}`);
   expect(await csp(page)).toEqual([]);
@@ -294,7 +296,7 @@ test('V56-09 (AC116, AC117, AC119, AC120, AC129, AC131): save 91 and 90 offline 
     await expect(box).toHaveAttribute('data-state', 'saved', { timeout: 20000 });
     await expect(page.locator('[data-du-save-status]')).toHaveText(AR.duaSavedOffline);
     expect(await lsBefore(), 'AC131: no new localStorage key').toEqual(ls0);
-    expect(await page.evaluate(() => (window as any).__persist), 'AC129: persist() on the first save only').toBe(c === 91 ? 1 : 0);
+    await expect.poll(() => page.evaluate(() => (window as any).__persist), { message: 'AC129: persist() on the first save only' }).toBe(c === 91 ? 1 : 0);
   }
   const k = await keys(page);
   expect(k.filter((u) => u.startsWith(HOST)).sort()).toEqual([...new Set([...map!.order[90].map(itemUrl), ...map!.order[91].map(itemUrl), chUrl(90), chUrl(91)])].sort());

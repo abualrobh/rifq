@@ -265,6 +265,8 @@ for (const lang of LANGS) {
   test(`V55-05 (SP-5, SP-6, SP-14): prayer times: the Home widget's share button and the Daily button; the file name has the date, never the place; ${lang}`, async ({ browser }) => {
     const { page } = await open(browser, home(lang), { lang, items: [['rifq.prayer', PRAYER]] });
     const b = page.locator('[data-pr-widget] [data-pr-share]');
+    // Kit v57.1 (D-681 B): Today is in the second Home island now; wait for it before deciding.
+    await b.first().waitFor({ timeout: 8000 }).catch(() => undefined);
     test.skip(!(await b.count()), 'no prayer times in this build');
     await expect(b).toHaveAttribute('aria-label', t(lang, 'prayerShareSr'));
     const bb = (await b.boundingBox())!;
@@ -361,7 +363,7 @@ for (const lang of LANGS) {
     test.skip(!RELEASE || !existsSync(join(BUILD, 'site', 'duas')), 'needs a release build with approved duas');
     const { page } = await open(browser, home(lang), { lang });
     await expect(page.locator('[data-home-duas] a[data-du-home-link]')).toHaveAttribute('href', `${home(lang)}duas/`);
-    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    await expect(page.locator('[data-ah-card]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-dod'))).toMatch(/^\d+$/);
     await expect(page.locator('[data-du-dev-note], [data-dev-banner]')).toHaveCount(0);
     // Without JavaScript the card is still there (static HTML).
@@ -515,9 +517,12 @@ for (const lang of LANGS) {
     test.skip(!view, 'needs the duas');
     const { page } = await open(browser, home(lang), { lang });
     const withLine: number[] = [], without: number[] = [];
+    let pg = page, k = 0;
     for (const ch of [...new Set(view!.items.filter((x) => x.shown !== 'hidden').map((x) => x.chapter))]) {
-      await page.goto(duasChapterPath(lang, ch));
-      const r = await page.locator('[data-du-item]').evaluateAll((es) => es.map((e) => [Number((e as HTMLElement).dataset.duItem), e.querySelectorAll('.du-ayat').length] as const));
+      // Kit v57: a fresh tab every 30 pages (Chromium ran out of resources after ~100 loads in one tab).
+      if (++k % 30 === 0) { const n = await pg.context().newPage(); if (pg !== page) await pg.close(); pg = n; }
+      await pg.goto(duasChapterPath(lang, ch));
+      const r = await pg.locator('[data-du-item]').evaluateAll((es) => es.map((e) => [Number((e as HTMLElement).dataset.duItem), e.querySelectorAll('.du-ayat').length] as const));
       for (const [id, n] of r) (n ? withLine : without).push(id);
     }
     test.info().annotations.push({ type: 'ayat line', description: JSON.stringify({ with: withLine.length, without: without.length, withIds: withLine }) });
@@ -592,12 +597,12 @@ for (const lang of LANGS) {
       await expect(page.locator('[data-du-home-pair]')).toHaveCount(0);
     }
     // The dua of the day: one of the pool, shown.
-    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    await expect(page.locator('[data-ah-card]')).toBeVisible();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     const di = await page.evaluate(() => document.documentElement.getAttribute('data-dod'));
     expect(['0', '1']).toContain(di);
-    expect([4, 101]).toContain(Number(await page.locator(`.du-dod-i[data-dod-i="${di}"] [data-du-item]`).getAttribute('data-du-item')));
-    // The hub: two lists, the Quranic duas card under the duas.
+    // The hub: two lists, the Quranic duas card under the duas; kit v57 (D-579): the dua of the day is here.
     await page.goto(`${home(lang)}duas/`);
+    expect([4, 101]).toContain(Number(await page.locator(`.du-dod-i[data-dod-i="${di}"] [data-du-item]`).getAttribute('data-du-item')));
     await hydrated(page);
     await expect(page.locator('section[data-du-tag]')).toHaveCount(2);
     await expect(page.locator('#du-duas-h')).toHaveText(t(lang, 'duasCardDuas'));
@@ -613,20 +618,20 @@ for (const lang of LANGS) {
     // The Settings switch turns the dua of the day off on the next load, and on again.
     await page.goto(`${home(lang)}settings/`);
     await hydrated(page);
-    const sw = page.locator('[data-du-dod-switch]');
+    const sw = page.locator('[data-ah-switch]');
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await page.goto(home(lang));
     await hydrated(page);
-    await expect(page.locator('[data-du-dod]')).toBeHidden();
+    await expect(page.locator('[data-ah-card]')).toBeHidden();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     await page.goto(`${home(lang)}settings/`);
     await hydrated(page);
-    await page.locator('[data-du-dod-switch]').click();
-    await expect(page.locator('[data-du-dod-switch]')).toHaveAttribute('aria-checked', 'true');
+    await page.locator('[data-ah-switch]').click();
+    await expect(page.locator('[data-ah-switch]')).toHaveAttribute('aria-checked', 'true');
     await page.goto(home(lang));
     await hydrated(page);
-    await expect(page.locator('[data-du-dod]')).toBeVisible();
+    await expect(page.locator('[data-ah-card]')).toBeVisible();  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     await page.context().close();
   });
 }
@@ -643,7 +648,7 @@ for (const lang of LANGS) {
     const { page } = await open(browser, `${home(lang)}2/`, { lang, items: [['rifq.saves', JSON.stringify({ v: 1, b: [[2, 255]], l: [2, 3] })], ['rifq.recent', JSON.stringify({ v: 1, s: [2] })]] });
     // The whole address (a pattern ending in "/" alone would also match /settings/).
     const atHome = new RegExp(`^http://127\\.0\\.0\\.1:8812${home(lang)}$`);
-    const shown = () => page.locator('[data-du-dod]');
+    const shown = () => page.locator('[data-ah-card]');  // kit v57 (D-579, D-589): the top card is the ayah of the hour
     const marks = () => page.evaluate(() => { const d = document.documentElement; return { dod: d.getAttribute('data-dod'), last: d.classList.contains('rifq-last'), bm: d.classList.contains('rifq-bm'), bmn: d.getAttribute('data-bmn'), rc: d.classList.contains('rifq-rc'), jn: [...d.classList].some((c) => c.startsWith('rifq-jn-')), pr: [...d.classList].some((c) => c.startsWith('rifq-pr-')) }; });
     // 1. The Home tab from a reader page (an in-app page change, no reload).
     await page.evaluate(() => { (window as unknown as { __noReload: boolean }).__noReload = true; });
@@ -676,18 +681,19 @@ for (const lang of LANGS) {
     // 4. The switch off (Settings), then Home by the tab: no card; on again: the card.
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
     await hydrated(page);
-    await expect(page.locator('astro-island:not([ssr]) [data-du-dod-switch]')).toHaveCount(1);
-    await page.locator('[data-du-dod-switch]').click();
-    await expect(page.locator('[data-du-dod-switch]')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('astro-island:not([ssr]) [data-ah-switch]')).toHaveCount(1);
+    await page.locator('[data-ah-switch]').click();
+    await expect(page.locator('[data-ah-switch]')).toHaveAttribute('aria-checked', 'false');
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
     await expect(page).toHaveURL(atHome);
     await hydrated(page);
     await expect(shown()).toBeHidden();
-    expect((await marks()).dod).toBeNull();
+    // Kit v57 (D-589, D-591): the switch now sets data-ah (the ayah of the hour); data-dod stays for the hub.
+    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-ah'))).toBe(false);
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="settings"]').click();
     await hydrated(page);
-    await expect(page.locator('astro-island:not([ssr]) [data-du-dod-switch]')).toHaveCount(1);
-    await page.locator('[data-du-dod-switch]').click();
+    await expect(page.locator('astro-island:not([ssr]) [data-ah-switch]')).toHaveCount(1);
+    await page.locator('[data-ah-switch]').click();
     await page.locator('nav[data-tabbar="bottom"] a[data-tab="home"]').click();
     await hydrated(page);
     await expect(shown()).toBeVisible();

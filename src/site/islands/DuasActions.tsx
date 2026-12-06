@@ -90,6 +90,43 @@ export default function DuasActions({ lang }: { lang: Lang }) {
     for (const b of document.querySelectorAll<HTMLElement>('.du-btn[data-pending]:not([data-du-audio]):not([data-du-chapter-play])')) { b.removeAttribute('data-pending'); b.removeAttribute('tabindex'); }
     sync(); paint();
     const off = eng?.subscribe(paint);
+    // Kit v57 (D-590): the hub's dua of the day, taller than three of its own lines at the reader's
+    // size, is clamped to three lines with a fade; «duaMore» opens it in place and becomes «duaLess».
+    // Nothing is added to the text, and the whole text stays for screen readers (CSS only).
+    // Kit v57.1 (QA FIND-IA): the clamp itself is CSS from the first paint (global.css); here a short
+    // item loses the fade and keeps «duaMore» invisible in its room, a tall one shows «duaMore», and a
+    // link in the hidden part stays out of the tab order (it is put back when in view or opened).
+    const clamp = () => {
+      for (const box of document.querySelectorAll<HTMLElement>('[data-du-clamp]')) {
+        const btn = box.parentElement?.querySelector<HTMLButtonElement>('[data-du-more]');
+        if (!btn || !box.offsetParent) continue;
+        const open = btn.getAttribute('aria-expanded') === 'true';
+        box.classList.toggle('is-open', open);
+        box.classList.remove('is-short');
+        const tall = open || box.scrollHeight > box.clientHeight + 2;
+        box.classList.toggle('is-short', !tall);
+        if (tall) { btn.removeAttribute('data-pending'); btn.removeAttribute('data-du-short'); btn.removeAttribute('tabindex'); }
+        else { btn.setAttribute('data-du-short', ''); btn.setAttribute('tabindex', '-1'); }
+        const bottom = box.getBoundingClientRect().bottom;
+        for (const a of box.querySelectorAll<HTMLElement>('a[href]')) {
+          if (!open && tall && a.getBoundingClientRect().bottom > bottom + 1) a.setAttribute('tabindex', '-1');
+          else a.removeAttribute('tabindex');
+        }
+      }
+    };
+    clamp();
+    const onMore = (e: MouseEvent) => {
+      const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-du-more]');
+      if (!btn || btn.hasAttribute('data-pending') || btn.hasAttribute('data-du-short')) return;
+      const box = document.getElementById(btn.getAttribute('aria-controls') ?? '');
+      if (!box) return;
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.textContent = (open ? btn.dataset.labelLess : btn.dataset.labelMore) ?? '';
+      clamp();
+    };
+    document.addEventListener('click', onMore);
+    window.addEventListener('resize', clamp);
     // Kit v56: item and chapter Play show once the audio module is here (a press then starts at once,
     // inside the tap, as iPhone needs); the chapter's save box is wired.
     let da: DuaAudio | null = null, offDa: (() => void) | null = null, offSave: (() => void) | null = null, gone = false;
@@ -148,7 +185,7 @@ export default function DuasActions({ lang }: { lang: Lang }) {
     const onStore = (e: StorageEvent) => { if (e.key === null || e.key === 'rifq.duas' || e.key === 'rifq.saves') sync(); };
     window.addEventListener('storage', onStore);
     document.addEventListener(DUAS_EVENT, sync);
-    return () => { gone = true; off?.(); offDa?.(); offSave?.(); document.removeEventListener('click', onClick); window.removeEventListener('storage', onStore); document.removeEventListener(DUAS_EVENT, sync); };
+    return () => { document.removeEventListener('click', onMore); window.removeEventListener('resize', clamp); gone = true; off?.(); offDa?.(); offSave?.(); document.removeEventListener('click', onClick); window.removeEventListener('storage', onStore); document.removeEventListener(DUAS_EVENT, sync); };
   }, []);
 
   return (<>

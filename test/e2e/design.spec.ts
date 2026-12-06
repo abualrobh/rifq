@@ -63,6 +63,8 @@ test('DS-02: body text and links meet 4.5:1 on background and surface in both mo
     await hydrated(page);
     if (mode === 'dark') await setNight(page, true);
     await expect(page.locator('[data-continue]')).toBeVisible();
+    // Kit v57.1 (D-681 B): the bookmark cards are in the second Home island; wait for them too.
+    await expect(page.locator('[data-bm-card]').first()).toBeVisible();
     // Kit v37 (RQ-008): the bookmark list and clear button are on the Saved screen; home has the
     // continue card, the bookmark cards and the "All surahs" link in place of the index card.
     const measure = (sel: Record<string, string>) => page.evaluate((sels) => {

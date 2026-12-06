@@ -203,7 +203,12 @@ export const SURAH_NAME_EXEMPTION: NameExemption = {
 // on those lines, and the word stays blocked in every other key and every other file. It is its own
 // exemption, so the D-406 A keys do not get surah 67 and this key does not get 89, 103 or 92.
 export const SOURCE_NAME_EXEMPTION: NameExemption = { file: 'src/core/strings.ts', keys: ['quranSourceShort'], surahs: [67] };
-export const NAME_EXEMPTIONS: readonly NameExemption[] = [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION];
+// D-624 (Hamzeh, 2026-12-05, reviewed exception, done the same way as D-406 A and D-518 A): exactly one
+// approved interface string, prayerJumuah (the Friday name of the Dhuhr prayer, B-09 D-625 row 609),
+// is the everyday word that is also the name of surah 62. On the lines of this one key only, and for
+// surah 62 only, the surah-name checks do not report; every other check still runs on those lines.
+export const JUMUAH_NAME_EXEMPTION: NameExemption = { file: 'src/core/strings.ts', keys: ['prayerJumuah'], surahs: [62] };
+export const NAME_EXEMPTIONS: readonly NameExemption[] = [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION, JUMUAH_NAME_EXEMPTION];
 export function exemptLines(rel: string, text: string, ex: NameExemption = SURAH_NAME_EXEMPTION): Set<number> {
   const out = new Set<number>();
   if (rel !== ex.file) return out;

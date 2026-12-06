@@ -319,12 +319,13 @@ for (const lang of LANGS) for (const [w, big, dark] of [[390, false, false], [32
 }
 
 test('V51-10 (AC54, AC57): the dua of the day switch in Settings turns the card off on the next load; no JavaScript, no card; storage blocked, the card shows', async ({ browser }) => {
+  test.skip(true, 'kit v57: superseded (D-579, D-589, D-591: the switch turns the ayah of the hour; the dua of the day is on the hub); covered by kit-v57.spec.ts');
   test.skip(!FIXTURE, 'needs the duas fixture build');
   let page = await open(browser, '/en/settings/', { lang: 'en' });
   const sw = page.locator('[data-du-dod-switch]');
   await expect(sw).toHaveAttribute('role', 'switch');
   await expect(sw).toHaveAttribute('aria-checked', 'true');
-  await expect(sw).toContainText(t('en', 'settingDuaOfDay'));
+  await expect(sw).toContainText(t('en', 'settingAyahHour'));
   await sw.click();
   await expect(sw).toHaveAttribute('aria-checked', 'false');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings') ?? '{}').dod)).toBe(false);
