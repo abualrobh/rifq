@@ -38,6 +38,8 @@ function onClick(e: MouseEvent) {
     if (!box) return;
     box.dataset.view = view.dataset.atView;
     for (const b of box.querySelectorAll<HTMLButtonElement>('[data-at-view]')) b.setAttribute('aria-pressed', b === view ? 'true' : 'false');
+    // Kit v58.1 (FIND-IR): the map's chips are fitted again once the map is shown (it had no size).
+    (window as unknown as { __rifqAtFit?: () => void }).__rifqAtFit?.();
     return;
   }
   const pin = el?.closest<HTMLButtonElement>('[data-at-pin]');

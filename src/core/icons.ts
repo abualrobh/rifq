@@ -12,11 +12,15 @@ export const ICONS = {
   adhkar: '<circle cx="12.00" cy="3.00" r="1.35"/><circle cx="16.24" cy="4.76" r="1.35"/><circle cx="18.00" cy="9.00" r="1.35"/><circle cx="16.24" cy="13.24" r="1.35"/><circle cx="7.76" cy="13.24" r="1.35"/><circle cx="6.00" cy="9.00" r="1.35"/><circle cx="7.76" cy="4.76" r="1.35"/><path d="M12 15.4v2"/><path d="M11.5 17.6l-1.7 3.4M12 17.6v3.6M12.5 17.6l1.7 3.4"/>',
   surahs: '<path d="M6 3.5h12a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5z"/><path d="M8 3.5v17"/><path d="M13.5 9.5l0.8 1.7 1.7 0.8-1.7 0.8-0.8 1.7-0.8-1.7-1.7-0.8 1.7-0.8z"/>',
   juz: '<rect x="3" y="16" width="18" height="4.5" rx="1.2"/><rect x="4.5" y="11.5" width="15" height="4.5" rx="1.2"/><rect x="6" y="7" width="12" height="4.5" rx="1.2"/><path d="M6.5 16v4.5M8 11.5V16M9.5 7v4.5"/>',
-  // Kit v58 (D-636 A): the Atlas row's folded map, from the Atlas mockup (design/quran-atlas-2026-12-05).
-  atlas: '<path d="M3.5 6.2 9 4l6 2.2 5.5-2.2v13.8L15 20l-6-2.2-5.5 2.2z"/><path d="M9 4v13.8M15 6.2V20"/>',
 } as const;
 export type IconName = keyof typeof ICONS;
 export const ICON_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
 export function iconSvg(name: IconName): string {
   return `<svg class="hi hi-${name}" ${ICON_ATTRS}>${ICONS[name]}</svg>`;
 }
+
+// Kit v58 (D-636 A): the Atlas row's folded map, from the Atlas mockup (design/quran-atlas-2026-12-05).
+// Kit v58.1 (QA v58 FIND-IV): kept out of ICONS, which the Home island imports, so a build without the
+// Atlas has no trace of it in its JavaScript; only the Home page's server render uses it.
+export const ATLAS_ICON = '<path d="M3.5 6.2 9 4l6 2.2 5.5-2.2v13.8L15 20l-6-2.2-5.5 2.2z"/><path d="M9 4v13.8M15 6.2V20"/>';
+export const atlasIconSvg = () => `<svg class="hi hi-atlas" ${ICON_ATTRS}>${ATLAS_ICON}</svg>`;

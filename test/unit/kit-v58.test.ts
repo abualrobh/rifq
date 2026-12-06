@@ -3,11 +3,13 @@
 // D-673). Made-up data only: Latin placeholder words stand for names and ayah words; no Quran text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseRefs, parsePlacesList, parseProphetsList, placeLinks, ayatCount, toRuns, proposeForms, matchForms, hitAyat, examplesNotFound, decisionsProblems, applyDecisions, hasArabic, project, prophetTitle, DECISIONS_FORMAT, type PlaceTable, type Decisions, type FormRules } from '../../src/core/atlas.ts';
 import { atlasCodeIn } from '../../scripts/atlas-build.ts';
+import { layer2, exemptLines, ATLAS_NAME_EXEMPTION, NAME_EXEMPTIONS, SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION, JUMUAH_NAME_EXEMPTION } from '../../scripts/check-no-quran.ts';
+import { synthetic } from '../fixtures/load.ts';
 
 const H = 'a'.repeat(64), H2 = 'b'.repeat(64);
 
@@ -106,4 +108,25 @@ test('atlasCodeIn (AT7): a build without the Atlas has no Atlas folder, class, h
   writeFileSync(join(d, 'x.js'), 'localStorage.getItem("rifq.atlasReview")');
   const r = atlasCodeIn(d);
   assert.ok(r.folders.length > 0 && r.hits.length > 0);
+});
+
+// D-690 A: its own exemption, done like D-406 A, D-518 A and D-624: the two Atlas keys only, surah 21
+// only, strings.ts only. Synthetic surah 1 stands in for 21 (the synthetic record's names).
+test('D-690 A: the Atlas exemption covers exactly atlasGroupProphets and atlasProphetsSourceItem for surah 21; nothing else passes', () => {
+  assert.deepEqual(ATLAS_NAME_EXEMPTION, { file: 'src/core/strings.ts', keys: ['atlasGroupProphets', 'atlasProphetsSourceItem'], surahs: [21] });
+  assert.deepEqual([...NAME_EXEMPTIONS], [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION, JUMUAH_NAME_EXEMPTION, ATLAS_NAME_EXEMPTION]);
+  // In the real strings file: the lines of the two keys only.
+  const text = readFileSync('src/core/strings.ts', 'utf8');
+  const lines = [...exemptLines('src/core/strings.ts', text, ATLAS_NAME_EXEMPTION)].map((i) => text.split('\n')[i].trim().split(':')[0]);
+  assert.deepEqual(lines.sort(), ['atlasGroupProphets', 'atlasGroupProphets', 'atlasProphetsSourceItem'], 'ar and en of the group title; the ar source item (the en one is double-quoted)');
+  const { syn, src } = synthetic('check');
+  const n1 = src.list.find((a) => a.sora === 1)!.sora_name_ar, n2 = src.list.find((a) => a.sora === 2)!.sora_name_ar;
+  const exs = [{ ...ATLAS_NAME_EXEMPTION, surahs: [1] }];
+  const names = (d: string) => layer2(d, syn.recordPath, exs).filter((f) => /surah/.test(f.reason));
+  const repo = (name: string, files: Record<string, string>) => { const d = join(process.cwd(), '.synthetic', `check-${process.pid}`, name); mkdirSync(join(d, 'src/core'), { recursive: true }); for (const [f, t] of Object.entries(files)) writeFileSync(join(d, f), t); return d; };
+  assert.deepEqual(names(repo('d690-ok', { 'src/core/strings.ts': `const a = {\n  atlasGroupProphets: '${n1}',\n  atlasProphetsSourceItem: 'x ${n1} y',\n};\n` })), [], 'the two keys with their surah');
+  assert.ok(names(repo('d690-other-surah', { 'src/core/strings.ts': `const a = {\n  atlasGroupProphets: '${n2}',\n};\n` })).length > 0, 'another surah name in the key still fails');
+  assert.ok(names(repo('d690-other-key', { 'src/core/strings.ts': `const a = {\n  atlasGroupPlaces: '${n1}',\n};\n` })).length > 0, 'another key still fails');
+  assert.ok(names(repo('d690-other-file', { 'src/core/strings.ts': 'export const s = 1;\n', 'src/core/other.ts': `const a = {\n  atlasGroupProphets: '${n1}',\n};\n` })).length > 0, 'the key in another file is not exempt');
+  assert.ok(names(repo('d690-free-text', { 'src/core/strings.ts': `// atlasGroupProphets: '${n1}'\nconst a = {\n  note: 'x ${n1} y',\n};\n` })).length > 0, 'the word outside the key line still fails');
 });

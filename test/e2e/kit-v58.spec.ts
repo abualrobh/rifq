@@ -1,7 +1,7 @@
 // Kit v58 in the browser (Chromium): the Quran Atlas (RQ-015 v0.2, D-626 to D-675). The index (IX1 to
 // IX4), the places map and list (PL1 to PL9), the place pages (D-651, D-664, context D-628 A), the
 // prophets list and pages (PR1, PR2, D-656, D-660, show more D-634), the cards (AY1, AY2: the approved
-// bytes, Play and Share ready), the Home Browse row (D-661 A count, D-635 stacking), «المصادر» (SC1),
+// bytes, Play and Share ready), the Home Browse row (D-661 A count, D-635 stacking), the sources page (SC1, sourcesTitle),
 // the review page (RV1, RV2) and large text (D-648). No Quran text is written here: ayat are compared
 // by reference with the approved file's bytes. Skipped in builds without --atlas.
 import { existsSync, readFileSync } from 'node:fs';
@@ -96,6 +96,59 @@ test('V58-04 (PL1 to PL6, D-645, D-649, D-650): places: Map first, one chip per 
   await noOverflow(page);
 });
 
+// Kit v58.1 (QA v58 FIND-IS, PL2): at 320 to 390 px, in both languages, every chip is shown and sits
+// inside the map (the longer English Madinah and Makkah chips are moved back inside the edge).
+for (const lang of ['ar', 'en'] as const) for (const w of [320, 360, 375, 390]) {
+  test(`V58-04b (PL2, FIND-IS): ${lang} ${w} px: all chips shown, none crosses the map's edge, Madinah and Makkah included`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.goto(`${lang === 'en' ? '/en' : ''}/atlas/places/`);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('[data-at-places]')).not.toHaveAttribute('data-at-dots', '');
+    const r = await page.evaluate(() => { const m = document.querySelector('[data-at-map]')!.getBoundingClientRect(); return [...document.querySelectorAll<HTMLElement>('[data-at-pin]')].map((c) => { const b = c.getBoundingClientRect(); return { id: c.dataset.atPin, shown: c.checkVisibility(), inside: b.left >= m.left - 0.5 && b.right <= m.right + 0.5 && b.top >= m.top - 0.5 && b.bottom <= m.bottom + 0.5 }; }); });
+    expect(r.length).toBeGreaterThan(0);
+    for (const x of r) { expect(x.shown, `${x.id} shown`).toBe(true); expect(x.inside, `${x.id} inside the map`).toBe(true); }
+    expect(r.map((x) => x.id)).toEqual(expect.arrayContaining(['madinah', 'makkah']));
+    await noOverflow(page);
+  });
+}
+
+// Kit v58.1 (QA v58 FIND-IR, PL3): Safari-style page zoom (like V50-02: the viewport divided by the zoom,
+// the root text size unchanged): the chips would overlap or cross the edge, so the map shows dots only
+// and bigNote points to the list; no sideways scroll; the list view still has every place.
+for (const lang of ['ar', 'en'] as const) for (const z of [1.5, 2, 3]) {
+  test(`V58-11 (FIND-IR, PL3): page zoom ${z * 100}%: dots only, bigNote shown, no sideways scroll; ${lang}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:8812', viewport: { width: Math.round(390 / z), height: Math.round(664 / z) }, deviceScaleFactor: 3 * z, serviceWorkers: 'block' });
+    await ctx.addInitScript(TIPS);
+    const page = await ctx.newPage();
+    await page.goto(`${lang === 'en' ? '/en' : ''}/atlas/places/`);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('16px');
+    await expect(page.locator('[data-at-places]')).toHaveAttribute('data-at-dots', '');
+    await expect(page.locator('[data-at-big-note]')).toBeVisible();
+    expect(await page.locator('[data-at-pin]').evaluateAll((cs) => cs.filter((c) => (c as HTMLElement).checkVisibility()).length)).toBe(0);
+    await noOverflow(page);
+    await page.locator('[data-at-view="list"]').click();
+    await expect(page.locator('[data-at-listview] [data-at-place]')).toHaveCount(VIEW!.places.length);
+    await noOverflow(page);
+    await ctx.close();
+  });
+}
+
+// Kit v58.1 (QA v58 FIND-IT, AY5): English at 200% text, 300 and 320 px: the Egypt caption wraps.
+for (const w of [300, 320]) {
+  test(`V58-12 (FIND-IT): English, 200% text, ${w} px: the Egypt caption wraps inside the page, no sideways scroll`, async ({ page }) => {
+    await page.addInitScript(ROOT_200);
+    await page.setViewportSize({ width: w, height: 700 });
+    await page.goto('/en/atlas/places/');
+    expect(await rootFontPx(page)).toBe(32);
+    const cap = await page.locator('[data-at-egypt] figcaption').evaluate((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, sw: e.scrollWidth, cw: e.clientWidth }; });
+    expect(cap.l).toBeGreaterThanOrEqual(0);
+    expect(cap.r).toBeLessThanOrEqual(w + 1);
+    expect(cap.sw).toBeLessThanOrEqual(cap.cw + 1);
+    await noOverflow(page);
+  });
+}
+
 test('V58-05 (D-648): at large text the chips hide and bigNote points to the list', async ({ page }) => {
   await page.addInitScript(ROOT_200);
   await page.setViewportSize({ width: 320, height: 700 });
@@ -142,7 +195,7 @@ test('V58-07 (PR1, PR2, D-656, D-660, D-634): prophets: the list in his order; a
   await expect(page.locator('h1')).toContainText(`(${EN.honorificPbuh})`);
 });
 
-test('V58-08 (SC1, D-640): «المصادر» has the Atlas section with the credits and a closed details part', async ({ page }) => {
+test('V58-08 (SC1, D-640): the sources page (sourcesTitle) has the Atlas section with the credits and a closed details part', async ({ page }) => {
   await page.goto('/settings/sources/');
   const s = page.locator('[data-src-atlas]');
   await expect(s).toBeVisible();

@@ -73,7 +73,7 @@ test('V54-U05 (D-504 B): every notes string says tadabbur / reflection; keys, st
 });
 
 test('V54-U06 (D-493 to D-497): seven line icons, 24 viewBox, currentColor, kept from screen readers; where they are used', () => {
-  assert.deepEqual(Object.keys(ICONS), ['continue', 'recent', 'journey', 'duas', 'adhkar', 'surahs', 'juz', 'atlas']); // kit v58 (D-636 A): the Atlas row icon
+  assert.deepEqual(Object.keys(ICONS), ['continue', 'recent', 'journey', 'duas', 'adhkar', 'surahs', 'juz']); // kit v58.1 (FIND-IV): the Atlas icon is ATLAS_ICON, outside ICONS
   const svg = iconSvg('juz');
   for (const a of ['viewBox="0 0 24 24"', 'stroke="currentColor"', 'aria-hidden="true"', 'focusable="false"', 'fill="none"']) assert.ok(svg.includes(a), a);
   for (const v of Object.values(ICONS)) assert.doesNotMatch(v, /<text|<image|href=|fill="#/, 'drawings only, no text, image or fixed colour');

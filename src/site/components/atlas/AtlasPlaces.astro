@@ -29,8 +29,9 @@ const pinsN2S = [...v.pins].sort((a, b) => b.lat - a.lat);
 const at = (pin: string) => v.places.filter((p) => p.pin === pin);
 const city = (k: string) => t(lang, k as Key);
 // The chips' places: positions in % of the map box; the leader line runs from the dot to the chip's anchor.
-const css = v.pins.map((p) => { const ax = p.x + (p.side === 'l' ? -p.dx : p.dx), ay = p.y + p.dy; return `.at-chip-${p.id}{left:${ax}%;top:${ay}%}`; }).join('');
-const lead = (p: typeof v.pins[number]) => { const ax = p.x + (p.side === 'l' ? -p.dx : p.dx), ay = p.y + p.dy; return { x1: (p.x / 100) * W, y1: (p.y / 100) * H, x2: (ax / 100) * W, y2: (ay / 100) * H }; };
+const ax = (p: typeof v.pins[number]) => p.x + (p.side === 'l' ? -p.dx : p.dx);
+const css = v.pins.map((p) => `.at-chip-${p.id}{left:${ax(p)}%;top:${p.y + p.dy}%}`).join('');
+const lead = (p: typeof v.pins[number]) => ({ x1: (p.x / 100) * W, y1: (p.y / 100) * H, x2: (ax(p) / 100) * W, y2: ((p.y + p.dy) / 100) * H });
 ---
 <Layout lang={lang} title={`${t(lang, 'placesTitle')} - ${t(lang, 'atlasTitle')}`} alt={placesPath(other)} tab="home">
   <div class="at-page at-places" data-at-places data-view="both">
@@ -51,6 +52,13 @@ const lead = (p: typeof v.pins[number]) => { const ax = p.x + (p.side === 'l' ? 
         </svg>
         {pinsN2S.map((p) => { const pl = at(p.id); return pl.length > 0 && <button type="button" class={`at-chip at-chip-${p.side} at-chip-${p.id}`} aria-haspopup="dialog" aria-controls={`at-pin-${p.id}`} aria-label={t(lang, 'pinSr', { city: city(p.cityKey), names: pl.map((x) => placeName(lang, x)).join(sep) })} data-at-pin={p.id}><span>{placeName(lang, pl[0])}</span>{pl.length > 1 && <span class="at-n" aria-hidden="true"><bdi dir="ltr">{pl.length}</bdi></span>}</button>; })}
       </div>
+      {/* Kit v58.1 (QA v58 FIND-IR, PL3): after layout, before the first paint, and again on resize,
+          on font load and when the map view is shown: a chip that would cross the map's side edge is
+          moved back inside it (FIND-IS: longer English names on narrow phones; its leader line still
+          ends under the chip); if a chip still crosses an edge or two chips overlap (narrow map, page
+          zoom, large text), the map shows dots only and bigNote points to the list (data-at-dots). Page zoom
+          (Safari aA) keeps the root text size, so the map's own layout decides, not the text size. */}
+      <script is:inline>(function(){function fit(){var r=document.querySelector('[data-at-places]'),m=r&&r.querySelector('[data-at-map]');if(!m)return;var cs=[].slice.call(m.querySelectorAll('[data-at-pin]'));r.removeAttribute('data-at-dots');cs.forEach(function(c){c.style.marginInlineStart='';c.style.marginLeft='';});var M=m.getBoundingClientRect();if(!M.width)return;cs.forEach(function(c){var b=c.getBoundingClientRect(),d=b.right>M.right?M.right-b.right:b.left<M.left?M.left-b.left:0;if(d)c.style.marginLeft=d+'px';});var bs=cs.map(function(c){return c.getBoundingClientRect();}),bad=bs.some(function(b){return b.left<M.left-0.5||b.right>M.right+0.5||b.top<M.top-0.5||b.bottom>M.bottom+0.5;});for(var i=0;i<bs.length&&!bad;i++)for(var j=i+1;j<bs.length;j++){var a=bs[i],b=bs[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom){bad=true;break;}}if(bad)r.setAttribute('data-at-dots','');}window.__rifqAtFit=fit;fit();if(!window.__rifqAtFitOn){window.__rifqAtFitOn=1;addEventListener('resize',function(){if(window.__rifqAtFit)window.__rifqAtFit();});if(document.fonts){document.fonts.ready.then(function(){if(window.__rifqAtFit)window.__rifqAtFit();});document.fonts.addEventListener('loadingdone',function(){if(window.__rifqAtFit)window.__rifqAtFit();});}}})();</script>
       <p class="hint at-big-note" data-at-big-note>{t(lang, 'bigNote')}</p>
       <p class="hint" data-at-map-note>{t(lang, 'mapNote')}</p>
       {pinsN2S.map((p) => { const pl = at(p.id); return pl.length > 0 && <dialog class="sheet at-pin-card" id={`at-pin-${p.id}`} aria-labelledby={`at-pin-h-${p.id}`} data-at-pin-card={p.id}>

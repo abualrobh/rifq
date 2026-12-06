@@ -49,7 +49,7 @@ const totalHits = r.prophets.reduce((n, p) => n + hitAyat(p.hits).length, 0);
 <Layout lang="en" title="Atlas check (development)" alt="/dev/atlas-check/" inPlace={false}>
   <div class="at-check" data-at-check data-data={r.dataSha} data-total={totalHits}>
     <h1>Quran Atlas check</h1>
-    <p>Development page for Hamzeh's review (RQ-015 §4, D-656, D-663, D-665). Choices stay on this device. The export holds ids, references, keep/remove, the forms approval and fingerprints only.</p>
+    <p>Development page for the Atlas review (RQ-015 §4, D-656, D-663, D-665). Choices stay on this device. The export holds ids, references, keep/remove, the forms approval and fingerprints only.</p>
     <dl class="src-dl" dir="ltr">
       <dt>Candidates data</dt><dd><code>{r.dataSha}</code></dd>
       {Object.entries(v.fingerprints).map(([f, h]) => <><dt>{f}</dt><dd><code>{h}</code></dd></>)}
@@ -76,7 +76,7 @@ const totalHits = r.prophets.reduce((n, p) => n + hitAyat(p.hits).length, 0);
         </ol>
       </details>); })}
     <h2>Places</h2>
-    <p>As parsed from Hamzeh's list with the D-628 A table ({table.decision}, {table.date}). Added ayat and context runs are marked. Excluded program hits: {table.exclude.map((x) => `${x.s}:${x.a} (place ${x.place})`).join(', ')}.</p>
+    <p>As parsed from RIFQ's list with the D-628 A table ({table.decision}, {table.date}). Added ayat and context runs are marked. Excluded program hits: {table.exclude.map((x) => `${x.s}:${x.a} (place ${x.place})`).join(', ')}.</p>
     <table class="at-check-places">
       <thead><tr><th>Id</th><th>Name</th><th>Wording</th><th>Kind</th><th>Pin</th><th>Naming ayat</th><th>Context</th></tr></thead>
       <tbody>

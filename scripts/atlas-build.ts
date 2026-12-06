@@ -15,6 +15,7 @@
 // - atlasCodeIn: a build without the Atlas has no Atlas page, row, section, data or code (AT7).
 // Logs give counts, ids, references and hashes only, never text. Nothing here is written to the
 // public repository; the derived files go to the build folder (private).
+import { ATLAS_ICON } from '../src/core/icons.ts';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -211,8 +212,9 @@ export function checkAtlasBuilt(view: AtlasView, quran: Ayah[], slices: Buffer[]
 }
 
 // AT7: a build without the Atlas: no Atlas folder and none of its markers in any page, script or style.
+// Kit v58.1 (QA v58 FIND-IV): the Atlas icon's path and the map fitting hook count too.
 export function atlasMarkers(): string[] {
-  return ['data-at-', 'rifq.atlas', '.at-', 'atlas-check', t('ar', 'atlasTitle'), t('en', 'atlasTitle'), t('ar', 'placesTitle'), t('ar', 'prophetsTitle')];
+  return ['data-at-', 'rifq.atlas', '.at-', 'atlas-check', '__rifqAtFit', ATLAS_ICON.slice(0, 40), t('ar', 'atlasTitle'), t('en', 'atlasTitle'), t('ar', 'placesTitle'), t('ar', 'prophetsTitle')];
 }
 export function atlasCodeIn(site: string): { folders: string[]; hits: string[] } {
   const folders = [join(site, 'atlas'), join(site, 'en', 'atlas'), join(site, 'dev', 'atlas-check')].filter(existsSync).map((f) => relative(site, f));

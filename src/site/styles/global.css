@@ -1547,10 +1547,17 @@ html:has(.set-jump) { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--
 /* D-648: at large interface text the chips and lines hide and bigNote points to the list. */
 :root.rifq-big .at-chip, :root.rifq-big .at-lead { display: none; }
 :root.rifq-big .at-big-note { display: block; }
+/* Kit v58.1 (QA v58 FIND-IR, PL3): the same when the chips would cross the map's edge or overlap,
+   measured after layout (page zoom keeps the root text size; the inline script on the page sets it). */
+[data-at-dots] .at-chip, [data-at-dots] .at-lead { display: none; }
+[data-at-dots] .at-big-note { display: block; }
 .at-egypt { margin: 0; display: flex; align-items: center; gap: .75rem; }
 .at-map-mini { flex: none; width: 4.5rem; height: auto; border: 1px solid var(--line); border-radius: .5rem; background: var(--at-sea); }
 .at-egypt-path { fill: color-mix(in srgb, var(--at-region) 22%, transparent); stroke: var(--at-region); stroke-width: 9; stroke-dasharray: 18 12; }
-.at-egypt figcaption { margin: 0; }
+.at-egypt figcaption { margin: 0; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+/* Kit v58.1 (QA v58 FIND-IT): at large text the caption goes under the small map, full width. */
+:root.rifq-big .at-egypt { flex-direction: column; align-items: flex-start; }
+:root.rifq-big .at-egypt figcaption { flex: none; width: 100%; }
 .at-grp { display: flex; flex-direction: column; gap: .25rem; }
 .at-grp .hint { margin: 0; }
 .at-pin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
