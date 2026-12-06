@@ -32,9 +32,9 @@ function marked(text: string, on: Set<number>): Tok[] {
   }
   return out;
 }
-function card(id: number, s: number, a: number) {
+function card(id: number, s: number, a: number, from?: { s: number; a: number; form: string; word: number }[]) {
   const ay = ayahOf(s, a)!;
-  const hits = r.prophets.find((p) => p.id === id)!.hits.filter((h) => h.s === s && h.a === a);
+  const hits = (from ?? r.prophets.find((p) => p.id === id)!.hits).filter((h) => h.s === s && h.a === a);
   const plain = lettersOnlyWords(ay.aya_text_emlaey ?? '').length, uth = lettersOnlyWords(ay.aya_text).length;
   const aligned = plain === uth;
   const on = new Set<number>(aligned ? hits.flatMap((h) => Array.from({ length: h.form.split(' ').length }, (_, i) => h.word + i)) : []);
@@ -44,7 +44,7 @@ function card(id: number, s: number, a: number) {
 const table = r.table;
 const added = (id: number, s: number, a: number) => table.add.some((x) => x.place === id && x.s === s && x.a === a);
 const runText = (l: { s: number; a: number; b: number }) => (l.a === l.b ? `${l.s}:${l.a}` : `${l.s}:${l.a}-${l.b}`);
-const totalHits = r.prophets.reduce((n, p) => n + hitAyat(p.hits).length, 0);
+const totalHits = r.prophets.reduce((n, p) => n + hitAyat(p.hits).length, 0); // the review's hits (D-699 additions are decided)
 ---
 <Layout lang="en" title="Atlas check (development)" alt="/dev/atlas-check/" inPlace={false}>
   <div class="at-check" data-at-check data-data={r.dataSha} data-total={totalHits}>
@@ -74,6 +74,17 @@ const totalHits = r.prophets.reduce((n, p) => n + hitAyat(p.hits).length, 0);
               </p>
             </li>); })}
         </ol>
+        {/* D-699: forms added by Hamzeh's decision, with their hits; kept by that decision (no choice here). */}
+        {p.added.map((f) => <>
+          <p data-ar-added={p.id}>Form added by {f.decision} (Hamzeh's addition, kept): <code class="at-form" lang="ar" dir="rtl">{f.form}</code></p>
+          <ol class="at-check-hits">
+            {hitAyat(f.hits).map((x) => { const c = card(p.id, x.s, x.a, f.hits); return (
+              <li class="at-check-hit" data-ar-added-hit={`${p.id}:${x.s}:${x.a}`} data-choice="keep">
+                <p><strong>{x.s}:{x.a}</strong> · added form · word {c.hits.map((h) => h.word + 1).join(', ')} · kept by {f.decision}{!c.aligned && ' · (word counts differ between the two spellings: not underlined)'}</p>
+                <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${x.s}:${x.a}`} data-h={textHash(c.ay.aya_text)}>{c.toks.map((k) => k.on ? <u>{k.text}</u> : k.text)}{c.no !== null && <span class={c.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{c.no}</span>}</p>
+              </li>); })}
+          </ol>
+        </>)}
       </details>); })}
     <h2>Places</h2>
     <p>As parsed from RIFQ's list with the D-628 A table ({table.decision}, {table.date}). Added ayat and context runs are marked. Excluded program hits: {table.exclude.map((x) => `${x.s}:${x.a} (place ${x.place})`).join(', ')}.</p>

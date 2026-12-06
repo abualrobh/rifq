@@ -37,18 +37,23 @@ export type AtlasConfig = {
   honorifics: string[];
   placeTable: PlaceTable;
   places: { id: number; nameEn: string; kind: PlaceKind; pin: string | null; outline: 'egypt' | null }[];
-  prophets: { id: number; nameEn: string; en: 'pbuh' | 'sign' }[];
+  // D-699: a name form added by Hamzeh's decision, taken by program from the approved file (the given
+  // words of the given ayah, plain spelling); it must find exactly that ayah (checked at build time).
+  prophets: { id: number; nameEn: string; en: 'pbuh' | 'sign'; addedForms?: AddedForm[] }[];
   pins: { id: string; geonameid: number; cityKey: string; approx: boolean; side: 'l' | 'r'; dx: number; dy: number }[];
   geonames: { zip: string; sha256: string };
   map: { svg: string; egypt: string; box: MapBox };
   formRules: FormRules;
 };
+export type AddedForm = { s: number; a: number; word: number; words: number; decision: string };
 export type AtlasOpts = { config: string; decisions?: string; approval?: string };
 
 export type PlaceOut = { id: number; nameAr: string; nameEn: string; locationAr: string; kind: PlaceKind; pin: string | null; outline: 'egypt' | null; links: Link[]; n: number };
 export type PinOut = { id: string; geonameid: number; lat: number; lon: number; cityKey: string; approx: boolean; x: number; y: number; side: 'l' | 'r'; dx: number; dy: number };
 export type ProphetOut = { id: number; nameAr: string; nameEn: string; honorific: string; en: 'pbuh' | 'sign'; ayat: { s: number; a: number }[] };
-export type ReviewProphet = { id: number; forms: string[]; formsSha: string; examples: Run[]; notFound: Run[]; hits: Hit[] };
+// added: the forms added by a decision (D-699), with their hits; kept as decided, outside the review's
+// candidates, so a decisions file made before the addition still applies.
+export type ReviewProphet = { id: number; forms: string[]; formsSha: string; examples: Run[]; notFound: Run[]; hits: Hit[]; added: { form: string; decision: string; hits: Hit[] }[] };
 export type AtlasView = {
   format: typeof ATLAS_FORMAT; v: 1; draft: boolean;
   places: PlaceOut[]; pins: PinOut[]; prophets: ProphetOut[];
@@ -112,7 +117,17 @@ export function makeAtlas(o: AtlasOpts, quran: Ayah[], mode: 'release' | 'develo
     const forms = [p.nameAr, ...p.extraNames].flatMap((n) => proposeForms(lettersOnlyWords(n), c.formRules));
     const keys = [...new Set(forms.map(formKey))];
     const hits = matchForms(words, forms);
-    return { id: p.id, forms: keys, formsSha: sha(canon(keys)), examples: p.examples, notFound: examplesNotFound(p.examples, hits), hits };
+    const added = (c.prophets.find((x) => x.id === p.id)?.addedForms ?? []).map((f) => {
+      const ay = words.find((x) => x.s === f.s && x.a === f.a);
+      const form = ay ? ay.words.slice(f.word, f.word + f.words) : [];
+      if (form.length !== f.words) throw new Error(`atlas check failed: prophet ${p.id} ${f.decision}: no such words in ${f.s}:${f.a}`);
+      const h = matchForms(words, [form]);
+      const at = hitAyat(h).map((x) => `${x.s}:${x.a}`);
+      if (at.length !== 1 || at[0] !== `${f.s}:${f.a}`) throw new Error(`atlas check failed: prophet ${p.id} ${f.decision}: the form finds ${at.join(', ')}, not only ${f.s}:${f.a}`);
+      return { form: formKey(form), decision: f.decision, hits: h };
+    });
+    const allHits = [...hits, ...added.flatMap((x) => x.hits)];
+    return { id: p.id, forms: keys, formsSha: sha(canon(keys)), examples: p.examples, notFound: examplesNotFound(p.examples, allHits), hits, added };
   });
   const candidates: Candidate[] = review.map((r) => ({ id: r.id, forms: r.forms, formsSha: r.formsSha, hits: r.hits }));
   const candSha = sha(canon(candidates));
@@ -120,6 +135,8 @@ export function makeAtlas(o: AtlasOpts, quran: Ayah[], mode: 'release' | 'develo
   let draft = true;
   let decisions: Decisions | null = null;
   let kept = new Map<number, { s: number; a: number }[]>(review.map((r) => [r.id, hitAyat(r.hits)]));
+  // D-699: the ayat of the added forms are kept by that decision, in Mushaf order with the rest.
+  const withAdded = (m: Map<number, { s: number; a: number }[]>) => new Map([...m].map(([id, ay]) => { const r = review.find((x) => x.id === id)!; return [id, hitAyat([...ay, ...r.added.flatMap((x) => x.hits)])]; }));
   if (o.decisions) {
     const raw = readFileSync(o.decisions, 'utf8');
     decisions = JSON.parse(raw) as Decisions;
@@ -131,6 +148,7 @@ export function makeAtlas(o: AtlasOpts, quran: Ayah[], mode: 'release' | 'develo
     if (!a.missing.length && decisions.data === candSha && decisions.places?.confirmed) draft = false;
     kept = a.ayat;
   }
+  kept = withAdded(kept);
   const prophets: ProphetOut[] = listProphets.map((p) => {
     const k = c.prophets.find((x) => x.id === p.id)!;
     return { id: p.id, nameAr: p.nameAr, nameEn: k.nameEn, honorific: p.honorific, en: k.en, ayat: kept.get(p.id) ?? [] };
@@ -152,6 +170,8 @@ export function makeAtlas(o: AtlasOpts, quran: Ayah[], mode: 'release' | 'develo
   fingerprints['map-base.svg'] = sha(readFileSync(c.map.svg));
   fingerprints['egypt-path.txt'] = sha(readFileSync(c.map.egypt));
   fingerprints['candidates-data'] = candSha;
+  const addedList = review.flatMap((r) => r.added.map((x) => ({ id: r.id, decision: x.decision, form: x.form, ayat: hitAyat(x.hits) })));
+  if (addedList.length) fingerprints['added-forms'] = sha(canon(addedList));
   if (o.decisions) fingerprints['prophets-decisions.json'] = sha(readFileSync(o.decisions));
   // AT6 / RV3 / RL1: a release takes the Atlas only with an approval that equals what is built.
   let approval: AtlasView['approval'] = null;
@@ -163,7 +183,7 @@ export function makeAtlas(o: AtlasOpts, quran: Ayah[], mode: 'release' | 'develo
     else approval = { decision: ap.decision, date: ap.date };
   }
   const pl = places.reduce((n, p) => n + p.n, 0), ctx = places.reduce((n, p) => n + ayatCount(p.links.filter((l) => l.role === 'context')), 0);
-  log({ step: 'atlas', places: places.length, namingAyat: pl, contextAyat: ctx, pins: pins.length, prophets: prophets.length, hits: review.reduce((n, r) => n + r.hits.length, 0), hitAyat: review.reduce((n, r) => n + hitAyat(r.hits).length, 0), shownAyat: prophets.reduce((n, p) => n + p.ayat.length, 0), notFound: review.filter((r) => r.notFound.length).map((r) => ({ id: r.id, refs: r.notFound.map((x) => `${x.s}:${x.a}`) })), draft, decisions: !!decisions, approval: approval?.decision ?? null, fingerprints });
+  log({ step: 'atlas', places: places.length, namingAyat: pl, contextAyat: ctx, pins: pins.length, prophets: prophets.length, hits: review.reduce((n, r) => n + r.hits.length, 0), hitAyat: review.reduce((n, r) => n + hitAyat(r.hits).length, 0), shownAyat: prophets.reduce((n, p) => n + p.ayat.length, 0), notFound: review.filter((r) => r.notFound.length).map((r) => ({ id: r.id, refs: r.notFound.map((x) => `${x.s}:${x.a}`) })), added: review.flatMap((r) => r.added.map((x) => ({ id: r.id, decision: x.decision, ayat: hitAyat(x.hits).map((y) => `${y.s}:${y.a}`) }))), draft, decisions: !!decisions, approval: approval?.decision ?? null, fingerprints });
   if (mode === 'release' && !approval) { log({ step: 'atlas', left: 'out', reason: o.approval ? 'approval does not match (or draft data)' : 'no approval file' }); return null; }
   const view: AtlasView = {
     format: ATLAS_FORMAT, v: 1, draft, places, pins, prophets, map: { W: c.map.box.W, H: c.map.box.H, land, egypt }, fingerprints, approval,

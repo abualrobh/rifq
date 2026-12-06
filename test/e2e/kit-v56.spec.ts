@@ -312,6 +312,9 @@ test('V56-09 (AC116, AC117, AC119, AC120, AC129, AC131): save 91 and 90 offline 
   await page.goto('/settings/');
   await hydrated(page);
   await expect(page.locator('[data-du-audio-count]')).toContainText('1');
+  // Kit v58.1 (D-698 A, V58-H1): no unlabelled storage estimate line under it.
+  await expect(page.locator('[data-du-audio-estimate]')).toHaveCount(0);
+  expect(await page.locator('[data-du-audio-settings]').innerText()).not.toMatch(/\d\s*\/\s*[\d.]+\s*MB/);
   await page.locator('[data-du-audio-clear]').click();
   await page.locator('[data-du-clear-confirm]').click();
   await expect(page.locator('[data-du-audio-status]')).toHaveText(AR.duaAudioCleared);
