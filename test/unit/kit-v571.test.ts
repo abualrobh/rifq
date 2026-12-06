@@ -94,3 +94,8 @@ test('V571-U05 (FIND-IC, FIND-IB): no journey test is skipped; V43-04 and V46-06
   assert.match(j, /\[data-set-clear-journey\]/);
   for (const f of ['test/e2e/kit-v43.spec.ts', 'test/e2e/kit-v46.spec.ts']) assert.doesNotMatch(src(f), /dod: false/, `${f}: the card is not turned off`);
 });
+
+test('V571-U07 (release check, D-397): no journey or notes class outside the feature blocks of global.css', () => {
+  const g = src('src/site/styles/global.css').replace(/\/\* @feature:start[\s\S]*?@feature:end \*\//g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(g, /\.(jn|nts)-/);
+});

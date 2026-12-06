@@ -197,7 +197,7 @@ bdi[data-ltr-run] { white-space: nowrap; }
 .continue-ref { display: block; font-size: .9rem; font-weight: 400; opacity: .95; }
 .saved { margin-block: 1rem; }
 /* Kit v57.1 (UX F-05 S6): the section margin gives the gap above these headings (was 1.5 rem). */
-.saved h2, .nts-sec h2 { margin-block: 0 var(--gap-head); }
+.saved h2 { margin-block: 0 var(--gap-head); } /* .nts-sec h2: in the notes-prayer block (journey builds only) */
 .bookmarks { border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); padding-inline: .75rem; }
 .bookmarks li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-block: .25rem; border-bottom: 1px solid var(--line); }
 .bookmarks li:last-child { border-bottom: 0; }
@@ -1195,6 +1195,8 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .pw-card .pw-head { padding-inline-end: 2.9rem; }
 .pry-share-row { margin: .25rem 0 .5rem; }
 .pry-share { min-height: 2.75rem; }
+/* Kit v57.1 (UX F-05 S6, D-683 B): the notes heading on Saved: the section margin above, --gap-head below. */
+.nts-sec h2 { margin-block: 0 var(--gap-head); }
 /* @feature:end */
 
 /* Kit v57 (D-579, D-623): the ayah of the hour card on Home. Hidden unless the early script set
@@ -1377,10 +1379,10 @@ body[data-rv-undecided] [data-du-check][data-rv-decided] { display: none; }
 /* Kit v54 (D-492, D-494): with the chapter tags, Home's two duas cards side by side as two equal
    cards; one under the other below 20rem and at large text. */
 .du-hpair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-card); }
-/* Kit v57.1 (V57-H2, UX F-02, S1/S2): the pair keeps the card gap above it, as every card in Today does. */
-.jn-home .du-hpair { margin-block-start: var(--gap-card); }
 /* @feature:start duas-with-journey (kit v55) */
 .du-hpair > .jn-hcard { margin: 0; }
+/* Kit v57.1 (V57-H2, UX F-02, S1/S2): the pair keeps the card gap above it, as every card in Today does. */
+.jn-home .du-hpair { margin-block-start: var(--gap-card); }
 /* @feature:end */
 @media (max-width: 20rem) { .du-hpair { grid-template-columns: 1fr; } }
 :root.rifq-big .du-hpair { grid-template-columns: 1fr; }
