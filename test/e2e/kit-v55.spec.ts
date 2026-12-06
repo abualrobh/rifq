@@ -265,6 +265,8 @@ for (const lang of LANGS) {
   test(`V55-05 (SP-5, SP-6, SP-14): prayer times: the Home widget's share button and the Daily button; the file name has the date, never the place; ${lang}`, async ({ browser }) => {
     const { page } = await open(browser, home(lang), { lang, items: [['rifq.prayer', PRAYER]] });
     const b = page.locator('[data-pr-widget] [data-pr-share]');
+    // Kit v57.1 (D-681 B): Today is in the second Home island now; wait for it before deciding.
+    await b.first().waitFor({ timeout: 8000 }).catch(() => undefined);
     test.skip(!(await b.count()), 'no prayer times in this build');
     await expect(b).toHaveAttribute('aria-label', t(lang, 'prayerShareSr'));
     const bb = (await b.boundingBox())!;

@@ -130,6 +130,8 @@ for (const lang of LANGS) {
   test(`V54-05 (FIND-FZ): at 200% text the Home Saved rows keep one line with an ellipsis (their room is kept); ${lang}`, async ({ browser }) => {
     const page = await open(browser, home(lang), { lang, big: true, items: [['rifq.saves', SAVES]] });
     const titles = page.locator('.home-saved-sec .bm-row-title');
+    // Kit v57.1 (D-681 B): Saved is in the second Home island now; wait for it before deciding.
+    await titles.first().waitFor({ timeout: 8000 }).catch(() => undefined);
     if (!(await titles.count())) test.skip(true, 'no Saved rows on Home in this build');
     const st = await titles.first().evaluate((e) => [getComputedStyle(e).whiteSpace, getComputedStyle(e).textOverflow, getComputedStyle(e).overflow]);
     expect(st).toEqual(['nowrap', 'ellipsis', 'hidden']);

@@ -1226,7 +1226,8 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .ah-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 /* Kit v57.1 (UX F-13): the reference is underlined, not marked by colour alone. */
 .ah-ref a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.ah-actions { display: flex; flex-wrap: nowrap; gap: .5rem; }
+/* Kit v57.1: the buttons may wrap (very narrow boxes, e.g. 300% zoom), so the title row never overflows. */
+.ah-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .ah-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
 .ah-btn[data-pending] { visibility: hidden; }
 .ah-btn .ah-ic-pause { display: none; }

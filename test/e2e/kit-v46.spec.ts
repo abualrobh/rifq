@@ -172,9 +172,9 @@ for (const lang of LANGS) for (const dark of [false, true]) for (const big of [f
     if (dark) await page.addInitScript(DARK);
     if (big) await page.addInitScript(ROOT_200);
     await page.addInitScript(() => {
-      const w = window as unknown as { __cls: number };
-      w.__cls = 0;
-      new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+      const w = window as unknown as { __cls: number; __ls: { value: number; nodes: (Node | null)[] }[] };
+      w.__cls = 0; w.__ls = [];
+      new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean; sources?: { node: Node | null }[] }[]) if (!e.hadRecentInput) { w.__cls += e.value; w.__ls.push({ value: e.value, nodes: (e.sources ?? []).map((x) => x.node) }); } }).observe({ type: 'layout-shift', buffered: true });
     });
     await page.setViewportSize({ width: 390, height: 844 });
     const js: string[] = [];
@@ -198,7 +198,20 @@ for (const lang of LANGS) for (const dark of [false, true]) for (const big of [f
     expect(gap.gap).toBeLessThanOrEqual(2.5 * gap.rem);
     const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
     test.info().annotations.push({ type: 'home-cls', description: String(cls) });
-    expect(cls).toBeLessThan(0.01);
+    // Kit v57.1 (D-679 B): where the ayah card's room is capped (large text) the card may grow when its
+    // ayah comes, moving what is below it; that is the recorded exception. Everything above the card
+    // (the title, Continue, recently read) must still not move, and elsewhere the limit is unchanged.
+    const ah = await page.evaluate(() => {
+      const card = document.querySelector('[data-ah-card]') as HTMLElement | null, b = document.querySelector('[data-ah-body]') as HTMLElement | null;
+      if (!card || !b || !card.checkVisibility()) return { capped: false, above: 0 };
+      const min = parseFloat(getComputedStyle(b).minHeight); card.style.setProperty('--ah-cap', '100000px'); const free = parseFloat(getComputedStyle(b).minHeight); card.style.removeProperty('--ah-cap');
+      const w = window as unknown as { __ls: { value: number; nodes: (Node | null)[] }[] };
+      const above = w.__ls.filter((e) => e.nodes.some((n) => n && !card.contains(n) && !!(n.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING))).reduce((a, e) => a + e.value, 0);
+      return { capped: free > min + 1, above };
+    });
+    test.info().annotations.push({ type: 'ayah card (D-679 B)', description: JSON.stringify(ah) });
+    expect(ah.above, 'nothing above the ayah card moves').toBeLessThan(0.01);
+    if (!ah.capped) expect(cls).toBeLessThan(0.01);
     await noOverflow(page);
     // Go to stays on the Search tab.
     await page.locator('nav[data-tabbar]:visible a[data-tab="search"]').click();
