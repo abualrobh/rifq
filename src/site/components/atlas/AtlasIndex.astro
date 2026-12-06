@@ -1,0 +1,33 @@
+---
+// Kit v58 (RQ-015 §5.2, D-630, D-658 A, IX3, IX4): /atlas/: one box of rows under the two group
+// headings: atlasGroupPlaces with the places page, atlasGroupProphets with the prophets list, each row 3.25 rem with
+// its count in the link name. With no approved data (development only): atlasEmpty and the way back.
+import Layout from '../../layouts/Layout.astro';
+import AtlasHead from './AtlasHead.astro';
+import { t, homePath, type Lang } from '../../../core/strings.ts';
+import { atlas, atlasPath, placesPath, prophetsPath } from '../../lib/atlas';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const v = atlas!;
+const nPlaces = v.places.filter((p) => p.n > 0).length;
+const nProphets = v.prophets.filter((p) => p.ayat.length > 0).length;
+const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+---
+<Layout lang={lang} title={`${t(lang, 'atlasTitle')} - ${t(lang, 'siteName')}`} alt={atlasPath(other)} tab="home">
+  <div class="at-page" data-at-index>
+    <AtlasHead lang={lang} back={homePath(lang)} backLabel={t(lang, 'back')} title={t(lang, 'atlasTitle')} />
+    {nPlaces + nProphets === 0
+      ? <p data-at-empty>{t(lang, 'atlasEmpty')} <a href={homePath(lang)}>{t(lang, 'atlasEmptyBack')}</a></p>
+      : <>
+          {nPlaces > 0 && <section class="at-sec" aria-labelledby="at-g-places">
+            <h2 id="at-g-places">{t(lang, 'atlasGroupPlaces')}</h2>
+            <ul class="browse-rows at-rows"><li><a href={placesPath(lang)} data-at-row="places"><span>{t(lang, 'placesTitle')}</span><span class="br-n"><bdi dir="ltr">{nPlaces}</bdi></span><Fragment set:html={chev} /></a></li></ul>
+          </section>}
+          {nProphets > 0 && <section class="at-sec" aria-labelledby="at-g-prophets">
+            <h2 id="at-g-prophets">{t(lang, 'atlasGroupProphets')}</h2>
+            <ul class="browse-rows at-rows"><li><a href={prophetsPath(lang)} data-at-row="prophets"><span>{t(lang, 'prophetsTitle')}</span><span class="br-n"><bdi dir="ltr">{nProphets}</bdi></span><Fragment set:html={chev} /></a></li></ul>
+          </section>}
+        </>}
+  </div>
+</Layout>

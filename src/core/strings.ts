@@ -1517,6 +1517,125 @@ const enDuasAudio: typeof arDuasAudio = {
   pvDuasAudioOffline: "If you save a chapter's audio for offline listening, its files are downloaded from the same site and kept on your device only. You can remove them in Settings.",
 };
 
+
+// Kit v58 (RQ-015, D-675): the Quran Atlas strings, B-09 rows 610-661 approved as drafted (D-674),
+// taken from RQ-015 v0.2 §10.2 by program (the ⚥ review marks dropped; the English city names without
+// the listed alternatives, D-674). Place and prophet names come from the private data, not from here.
+// atlasDevNote reuses duasDevNote (§10.2): the same wording, copied here so that an Atlas build without
+// --duas has it too. Only in builds with --atlas (__RIFQ_ATLAS__).
+const arAtlas = {
+  atlasGeonamesCredit: 'أسماء المدن من GeoNames (CC BY 4.0)', // geonamesCredit's wording (RQ-015 SC1), copied: the prayer strings are only in journey builds
+  atlasDevNote: 'بيانات تجريبية لم تُعتمد بعد · نسخة تطوير',
+  atlasTitle: 'أطلس القرآن',
+  atlasGroupPlaces: 'الأماكن',
+  atlasGroupProphets: 'الأنبياء',
+  atlasEmpty: 'لا توجد موضوعات معتمدة في هذه النسخة بعد.',
+  atlasEmptyBack: 'العودة إلى الرئيسية',
+  atlasShowMore: 'عرض الآيات الباقية ({n})',
+  atlasShownOf: 'المعروض {k} من {n}',
+  atlasBackToIndex: 'العودة إلى أطلس القرآن',
+  atlasListSource: 'من قائمة رِفْق · الآيات من النص المعتمد',
+  atlasSourceDetails: 'تفاصيل المصدر والمراجعة',
+  placesTitle: 'أماكن ذُكرت في القرآن',
+  placesIntro: 'اضغط على مكان لقراءة الآيات التي تذكره. المواضع على الخريطة تقريبية.',
+  viewLabel: 'طريقة العرض',
+  viewMap: 'الخريطة',
+  viewList: 'القائمة',
+  mapLabel: 'خريطة الأماكن',
+  pinSr: '{city}: {names}',
+  mapNote: 'المواضع تقريبية. إحداثيات المدن من GeoNames، والخريطة من Natural Earth.',
+  bigNote: 'مع تكبير النص تظهر المواضع نقاطًا فقط. استخدم القائمة لفتح الأماكن.',
+  sheetPlacesH: 'أماكن عند هذا الموضع',
+  approxPin: 'موضع تقريبي: الدبوس على مدينة {city}.',
+  openAyat: 'اقرأ الآيات ({n})',
+  locLabel: 'الموضع اليوم',
+  ayatH: 'الآيات التي تذكر المكان',
+  ctxH: 'آيات السياق',
+  ctxNote: 'تُعرض بعد الآية التي تذكر المكان، لفهم السياق، ولا تذكر اسمه.',
+  ctxTag: 'سياق',
+  playRun: 'تشغيل الآيات {a}–{b}',
+  playAyah: 'تشغيل الآية {a}',
+  grpOnMap: 'على الخريطة',
+  grpApprox: 'لم يُحدَّد على الخريطة بعد',
+  grpApproxNote: 'يُضاف الدبوس بعد توثيق موضعه من مصدر.',
+  grpRegion: 'إقليم أو بلد',
+  grpRegionNote: 'لا يُرسم له دبوس لأنه منطقة واسعة.',
+  grpDisputed: 'موضعه مختلف فيه أو غير معروف',
+  grpDisputedNote: 'لا يُرسم له دبوس.',
+  noPinTitle: 'أماكن بلا دبوس على الخريطة',
+  egyptOutline: 'حدود مصر اليوم، للتوضيح فقط',
+  cityQuds: 'القدس',
+  cityHillah: 'الحلة',
+  cityUla: 'العلا',
+  cityBadr: 'بدر',
+  cityMadinah: 'المدينة المنورة',
+  cityMakkah: 'مكة المكرمة',
+  cityMarib: 'مأرب',
+  prophetsTitle: 'أنبياء ذُكروا في القرآن',
+  prophetsIntro: 'اضغط على اسم نبي لقراءة الآيات التي تذكر اسمه.',
+  prophetAyatH: 'الآيات التي تذكر اسمه',
+  atlasPlacesSourceItem: 'الأماكن ومواضعها اليوم من قائمة أُعدّت لرِفْق، وفُحصت الآيات بالبرنامج في نص القرآن المعتمد. الخريطة من Natural Earth، وإحداثيات المدن من GeoNames.',
+  atlasProphetsSourceItem: 'أسماء الأنبياء من قائمة أُعدّت لرِفْق، والآيات التي تذكر أسماءهم وجدها البرنامج في نص القرآن المعتمد وروجعت.',
+  naturalEarthCredit: 'الخريطة: Natural Earth (ملكية عامة)',
+  honorificPbuh: 'عليه السلام',
+};
+const enAtlas: typeof arAtlas = {
+  atlasGeonamesCredit: 'City names from GeoNames (CC BY 4.0)',
+  atlasDevNote: 'Draft data, not approved yet · development build',
+  atlasTitle: 'Quran Atlas',
+  atlasGroupPlaces: 'Places',
+  atlasGroupProphets: 'Prophets',
+  atlasEmpty: 'There are no approved topics in this build yet.',
+  atlasEmptyBack: 'Back to Home',
+  atlasShowMore: 'Show the other ayat ({n})',
+  atlasShownOf: 'Showing {k} of {n}',
+  atlasBackToIndex: 'Back to Quran Atlas',
+  atlasListSource: "From RIFQ's list · ayat from the approved text",
+  atlasSourceDetails: 'Source and review details',
+  placesTitle: 'Places named in the Quran',
+  placesIntro: 'Tap a place to read the ayat that name it. Locations on the map are approximate.',
+  viewLabel: 'View',
+  viewMap: 'Map',
+  viewList: 'List',
+  mapLabel: 'Map of places',
+  pinSr: '{city}: {names}',
+  mapNote: 'Locations are approximate. City coordinates from GeoNames; map from Natural Earth.',
+  bigNote: 'With large text the map shows dots only. Use the list to open places.',
+  sheetPlacesH: 'Places at this location',
+  approxPin: 'Approximate: the pin is on the city of {city}.',
+  openAyat: 'Read the ayat ({n})',
+  locLabel: 'Present-day location',
+  ayatH: 'Ayat that name the place',
+  ctxH: 'Context ayat',
+  ctxNote: 'Shown after the ayah that names the place, for context; they do not name it.',
+  ctxTag: 'Context',
+  playRun: 'Play ayat {a}–{b}',
+  playAyah: 'Play ayah {a}',
+  grpOnMap: 'On the map',
+  grpApprox: 'Not on the map yet',
+  grpApproxNote: 'A pin is added once a source gives its location.',
+  grpRegion: 'Region or country',
+  grpRegionNote: 'No pin, because it is a wide area.',
+  grpDisputed: 'Location disputed or unknown',
+  grpDisputedNote: 'No pin.',
+  noPinTitle: 'Places without a pin',
+  egyptOutline: "Egypt's present-day borders, for orientation only",
+  cityQuds: 'Jerusalem',
+  cityHillah: 'Al-Hillah',
+  cityUla: 'Al-Ula',
+  cityBadr: 'Badr',
+  cityMadinah: 'Madinah',
+  cityMakkah: 'Makkah',
+  cityMarib: 'Ma’rib',
+  prophetsTitle: 'Prophets named in the Quran',
+  prophetsIntro: "Tap a prophet's name to read the ayat that name him.",
+  prophetAyatH: 'Ayat that name him',
+  atlasPlacesSourceItem: 'Places and their present-day locations are from a list made for RIFQ; the ayat were checked by program in the approved Quran text. Map from Natural Earth; city coordinates from GeoNames.',
+  atlasProphetsSourceItem: "Prophets' names are from a list made for RIFQ; the ayat that name them were found by program in the approved Quran text and checked.",
+  naturalEarthCredit: 'Map: Natural Earth (public domain)',
+  honorificPbuh: 'PBUH',
+};
+
 // __RIFQ_JOURNEY__ is set by the Astro build (astro.config.mjs): false in a build without the journey.
 // Elsewhere (the Worker, Node scripts, unit tests) it is not defined and every string is kept.
 declare const __RIFQ_JOURNEY__: boolean | undefined;
@@ -1529,8 +1648,11 @@ const DUAS_STRINGS = typeof __RIFQ_DUAS__ === 'undefined' || __RIFQ_DUAS__;
 // Kit v56 (D-562 A): the duas audio strings only with --duas-audio.
 declare const __RIFQ_DUAS_AUDIO__: boolean | undefined;
 const DUAS_AUDIO_STRINGS = typeof __RIFQ_DUAS_AUDIO__ === 'undefined' || __RIFQ_DUAS_AUDIO__;
-const ar = { ...ar0, ...(JOURNEY_STRINGS ? { ...arJourney, ...arNotes, ...arPrayer } : null), ...(DUAS_STRINGS ? arDuas : null), ...(DUAS_AUDIO_STRINGS ? arDuasAudio : null) } as typeof ar0 & typeof arJourney & typeof arNotes & typeof arPrayer & typeof arDuas & typeof arDuasAudio;
-const en: typeof ar = { ...en0, ...(JOURNEY_STRINGS ? { ...enJourney, ...enNotes, ...enPrayer } : null), ...(DUAS_STRINGS ? enDuas : null), ...(DUAS_AUDIO_STRINGS ? enDuasAudio : null) } as typeof ar;
+// Kit v58 (D-667): the Atlas strings only with --atlas.
+declare const __RIFQ_ATLAS__: boolean | undefined;
+const ATLAS_STRINGS = typeof __RIFQ_ATLAS__ === 'undefined' || __RIFQ_ATLAS__;
+const ar = { ...ar0, ...(JOURNEY_STRINGS ? { ...arJourney, ...arNotes, ...arPrayer } : null), ...(DUAS_STRINGS ? arDuas : null), ...(DUAS_AUDIO_STRINGS ? arDuasAudio : null), ...(ATLAS_STRINGS ? arAtlas : null) } as typeof ar0 & typeof arJourney & typeof arNotes & typeof arPrayer & typeof arDuas & typeof arDuasAudio & typeof arAtlas;
+const en: typeof ar = { ...en0, ...(JOURNEY_STRINGS ? { ...enJourney, ...enNotes, ...enPrayer } : null), ...(DUAS_STRINGS ? enDuas : null), ...(DUAS_AUDIO_STRINGS ? enDuasAudio : null), ...(ATLAS_STRINGS ? enAtlas : null) } as typeof ar;
 
 export type Key = keyof typeof ar;
 export const STRINGS: Record<Lang, typeof ar> = { ar, en };

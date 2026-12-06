@@ -16,6 +16,7 @@ import DuaItem from './DuaItem.astro';
 import { duas, itemById } from '../lib/duas';
 import { audioOn } from '../lib/data';
 import { iconSvg } from '../../core/icons.ts';
+import { atlas, atlasCount, atlasPath } from '../lib/atlas';
 import { reserveCss } from '../../core/ayah-hour.ts';
 // Kit v51 (RQ-014 AC51 to AC57, D-437, D-447 to D-449): the dua of the day, after the brand h1 and
 // before the continue card. Every pool item is in the HTML, hidden; the early script (Layout.astro)
@@ -81,6 +82,9 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
       <ul class="browse-rows">
         <li><a href={indexPath(lang)} data-index-link data-all-surahs><Fragment set:html={iconSvg('surahs')} /><span>{t(lang, 'allSurahs')}</span><span class="br-n"><bdi dir="ltr">{counts.length - 1}</bdi></span><Fragment set:html={chev} /></a></li>
         <li><a href={`${indexPath(lang)}#juz-h`} data-home-juz-row><Fragment set:html={iconSvg('juz')} /><span>{t(lang, 'juzTitle')}</span><span class="br-n"><bdi dir="ltr">{juz.length}</bdi></span><Fragment set:html={chev} /></a></li>
+        {/* Kit v58 (RQ-015 IX1, D-636 A, D-641 A, D-661 A): the Quran Atlas as the third row, with the
+            count of approved entries across its groups; absent without --atlas or with no approved data. */}
+        {atlas && atlasCount() > 0 && <li><a href={atlasPath(lang)} data-home-atlas-row><Fragment set:html={iconSvg('atlas')} /><span>{t(lang, 'atlasTitle')}</span><span class="br-n"><bdi dir="ltr">{atlasCount()}</bdi></span><Fragment set:html={chev} /></a></li>}
       </ul>
     </section>
   </div>

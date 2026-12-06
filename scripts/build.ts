@@ -26,6 +26,7 @@ import { buildSync } from 'esbuild';
 import { gzipSync } from 'node:zlib';
 import { ayahHourCheck, writeAyahHourFiles } from './ayah-hour-build.ts';
 import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
+import { atlasCodeIn, checkAtlasBuilt, makeAtlas, type AtlasOpts } from './atlas-build.ts';
 import { checkBasmalaBuilt } from './basmala-check.ts';
 import { pagesWithIds, stringsWithIds } from './decision-ids.ts';
 import { execFileSync } from 'node:child_process';
@@ -160,7 +161,7 @@ export type AudioOpts = { on: boolean; record?: string };
 // saving) and, for a release, the approving fingerprints of hisn-audio.json and the overrides.
 export type DuasAudioOpts = { on: boolean; overrides?: string; sizes?: string; approval?: string };
 
-export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null, duasOpts: DuasOpts | null = null, da: DuasAudioOpts = { on: false }, ahList: string | null = null) {
+export async function build(recordPath: string, outDir: string, mode: Mode, gateOn: boolean = mode !== 'release', tf: TafseerOpts = { on: mode !== 'release' }, au: AudioOpts = { on: mode !== 'release' }, cities: string | null = null, duasOpts: DuasOpts | null = null, da: DuasAudioOpts = { on: false }, ahList: string | null = null, atlasOpts: AtlasOpts | null = null) {
   const t0 = performance.now();
   recordPath = resolve(recordPath); outDir = resolve(outDir);
   const log = (o: object) => console.log(JSON.stringify(o));
@@ -278,6 +279,13 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   if (!duasOpts) log({ step: 'duas', left: 'out', reason: 'no --duas' });
   process.env.RIFQ_DUAS = duas ? 'on' : 'off';
   process.env.RIFQ_DUAS_VIEW = duas ? duas.path : '';
+  // Kit v58 (RQ-015, D-667): the Quran Atlas, only with --atlas <private config>; in a release only with
+  // Hamzeh's approval whose fingerprints equal what is built (AT6). Without it, no Atlas page, Home row,
+  // Sources section, data or code (AT7: the takedown path is a build without --atlas).
+  const atlas = atlasOpts ? makeAtlas(atlasOpts, src.list, mode, outDir, log) : null;
+  if (!atlasOpts) log({ step: 'atlas', left: 'out', reason: 'no --atlas' });
+  process.env.RIFQ_ATLAS = atlas ? 'on' : 'off';
+  process.env.RIFQ_ATLAS_VIEW = atlas ? atlas.path : '';
   // Kit v57 (D-579, D-583, D-592): the ayah of the hour, only with --ayah-hour <list> (made by
   // scripts/ayah-hour-measure.ts for this Quran file and these fonts; refused otherwise).
   const ah = ahList ? ayahHourCheck(resolve(ahList), l.sha256 ?? '', log) : null;
@@ -400,7 +408,11 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   // Kit v56 (AC92, AC137): without --duas-audio no audio file is served; with it, no page holds a URL
   // of the host's files (P-17: ids only; the map JSON is the one file with them). AC139: sizes.
   const audioBad = checkDuasAudioBuilt(join(outDir, 'site'), !!dAudio, log);
-  const bad0 = !bas.ok || audioBad || (ahFiles !== null && !ahFiles.ok) || idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
+  // Kit v58 (AT7, AT9): the Atlas pages' ayat equal RIFQ's file; a build without the Atlas has none of it.
+  const atlasBad = atlas ? !checkAtlasBuilt(atlas.view, src.list, src.slices, join(outDir, 'site'), log) : false;
+  const atlasLeft = atlas ? null : atlasCodeIn(join(outDir, 'site'));
+  if (atlasLeft) log({ step: 'atlas-left-out', folders: atlasLeft.folders, hits: atlasLeft.hits });
+  const bad0 = !bas.ok || audioBad || atlasBad || (atlasLeft !== null && (atlasLeft.folders.length > 0 || atlasLeft.hits.length > 0)) || (ahFiles !== null && !ahFiles.ok) || idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.
   // Kit v32 (Cloudflare CPU): the letters-only matching data (D-157, Worker bundle only) and the
@@ -469,7 +481,7 @@ export default makeWorker(idx as ArrayBuffer, withWorkerData(cfg, data as ArrayB
     mode, gate: gateOn, tafseer: tf.on, fingerprintEntries: fingerprints?.entries.length ?? 0, record: cfg.record, sourceSha256: l.sha256, indexSha256: sha256(idx.buf), index: idx.stats,
     rulesAwaitingD012Reviewer: RULES_AWAITING_D012_REVIEWER,
     bytes: reports.map((r) => ({ route: r.route, pages: r.pages, ayat: r.ayat, equal: r.equal, mismatches: r.mismatches, refErrors: r.refErrors })),
-    clientJs: js, csp: hdr.csp, ayahHour: ah ? { n: ah.list.items.length, listSha256: ah.sha, perLines: ah.perLines, seed: ah.list.seed, engines: ah.list.settings.engines, fonts: ah.list.settings.fonts, files: ahFiles?.files ?? 0, reserve: ah.list.reserve.steps } : null, duasAudio: dAudio ? { report: dAudio.report, hisnAudioSha256: dAudio.sha, overridesSha256: dAudio.overridesSha, serviceWorker: swInfo } : null, seconds: Math.round((performance.now() - t0) / 10) / 100,
+    clientJs: js, csp: hdr.csp, ayahHour: ah ? { n: ah.list.items.length, listSha256: ah.sha, perLines: ah.perLines, seed: ah.list.seed, engines: ah.list.settings.engines, fonts: ah.list.settings.fonts, files: ahFiles?.files ?? 0, reserve: ah.list.reserve.steps } : null, duasAudio: dAudio ? { report: dAudio.report, hisnAudioSha256: dAudio.sha, overridesSha256: dAudio.overridesSha, serviceWorker: swInfo } : null, atlas: atlas ? { draft: atlas.view.draft, approval: atlas.view.approval, fingerprints: atlas.view.fingerprints, places: atlas.view.places.length, prophets: atlas.view.prophets.length, ayat: atlas.view.prophets.reduce((n, p) => n + p.ayat.length, 0) } : null, seconds: Math.round((performance.now() - t0) / 10) / 100,
   };
   mkdirSync(join(outDir, 'reports'), { recursive: true });
   writeFileSync(join(outDir, 'reports', 'build-summary.json'), JSON.stringify(summary, null, 2));
@@ -610,7 +622,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dav = opt('--duas-audio') ?? 'off';
   if (dav !== 'on' && dav !== 'off') throw new Error('--duas-audio must be on or off');
   const da: DuasAudioOpts = { on: dav === 'on', overrides: opt('--duas-audio-overrides'), sizes: opt('--duas-audio-sizes'), approval: opt('--duas-audio-approval') };
-  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null, du, da, opt('--ayah-hour') ?? null).catch((e) => {
+  // Kit v58 (RQ-015): --atlas <atlas-config.json> [--atlas-decisions <review export>] [--atlas-approval <file>].
+  const at: AtlasOpts | null = opt('--atlas') ? { config: opt('--atlas') as string, decisions: opt('--atlas-decisions'), approval: opt('--atlas-approval') } : null;
+  build(arg('record'), arg('out'), mode, gateFlag(mode, i >= 0 ? process.argv[i + 1] : undefined), tf, au, ci >= 0 ? process.argv[ci + 1] : null, du, da, opt('--ayah-hour') ?? null, at).catch((e) => {
     console.error(JSON.stringify({ error: (e as Error).message }));
     if (!process.exitCode) process.exitCode = 1;
   });

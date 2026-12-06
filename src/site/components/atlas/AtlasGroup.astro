@@ -1,0 +1,17 @@
+---
+// Kit v58: one group of the places page (list view and «places without a pin»): its heading, the note,
+// for the region group Egypt's dashed outline with egyptOutline (D-647), and the rows (name, Hamzeh's
+// wording, count, chevron). English: Hamzeh's wording stays Arabic in <bdi lang="ar"> (open question 2).
+import { t, type Lang, type Key } from '../../../core/strings.ts';
+import { atlas, placePath, placeName, type PlaceOut } from '../../lib/atlas';
+interface Props { lang: Lang; h: Key; note: Key | null; list: PlaceOut[]; id: string; egypt?: boolean }
+const { lang, h, note, list, id, egypt = false } = Astro.props;
+const v = atlas!;
+const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+---
+{list.length > 0 && <section class="at-grp" aria-labelledby={`at-grp-${id}`} data-at-grp={id}>
+  <h3 id={`at-grp-${id}`}>{t(lang, h)}</h3>
+  {note && <p class="hint">{t(lang, note)}</p>}
+  {egypt && <figure class="at-egypt" data-at-egypt><svg class="at-map-mini" viewBox={`0 0 ${v.map.W} ${v.map.H}`} aria-hidden="true" focusable="false"><path class="at-land" d={v.map.land} /><path class="at-egypt-path" d={v.map.egypt} /></svg><figcaption class="hint">{t(lang, 'egyptOutline')}</figcaption></figure>}
+  <ul class="browse-rows at-rows">{list.map((p) => <li><a href={placePath(lang, p.id)} data-at-place={p.id}><span class="at-row-main"><span class="at-name">{placeName(lang, p)}</span>{lang === 'ar' ? <span class="at-loc">{p.locationAr}</span> : <span class="at-loc"><bdi lang="ar" dir="rtl">{p.locationAr}</bdi></span>}</span><span class="br-n"><bdi dir="ltr">{p.n}</bdi></span><Fragment set:html={chev} /></a></li>)}</ul>
+</section>}

@@ -1,0 +1,10 @@
+---
+// Kit v58 (RQ-015 §5.4): one page per prophet with approved ayat, only with --atlas.
+import AtlasProphet from '../components/atlas/AtlasProphet.astro';
+import { atlas } from '../lib/atlas';
+export function getStaticPaths() {
+  return (atlas?.prophets ?? []).filter((p) => p.ayat.length > 0).map((p) => ({ params: { id: String(p.id) }, props: { id: p.id } }));
+}
+const { id } = Astro.props as { id: number };
+---
+<AtlasProphet lang="en" id={id} />

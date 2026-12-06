@@ -86,15 +86,18 @@ const duasAudioOff = {
 const FEATURE_CSS = /\/\* @feature:start[^*]*\*\/[\s\S]*?\/\* @feature:end \*\//g;
 // Kit v51: the duas rules between /* @duas:start */ and /* @duas:end */, without the duas.
 const DUAS_CSS = /\/\* @duas:start[^*]*\*\/[\s\S]*?\/\* @duas:end \*\//g;
+// Kit v58: the Atlas rules between /* @atlas:start */ and /* @atlas:end */, without --atlas (D-667).
+const ATLAS_CSS = /\/\* @atlas:start[^*]*\*\/[\s\S]*?\/\* @atlas:end \*\//g;
 const featureCssOff = {
   name: 'rifq-feature-css-off',
   enforce: 'pre',
   transform(code, id) {
-    const jn = process.env.RIFQ_JOURNEY === 'on', du = process.env.RIFQ_DUAS === 'on';
-    if ((jn && du) || !/[\\/]styles[\\/]global\.css$/.test(id.split('?')[0])) return null;
+    const jn = process.env.RIFQ_JOURNEY === 'on', du = process.env.RIFQ_DUAS === 'on', at = process.env.RIFQ_ATLAS === 'on';
+    if ((jn && du && at) || !/[\\/]styles[\\/]global\.css$/.test(id.split('?')[0])) return null;
     let out = code;
     if (!jn) out = out.replace(FEATURE_CSS, '');
     if (!du) out = out.replace(DUAS_CSS, '');
+    if (!at) out = out.replace(ATLAS_CSS, '');
     return { code: out, map: null };
   },
 };
@@ -136,13 +139,49 @@ const duasRoutes = {
   },
 };
 
+// Kit v58 (RQ-015, D-667): the Quran Atlas pages, both interfaces, and the development review page
+// /dev/atlas-check/ (D-665 A), only with --atlas (RIFQ_ATLAS=on).
+const atlasRoutes = {
+  name: 'rifq-atlas-routes',
+  hooks: {
+    'astro:config:setup': ({ injectRoute }) => {
+      if (process.env.RIFQ_ATLAS !== 'on') return;
+      for (const [l, pre] of [['ar', ''], ['en', '/en']]) {
+        injectRoute({ pattern: `${pre}/atlas`, entrypoint: `./src/site/routes/atlas-index-${l}.astro` });
+        injectRoute({ pattern: `${pre}/atlas/places`, entrypoint: `./src/site/routes/atlas-places-${l}.astro` });
+        injectRoute({ pattern: `${pre}/atlas/places/[id]`, entrypoint: `./src/site/routes/atlas-place-${l}.astro` });
+        injectRoute({ pattern: `${pre}/atlas/prophets`, entrypoint: `./src/site/routes/atlas-prophets-${l}.astro` });
+        injectRoute({ pattern: `${pre}/atlas/prophets/[id]`, entrypoint: `./src/site/routes/atlas-prophet-${l}.astro` });
+      }
+      if (process.env.RIFQ_MODE !== 'release') injectRoute({ pattern: '/dev/atlas-check', entrypoint: './src/site/routes/atlas-check.astro' });
+    },
+  },
+};
+// Kit v58: without the Atlas, its client modules are empty stand-ins (as the duas, above).
+const ATLAS_ONLY = /[\\/]src[\\/]site[\\/](client[\\/](atlas|atlas-review)\.ts)$/;
+const ATLAS_STUB = '\0rifq-atlas-off:';
+const atlasOff = {
+  name: 'rifq-atlas-off',
+  enforce: 'pre',
+  async resolveId(source, importer, options) {
+    if (process.env.RIFQ_ATLAS === 'on' || this.environment?.name !== 'client' || !/atlas/i.test(source)) return null;
+    const r = await this.resolve(source, importer, { ...options, skipSelf: true });
+    if (!r || !ATLAS_ONLY.test(r.id.split('?')[0])) return r;
+    return ATLAS_STUB + r.id.split('?')[0];
+  },
+  load(id) {
+    if (!id.startsWith(ATLAS_STUB)) return null;
+    return 'export {};\n';
+  },
+};
+
 export default defineConfig({
   output: 'static',
   srcDir: './src/site',
   publicDir: './public',
   outDir: process.env.RIFQ_SITE_OUT ?? './.out/site',
   trailingSlash: 'always',
-  integrations: [react(), journeyRoutes, duasRoutes],
+  integrations: [react(), journeyRoutes, duasRoutes, atlasRoutes],
   build: { inlineStylesheets: 'never', format: 'directory' },
   // RQ-009 v0.3 (kit v43): the first ayah of each Mushaf page (604 numbers, s * 1000 + a; no Quran
   // text), set by scripts/build.ts in development builds, for the browser's page lookups. null in a
@@ -151,7 +190,7 @@ export default defineConfig({
   // Kit v56: the service worker script (client/audio-sw.ts) is never inlined into the page. The router
   // runs an inline module script of a page reached in place from a data: URL, which the policy refuses
   // (script-src has no data:); as its own file it runs from 'self'. Other files: Vite's default.
-  vite: { build: { assetsInlineLimit: (_file, content) => (String(content).includes('serviceWorker') ? false : undefined) }, plugins: [featureCssOff, tailwindcss(), journeyOff, duasAudioOff, duasOff], define: { __RIFQ_AH_N__: String(Number(process.env.RIFQ_AH_N ?? 0) || 0), __RIFQ_DEV__: process.env.RIFQ_MODE !== 'release' ? 'true' : 'false', __RIFQ_DUAS_AUDIO__: duasAudioOn() ? 'true' : 'false', __RIFQ_DUAS__: process.env.RIFQ_DUAS === 'on' ? 'true' : 'false', __RIFQ_DUAS_SPLIT__: process.env.RIFQ_DUAS === 'on' && process.env.RIFQ_DUAS_SPLIT === 'on' ? 'true' : 'false', __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false', __RIFQ_CITIES__: process.env.RIFQ_CITIES ?? 'null' } },
+  vite: { build: { assetsInlineLimit: (_file, content) => (String(content).includes('serviceWorker') ? false : undefined) }, plugins: [featureCssOff, tailwindcss(), journeyOff, duasAudioOff, duasOff, atlasOff], define: { __RIFQ_AH_N__: String(Number(process.env.RIFQ_AH_N ?? 0) || 0), __RIFQ_DEV__: process.env.RIFQ_MODE !== 'release' ? 'true' : 'false', __RIFQ_DUAS_AUDIO__: duasAudioOn() ? 'true' : 'false', __RIFQ_DUAS__: process.env.RIFQ_DUAS === 'on' ? 'true' : 'false', __RIFQ_ATLAS__: process.env.RIFQ_ATLAS === 'on' ? 'true' : 'false', __RIFQ_DUAS_SPLIT__: process.env.RIFQ_DUAS === 'on' && process.env.RIFQ_DUAS_SPLIT === 'on' ? 'true' : 'false', __RIFQ_PAGE_STARTS__: process.env.RIFQ_PAGE_STARTS ?? 'null', __RIFQ_META__: process.env.RIFQ_META ?? 'null', __RIFQ_FLAGS__: process.env.RIFQ_FLAGS ?? 'null', __RIFQ_JOURNEY__: process.env.RIFQ_JOURNEY === 'on' ? 'true' : 'false', __RIFQ_CITIES__: process.env.RIFQ_CITIES ?? 'null' } },
   devToolbar: { enabled: false },
   prefetch: false,
 });
