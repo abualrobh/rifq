@@ -36,7 +36,25 @@ test('V57-01 (AH5, AH9, AH11, AH16, D-623): the ayah of the hour: first card, th
   const card = page.locator('[data-ah-card]');
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute('data-ah-filled', '1');
-  expect(await page.evaluate(() => document.querySelector('main h1')?.nextElementSibling?.hasAttribute('data-ah-card'))).toBe(true);
+  // D-681 B: after Continue (or the start card) and recently read, before Today.
+  expect(await page.evaluate(() => {
+    const c = document.querySelector('[data-ah-card]')!, before = [...document.querySelectorAll('.home-continue:not(.ph), [data-home-start], .home-recent:not(.ph)')].filter((e) => (e as HTMLElement).checkVisibility()), after = document.querySelector('[data-home-today]');
+    return before.length > 0 && before.every((e) => !!(e.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)) && (!after || !!(c.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING));
+  }), 'D-681 B: after Continue and recently read, before Today').toBe(true);
+  // D-680 B: Play and Share in the title row; the reference right under the ayah; the DOM order stays
+  // heading, ayah, reference, buttons; border and radius as the journey card.
+  const lay = await page.evaluate(() => {
+    const c = document.querySelector('[data-ah-card]')!, h = c.querySelector('h2')!.getBoundingClientRect(), sh = c.querySelector('[data-ah-share]')!.getBoundingClientRect();
+    const q = c.querySelector('[data-ah-q]')!.getBoundingClientRect(), ref = c.querySelector('.ah-ref')!.getBoundingClientRect();
+    const order = [...c.querySelectorAll('h2, [data-ah-q], [data-ah-ref], [data-ah-share]')].map((e) => e.tagName.toLowerCase() + (e.hasAttribute('data-ah-share') ? '.share' : ''));
+    const jn = document.querySelector('.jn-hcard a, .bm-rows'); const cs = getComputedStyle(c), js = jn ? getComputedStyle(jn) : null;
+    return { sameRow: Math.abs((sh.top + sh.bottom) / 2 - (h.top + h.bottom) / 2) < 12, refGap: Math.round(ref.top - q.bottom), order, border: js ? cs.borderTopColor === js.borderTopColor : true, radius: cs.borderTopLeftRadius };
+  });
+  expect(lay.sameRow, 'D-680 B: Share in the title row').toBe(true);
+  expect(lay.refGap, 'D-680 B: the reference right under the ayah').toBeLessThanOrEqual(6);
+  expect(lay.order).toEqual(['h2', 'blockquote', 'a', 'button.share']);
+  expect(lay.border).toBe(true);
+  expect(lay.radius).toBe('14px');
   await expect(card.locator('h2')).toHaveText(AR.ayahHourTitle);
   const s = Number(await card.getAttribute('data-s')), a = Number(await card.getAttribute('data-a'));
   const want = slotOf(hourIndexOf(new Date(await page.evaluate(() => Date.now()))), AH_N);
@@ -357,17 +375,23 @@ const LONGEST = (() => {
   while (existsSync(join(SITE, AH_DIR, `${k}.json`))) { const f = JSON.parse(readFileSync(join(SITE, AH_DIR, `${k}.json`), 'utf8')) as DayFile; f.items.forEach((it, i) => { const n = Buffer.byteLength(it.t); if (n > len) { len = n; best = k * 24 + i; } }); k++; }
   return best;
 })();
-test('V57-11 (AH16, D-587, D-678 A): Home layout shift with the ayah of the hour is 0.1 or less at every text size, at 200% text and at 320 px; the ayah fits its room', async ({ browser }) => {
+test('V57-11 (AH16, D-587, D-678 A, D-679 B, D-681 B): Home layout shift with the ayah of the hour is 0.1 or less at every text size, at 200% text and at 320 px wherever the room is not capped; Continue never moves', async ({ browser }) => {
   test.skip(!AH_N, 'needs a build with --ayah-hour');
-  test.setTimeout(240_000);
-  const out: Record<string, { cls: number; fits: boolean; lines: number; room: number }> = {};
+  test.setTimeout(300_000);
+  const out: Record<string, { cls: number; fits: boolean; capped: boolean; contMoved: boolean }> = {};
+  const capped: string[] = [];
   const cases: { w: number; size?: number; big?: boolean }[] = [
     ...[1.25, 1.5, 1.75, 2, 2.5].map((size) => ({ w: 390, size })),
     { w: 390, big: true }, { w: 390, big: true, size: 2.5 },
     { w: 320 }, { w: 320, size: 2.5 }, { w: 320, big: true }, { w: 320, big: true, size: 2.5 },
   ];
+  const SAVES = () => { try { localStorage.setItem('rifq.saves', JSON.stringify({ v: 1, b: [], l: [2, 255] })); localStorage.setItem('rifq.recent', JSON.stringify({ v: 1, s: [2, 3] })); } catch { /* none */ } };
   for (const c of cases) for (const pick of ['hour', 'longest'] as const) {
-    const ctx = await ctxOf(browser, () => { (window as any).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); }, { w: c.w, h: 844 });
+    const ctx = await ctxOf(browser, () => {
+      const w = window as any; w.__cls = 0; w.__contMoved = false;
+      new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) { if (e.hadRecentInput) continue; w.__cls += e.value; for (const x of e.sources ?? []) if (x.node && (x.node as Element).closest?.('.home-continue')) w.__contMoved = true; } }).observe({ type: 'layout-shift', buffered: true });
+    }, { w: c.w, h: 844 });
+    await ctx.addInitScript(SAVES);
     if (c.size) await ctx.addInitScript((z) => { try { localStorage.setItem('rifq.settings', JSON.stringify({ size: z })); } catch { /* none */ } }, c.size);
     if (c.big) await ctx.addInitScript(() => { const set = () => { const r = document.documentElement; if (r && r.style.fontSize !== '200%') r.style.fontSize = '200%'; }; set(); new MutationObserver(set).observe(document, { childList: true }); document.addEventListener('DOMContentLoaded', set); });
     let want: { s: number; a: number } | null = null;
@@ -386,18 +410,32 @@ test('V57-11 (AH16, D-587, D-678 A): Home layout shift with the ayah of the hour
     await page.waitForTimeout(800);
     if (c.big) expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(32);
     const r = await page.evaluate(() => {
-      const q = document.querySelector('[data-ah-q]')!, p = q.querySelector('p.ayah')!, lh = parseFloat(getComputedStyle(q).lineHeight);
-      const ph = p.getBoundingClientRect().height, qh = q.getBoundingClientRect().height;
-      return { cls: Math.round((window as any).__cls * 1000) / 1000, fits: ph <= qh + 1, lines: Math.round(ph / lh), room: Math.round(qh / lh) };
+      const b = document.querySelector('[data-ah-body]') as HTMLElement, q = b.querySelector('[data-ah-q]')!, ref = b.querySelector('.ah-ref')!;
+      const min = parseFloat(getComputedStyle(b).minHeight);
+      const head = document.querySelector('.site-header')!.getBoundingClientRect().height, bar = document.querySelector('nav[data-tabbar]')?.getBoundingClientRect();
+      const tab = bar && bar.top > innerHeight / 2 ? bar.height : 0;
+      const cap = (innerHeight - head - tab) / 2;
+      const content = q.getBoundingClientRect().height + ref.getBoundingClientRect().height + parseFloat(getComputedStyle(ref).marginTop);
+      const w = window as any;
+      return { cls: Math.round(w.__cls * 1000) / 1000, fits: content <= min + 1, capped: min >= cap - 2, contMoved: !!w.__contMoved };
     });
     const tag = `${c.w}px ${c.big ? '200% ' : ''}${c.size ?? 1.5}rem ${pick}`;
     out[tag] = r;
-    expect(r.fits, `${tag}: the ayah fits the room kept`).toBe(true);
-    expect(r.cls, `${tag}: layout shift`).toBeLessThanOrEqual(0.1);
+    expect(r.contMoved, `${tag}: Continue never moves (D-681 B)`).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${tag}: no sideways scroll`).toBe(true);
+    // D-679 B: the room is capped at half the space between the header and the tab bar; only there may
+    // the card grow (recorded below), elsewhere the ayah fits its room and Home moves 0.1 or less.
+    if (r.capped) capped.push(tag);
+    else {
+      expect(r.fits, `${tag}: the ayah fits the room kept`).toBe(true);
+      expect(r.cls, `${tag}: layout shift`).toBeLessThanOrEqual(0.1);
+    }
     await ctx.close();
   }
   test.info().annotations.push({ type: 'ayah-hour layout shift', description: JSON.stringify(out) });
+  test.info().annotations.push({ type: 'D-679 B exception (room capped, the card may grow)', description: JSON.stringify(capped) });
+  // The cap is not reached at the default size (320 to 430 px) nor at sizes 1 to 4 at 390 px.
+  for (const t of ['390px 1.25rem hour', '390px 1.5rem hour', '390px 1.75rem hour', '390px 2rem hour', '320px 1.5rem hour']) expect(capped, t).not.toContain(t);
 });
 
 // Kit v57.1 (V57-H2, D-578, D-593): every pair of neighbouring cards (nothing shown between them) is
@@ -454,9 +492,13 @@ test('V57-12 (V57-H2, D-578, D-593): neighbouring cards are the card gap apart, 
   // the bottom of A to the top of B, in tokens.
   const rows: [string, string, string, string, string][] = [
     ['S1', '/', '[data-jn-card]', '[data-du-home-pair]', '--gap-card'],
-    ['S3', '/', '.site-header', '[data-ah-card]', '--gutter'],
-    ['S4', '/', '[data-ah-card]', '.home-continue:not(.ph)', '--gap-sec'],
+    ['S3', '/', '.site-header', '.home-continue:not(.ph)', '--gutter'],
     ['S5', '/', '.home-continue:not(.ph)', '.home-recent:not(.ph)', '--gap-card'],
+    ['S4', '/', '.home-recent:not(.ph)', '[data-ah-card]', '--gap-sec'],
+    ['D-681', '/', '[data-ah-card]', '[data-home-today]', '--gap-sec'],
+    ['S7', '/saved/', '#saved-h', '#saved-h + *', '--gap-head'],
+    ['S7b', '/', '#home-today-h', '#home-today-h + *', '--gap-head'],
+    ['S14', '/settings/', '#set-g-reading', '#set-g-reading + *', '--gap-head'],
     ['S8', '/duas/', '[data-du-dod]', '.du-filter', '--gap-sec'],
     ['S9', '/duas/', '.du-filter', '#du-duas-h', '--gap-sec'],
     ['S10', '/duas/', '[data-du-quran-link]', '[data-du-tag="dua"] .du-list', '--gap-card'],
@@ -489,10 +531,10 @@ test('V57-12 (V57-H2, D-578, D-593): neighbouring cards are the card gap apart, 
   expect(rowBad).toEqual([]);
 });
 
-// Kit v57.1 (V57-H1, UX F-14 base part): an item playing: the title is one line (ellipsis), the Hisn
-// number opens the second line; the buttons are as built (which stay is D-682), every target 44 px and
-// the bar fits the screen, at 390 and 320 px.
-test('V57-13 (V57-H1, F-14): the item mini-player title is one line with the number on the second; 44 px controls; the bar fits', async ({ browser }) => {
+// Kit v57.1 (V57-H1, D-682 B): an item playing: the bar is Play (first), the one-line title (the Hisn
+// number opens the second line), Close and More; Previous, Next and Go to the item are in the More
+// sheet. Every target 44 px; the bar fits the screen at 390 and 320 px.
+test('V57-13 (V57-H1, D-682 B): the item mini-player: Play, one-line title, Close, More; steps and go in More; 44 px; fits at 320 px', async ({ browser }) => {
   test.skip(!existsSync(join(BUILD, 'duas-audio-map.json')), 'needs --duas-audio');
   const ctx = await ctxOf(browser);
   await ctx.route('https://www.hisnmuslim.com/**', async (r) => { const { wav } = await import('./audio-helpers.ts'); const body = wav(60000); await r.fulfill({ status: 200, body, headers: { 'content-type': 'audio/wav', 'access-control-allow-origin': '*' } }); });
@@ -516,15 +558,22 @@ test('V57-13 (V57-H1, F-14): the item mini-player title is one line with the num
       const ctl = [...m.querySelectorAll(':scope > button, :scope > a')].filter((e) => (e as HTMLElement).checkVisibility());
       const now = m.querySelector('.mini-now')!; const lh = parseFloat(getComputedStyle(now).lineHeight);
       const sub = m.querySelector('.mini-sub')!;
-      return { n: ctl.length, sizes: ctl.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }), lines: Math.round(now.getBoundingClientRect().height / lh), subFirst: sub.firstElementChild?.hasAttribute('data-mini-dua-sub') ?? false, fits: m.scrollWidth <= m.clientWidth + 1 && [...m.children].every((c) => { const b = c.getBoundingClientRect(); return b.width === 0 || (b.left >= -1 && b.right <= innerWidth + 1); }) };
+      return { ids: ctl.map((e) => [...e.attributes].map((a) => a.name).find((n) => n.startsWith('data-mini-')) ?? ''), sizes: ctl.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }), lines: Math.round(now.getBoundingClientRect().height / lh), subFirst: sub.firstElementChild?.hasAttribute('data-mini-dua-sub') ?? false, playFirst: m.firstElementChild?.hasAttribute('data-mini-toggle') ?? false, fits: m.scrollWidth <= m.clientWidth + 1 && [...m.children].every((c) => { const b = c.getBoundingClientRect(); return b.width === 0 || (b.left >= -1 && b.right <= innerWidth + 1); }) };
     });
+    expect(r.playFirst, `${w}px: Play first`).toBe(true);
+    // At large text the bar is compact (kit v56): Close is then in More too.
+    expect(r.ids, `${w}px`).toEqual(r.ids.includes('data-mini-close') ? ['data-mini-toggle', 'data-mini-close', 'data-mini-more'] : ['data-mini-toggle', 'data-mini-more']);
+    if (w === 390) expect(r.ids).toContain('data-mini-close');
     expect(r.lines, `${w}px: title lines`).toBe(1);
     expect(r.subFirst, `${w}px: the number opens the second line`).toBe(true);
     for (const [x, y] of r.sizes) { expect(x, `${w}px target width`).toBeGreaterThanOrEqual(44); expect(y).toBeGreaterThanOrEqual(44); }
     expect(r.fits, `${w}px: the bar fits the screen`).toBe(true);
-    if (w === 390) expect(r.n, '390 px: the buttons as built (D-682 pending)').toBe(6);
   }
   await expect(mini.locator('[data-mini-dua-sub]')).toHaveText(AR.hisnNumber.replace('{n}', String(first)));
+  await page.locator('[data-mini-more]').click();
+  const sheet = page.locator('dialog[data-mini-sheet]');
+  for (const sel of ['[data-mini-prev]', '[data-mini-next]', '[data-mini-go]']) await expect(sheet.locator(sel)).toBeVisible();
+  for (const b of await sheet.locator('button, a').all()) { const x = await b.boundingBox(); if (x) expect(x.height).toBeGreaterThanOrEqual(44); }
   await ctx.close();
 });
 

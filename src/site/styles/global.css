@@ -29,6 +29,8 @@
 :root {
   /* Kit v57 (D-578, D-593): one spacing scale for the layout of every page. */
   --gap-card: .5rem; --gap-sec: 1.25rem; --gap-group: 1.75rem; --gutter: 1rem; --pad-card: .8rem 1rem;
+  /* Kit v57.1 (D-683 B): the sixth spacing token: under every section or group heading. */
+  --gap-head: .5rem;
   --bg: #F7F4EC; --surface: #FFFFFF; --surface2: #EFEADD; --primary: #174D3C; --on-primary: #FFFFFF;
   --link: #2E7D62; --gold: #C9A64B; --fg: #17372F; --muted: #4E6159; --line: #E2DCCB;
   --control-border: #7A8C84; --border: var(--control-border);
@@ -143,7 +145,7 @@ main:focus { outline: none; }
 mark { background: var(--mark-bg); color: var(--mark-fg); }
 
 .home-title { font-size: 1.75rem; font-weight: 700; margin-block: 1rem; overflow-wrap: anywhere; }
-h2 { font-size: 1.15rem; font-weight: 700; margin-block: 1.5rem .5rem; }
+h2 { font-size: 1.15rem; font-weight: 700; margin-block: 1.5rem var(--gap-head); }
 h2:focus { outline: none; }
 h2:focus-visible { outline: 3px solid var(--focus); }
 
@@ -186,16 +188,16 @@ bdi[data-ltr-run] { white-space: nowrap; }
 /* Continue reading (RQ-003 AC4, RQ-004 AC18): a filled card, at least 48 px (P-3). The gold ring is
    decoration only. The link text is one run, so the name and ayah number keep their order. */
 .continue { margin-block: 1rem; }
-/* Kit v57.1 (UX F-05 S4): Continue on Home: a section gap above (it starts its own group under the ayah
-   card), the card gap to recently read below. */
-.home-continue { margin-block: var(--gap-sec) var(--gap-card); }
+/* Kit v57.1 (UX F-05 S4 with D-681 B): Continue is first on Home again: the page top (the gutter, as on
+   Saved and Settings) above, the card gap to recently read below. */
+.home-continue { margin-block: var(--gutter) var(--gap-card); }
 .continue a { position: relative; overflow: hidden; display: block; min-height: 3rem; box-sizing: border-box; padding: 1rem 1.1rem; border-radius: 1rem; background: var(--primary); color: var(--on-primary); font-size: 1.1rem; font-weight: 700; text-decoration: none; }
 .continue a::after { content: ""; position: absolute; inset-inline-end: -1.5rem; top: -1.5rem; width: 5rem; height: 5rem; border: 3px solid var(--gold); border-radius: 50%; opacity: .35; pointer-events: none; }
 .continue a:hover { text-decoration: underline; }
 .continue-ref { display: block; font-size: .9rem; font-weight: 400; opacity: .95; }
 .saved { margin-block: 1rem; }
 /* Kit v57.1 (UX F-05 S6): the section margin gives the gap above these headings (was 1.5 rem). */
-.saved h2, .nts-sec h2 { margin-block: 0 var(--gap-card); }
+.saved h2, .nts-sec h2 { margin-block: 0 var(--gap-head); }
 .bookmarks { border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); padding-inline: .75rem; }
 .bookmarks li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-block: .25rem; border-bottom: 1px solid var(--line); }
 .bookmarks li:last-child { border-bottom: 0; }
@@ -480,7 +482,8 @@ div.ap-more, .src-box { container-type: inline-size; }
 /* Home (AC9 to AC21). One column, 48rem at most. */
 .home { max-width: 48rem; margin-inline: auto; }
 .home-sec { margin-block: var(--gap-sec); }
-.home-sec h2 { margin-block: 0 .25rem; }
+/* Kit v57.1 (D-683 B, UX S7): --gap-head under the heading. */
+.home-sec h2 { margin-block: 0 var(--gap-head); }
 .home-sec-head { display: flex; justify-content: space-between; align-items: center; gap: .25rem 1rem; flex-wrap: wrap; }
 .home-sec-head a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .95rem; }
 .home-saved > .msg { margin-block: 1rem; }
@@ -1196,23 +1199,34 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 
 /* Kit v57 (D-579, D-623): the ayah of the hour card on Home. Hidden unless the early script set
    data-ah (JavaScript and the switch on); then its room is 3 lines at the reader's size (D-587). */
-.ah-card { display: none; border: 1px solid var(--control-border); border-radius: .75rem; padding: var(--pad-card); background: var(--surface); }
-:root[data-ah] .ah-card { display: block; }
+/* Kit v57.1 (D-680 B, mockup M1-B): border and radius as the other Home cards; Play and Share in the
+   title row (grid area; in the DOM they stay after the ayah and its reference, AH17); the ayah and its
+   reference directly under it, centred together in the kept room (.ah-body). */
+.ah-card { display: none; border: 1px solid var(--line); border-radius: .875rem; padding: var(--pad-card); background: var(--surface); }
+:root[data-ah] .ah-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "h acts" "body body"; align-items: center; gap: .25rem .5rem; }
+.ah-card > h2 { grid-area: h; }
+.ah-card > .ah-actions { grid-area: acts; }
+.ah-body { grid-area: body; display: flex; flex-direction: column; justify-content: center; }
+/* D-679 B: the room is capped at half the space between the header and the tab bar (small viewport
+   height, so it does not change as Safari's toolbar shows and hides). */
+.ah-card { --ah-cap: calc((100vh - var(--header-h, 3.75rem) - var(--tabbar-h, var(--tabbar-fb))) / 2); }
+@supports (height: 100svh) { .ah-card { --ah-cap: calc((100svh - var(--header-h, 3.75rem) - var(--tabbar-h, var(--tabbar-fb))) / 2); } }
 /* Kit v57.1 (D-678 A, QA FIND-IB): the card is a size container in the ayah size, so its queries' em
    is the ayah size; the ayah box keeps room for the longest pool ayah at the box's width in em, from the
    build's measured steps (Home.astro, inline). The box has the ayah's own font and line height, as
    measured. Text outside the box keeps the interface size. */
 .ah-card { container-type: inline-size; font-size: var(--ayah-size, 1.5rem); }
-/* Kit v57.1 (UX F-03, S3): the card no longer touches the header. */
-.home > .ah-card { margin-block-start: var(--gutter); }
-.ah-card h2 { margin: 0 0 .25rem; font-size: 1rem; }
+/* Kit v57.1 (D-681 B): after recently read, a section of its own (UX F-03 no longer applies: the card is
+   not under the header any more). */
+.home > .ah-card { margin-block: var(--gap-sec); }
+.ah-card h2 { margin: 0; font-size: 1rem; }
 .ah-q { margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; line-height: 2.2; }
 .ah-q .ayah { display: inline; }
 .ah-ref { margin: .25rem 0 0; font-size: 1rem; }
 .ah-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 /* Kit v57.1 (UX F-13): the reference is underlined, not marked by colour alone. */
 .ah-ref a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.ah-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ah-actions { display: flex; flex-wrap: nowrap; gap: .5rem; }
 .ah-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
 .ah-btn[data-pending] { visibility: hidden; }
 .ah-btn .ah-ic-pause { display: none; }
@@ -1229,7 +1243,7 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .du-card a { display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: var(--pad-card); border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 700; text-decoration: none; }
 .du-card a:hover { background: var(--selected); }
 /* Kit v57.1 (UX F-05 S9, S11): with the page's flex gap, 1.25 rem above each list heading. */
-.du-chapters h2 { margin-block: calc(var(--gap-sec) - var(--gap-card)) var(--gap-card); }
+.du-chapters h2 { margin-block: calc(var(--gap-sec) - var(--gap-card)) var(--gap-head); }
 .du-filter { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 0; }
 .du-filter-label { font-weight: 700; }
 .du-filter-input { box-sizing: border-box; width: 100%; min-height: 3rem; padding: .4rem .75rem; border: 1px solid var(--control-border); border-radius: .875rem; background: var(--surface); color: var(--fg); font: inherit; }
@@ -1281,7 +1295,7 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 /* Kit v57.1 (UX F-05 S8): with the page's flex gap, 1.25 rem to the filter. */
 .du-dod { display: none; margin-block: 0 calc(var(--gap-sec) - var(--gap-card)); }
 :root[data-dod] .du-dod { display: block; }
-.du-dod h2 { margin-block: .25rem .5rem; }
+.du-dod h2 { margin-block: .25rem var(--gap-head); }
 .du-dod-i { display: none; }
 /* Kit v57 (D-590): the clamp on the hub's dua of the day; a fade, no character added.
    Kit v57.1 (QA FIND-IA): clamped by CSS from the first paint, before any script: 3 lines of the item's
@@ -1444,11 +1458,13 @@ html:has(.set-jump) { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--
 .set-jump.set-jump-flat { position: static; }
 #set-prayer-h, #set-reciter-h { scroll-margin-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem) + .5rem); }
 @media (forced-colors: active) { .set-jump a { border-color: LinkText; } .set-jump a[aria-current="true"] { border: 1px solid Highlight; box-shadow: inset 0 0 0 2px Highlight; } }
-.set-group-h { margin-block: var(--gap-group) .25rem; font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem) + .5rem); }
+/* Kit v57.1 (D-683 B, UX S14): 1.75 rem above a group heading, --gap-head (.5 rem) below it. */
+.set-group-h { margin-block: var(--gap-group) var(--gap-head); font-size: 1.3rem; scroll-margin-top: calc(var(--header-h, 3.75rem) + var(--set-bar-h, 3.75rem) + .5rem); }
 .set-group-h:focus { outline: none; }
 /* Kit v57.1 (UX F-06, D-596): the page's scroll-padding already holds the header, the bar and 8 px;
    the targets add nothing (it was counted twice: 73 px, 134 px for Prayer). */
 .settings-screen :is(.set-group-h, #set-prayer-h, #set-reciter-h) { scroll-margin-top: 0; }
+.settings-screen .set-group-h + * { margin-block-start: var(--gap-head); }
 .settings-screen .set-sec > h3 { margin-block: .6rem .25rem; font-size: 1.05rem; }
 .set-src-card { margin-block: .5rem 1rem; }
 .set-src-link { display: flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); color: var(--fg); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }

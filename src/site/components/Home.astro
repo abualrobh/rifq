@@ -38,13 +38,25 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
   <div class="home">
     {/* Kit v53 (D-472 A): the page heading stays for screen readers; the header already shows the brand. */}
     <h1 class="home-title sr-only">{t(lang, 'siteName')}</h1>
-    {/* Kit v57 (D-579, D-623): the ayah of the hour, first under the h1 (replaces the dua of the day,
-        which moved to the duas hub). Shown only with JavaScript and the switch on (the early script
-        sets data-ah); the room for the longest pool ayah at the reader's size and width is kept (v57.1, D-678 A). */}
+    {/* Kit v57.1 (D-681 B): with the ayah of the hour the Home island is drawn in two parts around the
+        card: Continue (or the start card) and recently read first, then the card, then Today and Saved. */}
+    {ahN > 0
+      ? <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} part="top" client:idle />
+      : <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} client:idle />}
+    {/* Kit v57 (D-579, D-623): the ayah of the hour (replaces the dua of the day, which moved to the duas
+        hub). Shown only with JavaScript and the switch on (the early script sets data-ah). v57.1:
+        - D-681 B: after Continue and recently read, before Today;
+        - D-680 B (mockup M1-B): Play and Share in the title row; the reference right under the ayah; the
+          two centred together in the kept room; the DOM order stays heading, ayah, reference, buttons
+          (the buttons are placed in the title row by the grid);
+        - D-678 A, D-679 B: the room is for the longest pool ayah at the reader's size and width, capped
+          at half the space between the header and the tab bar. */}
     {ahN > 0 && <section class="ah-card" aria-labelledby="ah-h" data-ah-card>
       <h2 id="ah-h">{t(lang, 'ayahHourTitle')}</h2>
-      <blockquote class="ah-q" lang="ar" dir="rtl" translate="no" data-ah-q></blockquote>
-      <p class="ah-ref"><a href={homePath(lang)} data-ah-ref></a></p>
+      <div class="ah-body" data-ah-body>
+        <blockquote class="ah-q" lang="ar" dir="rtl" translate="no" data-ah-q></blockquote>
+        <p class="ah-ref"><a href={homePath(lang)} data-ah-ref></a></p>
+      </div>
       <div class="ah-actions">
         {audioOn && <button type="button" class="btn icon-btn ah-btn" data-ah-play aria-pressed="false" aria-label="" data-pending tabindex="-1"><svg class="ah-ic-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg><svg class="ah-ic-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg></button>}
         <button type="button" class="btn icon-btn ah-btn" data-ah-share aria-label={t(lang, 'shareImage')} data-pending tabindex="-1"><Fragment set:html={shareIcon} /></button>
@@ -52,7 +64,7 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
     </section>}
     {ahN > 0 && <script>import '../client/ayah-hour.ts';</script>}
     {ahN > 0 && ahCss && <style is:inline set:html={ahCss}></style>}
-    <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} client:idle />
+    {ahN > 0 && <HomeSaved lang={lang} counts={counts} names={names} juz={juz} juzOk={juzByStartsOk} journey={journeyOn} part="rest" client:idle />}
     {/* Kit v55 (D-483 A): in a build without the journey (a release), the duas card is static HTML
         outside any island, so an approved release always has a path from Home to the duas, with the
         dua of the day off, an empty pool or no JavaScript. Only when the duas are in the build (the

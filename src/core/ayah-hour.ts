@@ -23,11 +23,15 @@ export function reserveSteps(widths: number[], max: number[]): [number, number][
   r.forEach((l, i) => { if (!out.length || l < out[out.length - 1][1]) out.push([widths[i], l]); });
   return out;
 }
-// The card's CSS (Home.astro, inline, hashed in the CSP): the ayah box keeps room for L lines of the
-// ayah's own line height (2.2 em of the ayah size) from each width up; the card is the size container
-// and carries the ayah size, so em in the queries is the ayah size (CSS containment level 3).
+// The card's CSS (Home.astro, inline, hashed in the CSP): the card's body (the ayah and its reference
+// line, D-680 B) keeps room for L lines of the ayah's own line height (2.2 em of the ayah size) plus the
+// reference line (AH_REF_ROOM) from each width up; the card is the size container and carries the
+// ayah size, so em in the queries is the ayah size (CSS containment level 3). D-679 B: the room is
+// capped at --ah-cap (global.css: half the space between the header and the tab bar); above the cap the
+// card grows when a longer ayah comes.
+export const AH_REF_ROOM = '3rem'; // .ah-ref: .25rem margin + a 2.75rem link line
 export function reserveCss(steps: [number, number][]): string {
-  return steps.map(([w, l], i) => { const r = `.ah-q{min-height:${Math.round(l * AH_LINE_HEIGHT * 1000) / 1000}em}`; return i === 0 ? r : `@container (min-width:${w}em){${r}}`; }).join('');
+  return steps.map(([w, l], i) => { const r = `.ah-body{min-height:min(calc(${Math.round(l * AH_LINE_HEIGHT * 1000) / 1000}em + ${AH_REF_ROOM}),var(--ah-cap))}`; return i === 0 ? r : `@container (min-width:${w}em){${r}}`; }).join('');
 }
 
 export type AyahHourList = {

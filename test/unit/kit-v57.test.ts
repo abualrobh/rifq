@@ -85,11 +85,12 @@ test('V57-U06 (D-625): the approved strings are there; the unused ones are gone;
 test('V57-U07 (D-593, SP1; v57.1 UX S11: the hub section gap comes from the heading margin with the page gap): the layout rules use the spacing tokens', () => {
   const css = src('src/site/styles/global.css');
   assert.match(css, /--gap-card: \.5rem; --gap-sec: 1\.25rem; --gap-group: 1\.75rem; --gutter: 1rem; --pad-card: \.8rem 1rem;/);
+  assert.match(css, /--gap-head: \.5rem;/, 'D-683 B');
   const want: [string, RegExp][] = [
     ['main, .site-footer', /padding-inline: var\(--gutter\)/], ['.home-sec', /margin-block: var\(--gap-sec\)/], ['.set-sec', /margin-block: var\(--gap-sec\)/],
     ['.pw-card', /margin: var\(--gap-card\) 0 0/], ['.jn-hcard', /margin: var\(--gap-card\) 0 0/], ['.du-hcard-static', /margin: var\(--gap-card\) 0 0/],
     ['.du-hpair', /gap: var\(--gap-card\)/], ['.du-list', /gap: var\(--gap-card\)/], ['.nts-list', /gap: var\(--gap-card\)/], ['.ss-list', /gap: var\(--gap-card\)/],
-    ['.set-group-h', /margin-block: var\(--gap-group\)/], ['.du-hub-sec + .du-hub-sec', /margin-block-start: 0/], ['.du-chapters h2', /margin-block: calc\(var\(--gap-sec\) - var\(--gap-card\)\) var\(--gap-card\)/], ['.index-card-wrap', /margin-block: var\(--gap-sec\)/],
+    ['.set-group-h', /margin-block: var\(--gap-group\) var\(--gap-head\)/], ['.du-hub-sec + .du-hub-sec', /margin-block-start: 0/], ['.du-chapters h2', /margin-block: calc\(var\(--gap-sec\) - var\(--gap-card\)\) var\(--gap-head\)/], ['.home-sec h2', /margin-block: 0 var\(--gap-head\)/], ['.index-card-wrap', /margin-block: var\(--gap-sec\)/],
   ];
   for (const [sel, re] of want) {
     const rule = css.split('\n').find((l) => l.startsWith(`${sel} {`));

@@ -18,11 +18,16 @@ declare const __RIFQ_DUAS__: boolean | undefined;
 // Kit v51: duas parts only in builds with the duas (a define literal: other builds leave them out
 // entirely; the duas modules are empty stand-ins there, astro.config.mjs).
 const DUAS = typeof __RIFQ_DUAS__ !== 'undefined' && __RIFQ_DUAS__;
-type Props = { lang: Lang; counts: number[]; names: [string, string][]; juz: { juz: number; s: number; a: number }[]; juzOk: boolean; journey?: boolean; dod?: boolean };
+// Kit v57.1 (D-681 B): with the ayah of the hour, Home draws this island twice around the card
+// (Home.astro): part 'top' (Continue or the start card, recently read) and part 'rest' (Today, Saved),
+// so the card sits after recently read and before Today. 'all' (no card) is the one island as before.
+type Part = 'all' | 'top' | 'rest';
+type Props = { lang: Lang; counts: number[]; names: [string, string][]; juz: { juz: number; s: number; a: number }[]; juzOk: boolean; journey?: boolean; dod?: boolean; part?: Part };
 
 export const HOME_BOOKMARKS = 3;
 
-export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = false, dod = false }: Props) {
+export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = false, dod = false, part = 'all' }: Props) {
+  const top = part !== 'rest', rest = part !== 'top';
   const [ready, setReady] = useState(false);
   const [ok, setOk] = useState(true);
   const [saves, setSaves] = useState<Saves>({ v: 1, b: [], l: null });
@@ -66,9 +71,9 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
     </div>
   );
   return (
-    <div className="home-saved" data-home-saved aria-busy={ready ? undefined : 'true'}>
-      {ready && !ok && <p className="msg alert" data-storage-blocked>{t(lang, 'storageBlocked')}</p>}
-      {ready && ok && last && (refExists(counts, last)
+    <div className={part === 'rest' ? 'home-saved home-rest' : 'home-saved'} {...(part === 'rest' ? { 'data-home-rest': '' } : { 'data-home-saved': '' })} aria-busy={ready ? undefined : 'true'}>
+      {top && ready && !ok && <p className="msg alert" data-storage-blocked>{t(lang, 'storageBlocked')}</p>}
+      {top && ready && ok && last && (refExists(counts, last)
         ? <p className="continue home-continue">
             <a data-continue href={ayahPath(lang, last[0], last[1])}>
               <span className="cc-kicker"><Icon name="continue" />{t(lang, 'continueCard')}</span>
@@ -80,17 +85,17 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
         : <p className="msg alert" data-bad-last>{t(lang, 'badRef', { s: last[0], a: last[1] })}</p>)}
       {/* AC93 (P-4): before the island loads, room for the card when the early script saw a saved
           position (html.rifq-last), drawn as a quiet shape (D-480 A); no text. */}
-      {!ready && <p className="continue home-continue reserve-last ph" aria-hidden="true"><a><span className="cc-kicker"><Icon name="continue" />{'\u00a0'}</span><span className="cc-name">{'\u00a0'}</span><span className="cc-sub">{'\u00a0'}</span><span className="cc-go" /></a></p>}
+      {top && !ready && <p className="continue home-continue reserve-last ph" aria-hidden="true"><a><span className="cc-kicker"><Icon name="continue" />{'\u00a0'}</span><span className="cc-name">{'\u00a0'}</span><span className="cc-sub">{'\u00a0'}</span><span className="cc-go" /></a></p>}
       {/* D-469 A: with no last position, the start card in Continue's place. It is static, so it is in
           the first paint too (hidden there by CSS when html.rifq-last says a position is saved). */}
-      {(!ready || !last) && startCard}
+      {top && (!ready || !last) && startCard}
       {/* D-470 A: recently read, under Continue. Room kept (html.rifq-rc) before the island loads. */}
-      {ready ? <HomeRecent lang={lang} counts={counts} names={names} /> : <section className="home-sec home-recent reserve-rc ph" aria-hidden="true"><h2>{t(lang, 'recentTitle')}</h2><ul className="chips"><li><a>{'\u00a0'}</a></li></ul></section>}
+      {top && (ready ? <HomeRecent lang={lang} counts={counts} names={names} /> : <section className="home-sec home-recent reserve-rc ph" aria-hidden="true"><h2>{t(lang, 'recentTitle')}</h2><ul className="chips"><li><a>{'\u00a0'}</a></li></ul></section>)}
       {/* RQ-011 AC58 (kit v45): the "Today" section. */}
-      {JOURNEY_BUILT && journey && <HomeJourney lang={lang} />}
+      {rest && JOURNEY_BUILT && journey && <HomeJourney lang={lang} />}
       {/* D-470 A, D-469 A: Saved as up to 3 rows, only when something is saved; the Saved tab keeps
           its empty state. Room kept (html.rifq-bm) before the island loads. */}
-      {(ready ? ok && cards.length > 0 : true) && (
+      {rest && (ready ? ok && cards.length > 0 : true) && (
         <section className={ready ? 'home-sec home-saved-sec' : 'home-sec home-saved-sec reserve-bm-sec'} aria-labelledby="my-saved-h" data-my-saved aria-hidden={ready ? undefined : 'true'}>
           <div className="home-sec-head">
             <h2 id={ready ? 'my-saved-h' : undefined}>{t(lang, 'mySaved')}</h2>
@@ -114,7 +119,7 @@ export default function HomeSaved({ lang, counts, names, juz, juzOk, journey = f
         </section>
       )}
       {/* Kit v51 (RQ-014 AC51): the buttons of the dua of the day card (drawn by Home.astro). */}
-      {DUAS && dod && <DuasActions lang={lang} />}
+      {rest && DUAS && dod && <DuasActions lang={lang} />}
     </div>
   );
 }

@@ -163,6 +163,8 @@ test('V56-04 (AC102, AC104, AC106): item mode previous and next in the chapter; 
   expect(order.length).toBe(24);
   await page.locator(`[data-du-audio="${order[0]}"]`).click();
   await expect.poll(async () => (await engine(page)).paused).toBe(false);
+  // Kit v57.1 (D-682 B): Previous, Next and Go to the item are in the More sheet in item mode.
+  await page.locator('[data-mini-more]').click();
   await expect(page.locator('[data-mini-prev]')).toBeDisabled();
   await page.locator('[data-mini-next]').click();
   await expect.poll(async () => (await engine(page)).id).toBe(order[1]);
@@ -171,14 +173,14 @@ test('V56-04 (AC102, AC104, AC106): item mode previous and next in the chapter; 
   await page.locator('[data-mini-prev]').click();
   await expect.poll(async () => (await engine(page)).id).toBe(order[0]);
   // AC110: More shows the credit and a link to the sources.
-  await page.locator('[data-mini-more]').click();
   await expect(page.locator('[data-mini-dua-credit]')).toHaveText(AR.duaAudioCredit);
   await expect(page.locator('[data-mini-dua-sources]')).toHaveAttribute('href', '/settings/sources/');
   await page.keyboard.press('Escape');
   // AC105: go to the playing item from another page.
   await clickLink(page, '/duas/');
   await page.waitForURL('**/duas/');
-  await page.locator('[data-mini-go]').first().click();
+  await page.locator('[data-mini-more]').click();
+  await page.locator('dialog[data-mini-sheet] [data-mini-go]').click();
   await page.waitForURL(`**/duas/27/#h${order[0]}`);
   await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe(`h${order[0]}`);
   expect(await csp(page)).toEqual([]);

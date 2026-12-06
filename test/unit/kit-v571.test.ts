@@ -20,16 +20,20 @@ test('V571-U01 (D-678 A): reserve steps: a width between two measured ones gets 
   assert.deepEqual(AH_RESERVE.sizesPx, [20, 24, 28, 32, 40, 48, 56, 64, 80]);
 });
 
-test('V571-U02 (D-678 A): the reserve CSS: a base room, then container queries in em of the ayah size, ascending', () => {
+test('V571-U02 (D-678 A, D-679 B, D-680 B): the reserve CSS: the card body keeps room for the ayah and its reference line, capped; container queries in em of the ayah size, ascending', () => {
   const css = reserveCss([[1.5, 9], [5, 4], [13.5, 3]]);
-  assert.equal(css, `.ah-q{min-height:${Math.round(9 * AH_LINE_HEIGHT * 1000) / 1000}em}@container (min-width:5em){.ah-q{min-height:8.8em}}@container (min-width:13.5em){.ah-q{min-height:6.6em}}`);
+  assert.equal(css, `.ah-body{min-height:min(calc(${Math.round(9 * AH_LINE_HEIGHT * 1000) / 1000}em + 3rem),var(--ah-cap))}@container (min-width:5em){.ah-body{min-height:min(calc(8.8em + 3rem),var(--ah-cap))}}@container (min-width:13.5em){.ah-body{min-height:min(calc(6.6em + 3rem),var(--ah-cap))}}`);
   const g = src('src/site/styles/global.css');
   assert.match(g, /\.ah-card \{ container-type: inline-size; font-size: var\(--ayah-size, 1\.5rem\); \}/);
   assert.match(g, /\.ah-q \{ margin: 0; font-family: "Noto Naskh Arabic", "Scheherazade New", serif; line-height: 2\.2; \}/);
-  assert.match(g, /\.ah-ref \{[^}]*font-size: 1rem;/);
-  assert.doesNotMatch(g, /\.ah-q \{[^}]*\* 3\)/, 'no fixed 3-line room any more');
+  assert.match(g, /\.ah-ref \{ margin: \.25rem 0 0; font-size: 1rem; \}/);
+  assert.match(g, /--ah-cap: calc\(\(100svh - var\(--header-h, 3\.75rem\) - var\(--tabbar-h, var\(--tabbar-fb\)\)\) \/ 2\)/, 'D-679 B: half the space between the header and the tab bar');
+  assert.match(g, /grid-template-areas: "h acts" "body body"/, 'D-680 B: buttons in the title row');
+  assert.match(g, /\.ah-card \{ display: none; border: 1px solid var\(--line\); border-radius: \.875rem;/, 'D-680 B: border and radius as the other cards');
   const h = src('src/site/components/Home.astro');
   assert.match(h, /reserveCss\(JSON\.parse\(process\.env\.RIFQ_AH_RESERVE/);
+  assert.ok(h.indexOf('part="top"') < h.indexOf('data-ah-card') && h.indexOf('data-ah-card') < h.indexOf('part="rest"'), 'D-681 B: the card between the two parts');
+  assert.ok(h.indexOf('data-ah-q') < h.indexOf('data-ah-ref') && h.indexOf('data-ah-ref') < h.indexOf('data-ah-share'), 'DOM order: ayah, reference, buttons');
   assert.match(src('scripts/build.ts'), /process\.env\.RIFQ_AH_RESERVE = ah \? JSON\.stringify\(ah\.list\.reserve\.steps\) : '\[\]'/);
 });
 
@@ -66,17 +70,19 @@ test('V571-U04 (FIND-IA, UX F-15): the hub clamp is CSS from the first paint, 3 
   assert.doesNotMatch(a, /box\.style\.maxHeight/, 'no clamp by script');
 });
 
-test('V571-U06 (UX F-03, F-05, F-06, F-07, F-08, F-13, F-14 base): the review\'s CSS and the bar marker', () => {
+test('V571-U06 (UX F-02 to F-08, F-13, F-14; D-681 B, D-682 B, D-683 B): the review\'s CSS and the bar marker', () => {
   const g = src('src/site/styles/global.css');
-  for (const re of [/\.jn-home \.du-hpair \{ margin-block-start: var\(--gap-card\); \}/, /\.home > \.ah-card \{ margin-block-start: var\(--gutter\); \}/,
-    /\.du-chapters > \.du-card \+ \.du-list \{ margin-block-start: var\(--gap-card\); \}/, /\.home-continue \{ margin-block: var\(--gap-sec\) var\(--gap-card\); \}/,
+  for (const re of [/\.jn-home \.du-hpair \{ margin-block-start: var\(--gap-card\); \}/, /\.home > \.ah-card \{ margin-block: var\(--gap-sec\); \}/, /\.home-continue \{ margin-block: var\(--gutter\) var\(--gap-card\); \}/, /\.settings-screen \.set-group-h \+ \* \{ margin-block-start: var\(--gap-head\); \}/,
+    /\.du-chapters > \.du-card \+ \.du-list \{ margin-block-start: var\(--gap-card\); \}/, 
     /\.du-items \{ display: flex; flex-direction: column; gap: var\(--gap-card\); \}/, /\.settings-screen :is\(\.set-group-h, #set-prayer-h, #set-reciter-h\) \{ scroll-margin-top: 0; \}/,
     /\.ah-ref a \{ text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; \}/, /\.mini\.mini-dua \.mini-now \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/]) assert.match(g, re);
   assert.doesNotMatch(g, /\.set-jump a\[aria-current="true"\] \{[^}]*font-weight/);
   assert.match(src('src/site/client/set-bar.ts'), /document\.body\.append\(end\)/);
   const m = src('src/site/islands/MiniPlayer.tsx');
   assert.match(m, /<p className="mini-sub" data-mini-sub=\{said \? 'state' : 'credit'\}>\n\s*<span data-mini-dua-sub>\{sub\}<\/span>/);
-  assert.match(m, /\{!compact && goBtn\}/, 'no button moved (D-682 pending)');
+  // D-682 B: item mode: Play, title, Close, More; Previous, Next and Go to the item in the More sheet.
+  assert.match(m, /\{playBtn\}\n\s*\{info\}\n\s*\{!compact && !item && goBtn\}\n\s*\{!compact && closeBtn\}/);
+  assert.match(m, /\{sheetSteps\}\n\s*\{\(compact \|\| item\) && <a className="more-act" href=\{href\} data-mini-go/);
 });
 
 test('V571-U05 (FIND-IC, FIND-IB): no journey test is skipped; V43-04 and V46-06 run with the card on', () => {
