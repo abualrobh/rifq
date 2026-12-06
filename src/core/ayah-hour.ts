@@ -42,7 +42,9 @@ export type AyahHourList = {
   order: number[];
   reserve: AyahHourReserve;
 };
-export type DayFile = { v: 1; k: number; items: { s: number; a: number; t: string }[] };
+// Kit v57.2 (V571-H1): h is the build-time SHA-256 (hex, UTF-8) of t, the same textHash as the reader's
+// data-h, so the share sheet's source check (client/source-check.ts) can check the card's ayah.
+export type DayFile = { v: 1; k: number; items: { s: number; a: number; t: string; h: string }[] };
 
 // A small seeded generator (mulberry32) and a Fisher-Yates shuffle: the fixed order (D-584 A).
 export function rng(seed: number): () => number {

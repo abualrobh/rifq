@@ -4,6 +4,7 @@
 // the Browse rows (D-635) and the v56 fixes (V56-H1, V56-H2). No Quran text is written here: ayat are
 // compared by reference with the approved file's bytes.
 import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import type { Browser, Page } from '@playwright/test';
 import { test, expect, hydrated, BUILD, MOBILE, sliceOf, utf8, clickLink } from './helpers.ts';
@@ -77,7 +78,7 @@ test('V57-01 (AH5, AH9, AH11, AH16, D-623): the ayah of the hour: first card, th
   await ctx.close();
 });
 
-test('V57-02 (AH14, AH15, D-589): the switch turns the card off; the stored value is kept; a failed fetch leaves no card and no room', async ({ browser }) => {
+test('V57-02 (AH14, AH15, D-589; v57.2 FIND-IJ): the switch turns the card off; the stored value is kept; a failed fetch keeps the room, hidden, with no layout shift', async ({ browser }) => {
   test.skip(!AH_N, 'needs a build with --ayah-hour');
   const ctx = await ctxOf(browser, () => { try { localStorage.setItem('rifq.settings', JSON.stringify({ dod: false })); } catch { /* none */ } });
   const page = await ctx.newPage();
@@ -94,13 +95,23 @@ test('V57-02 (AH14, AH15, D-589): the switch turns the card off; the stored valu
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rifq.settings') ?? '{}').dod)).toBeUndefined();
   await ctx.close();
-  const c2 = await ctxOf(browser);
-  await c2.route(`**/${AH_DIR}/**`, (r) => r.fulfill({ status: 404, body: 'no' }));
-  const p2 = await c2.newPage();
-  await p2.goto('/');
-  await expect.poll(() => p2.evaluate(() => document.documentElement.hasAttribute('data-ah'))).toBe(false);
-  await expect(p2.locator('[data-ah-card]')).toBeHidden();
-  await c2.close();
+  // Kit v57.2 (QA v57.1 FIND-IJ): a failed day file (404, bad JSON, aborted) keeps the card's room,
+  // hidden; Home does not move (layout shift 0.1 or less at 390 and 320 px).
+  for (const [w, kind] of [[390, '404'], [320, '404'], [390, 'json'], [390, 'abort']] as const) {
+    const c2 = await ctxOf(browser, () => { (window as any).__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); }, { w });
+    await c2.route(`**/${AH_DIR}/**`, (r) => kind === 'abort' ? r.abort() : r.fulfill({ status: kind === '404' ? 404 : 200, body: kind === '404' ? 'no' : '{not json', headers: { 'content-type': 'application/json' } }));
+    const p2 = await c2.newPage();
+    await p2.goto('/');
+    await expect(p2.locator('[data-ah-card]')).toHaveAttribute('data-ah-failed', '1');
+    await hydrated(p2);
+    await p2.waitForTimeout(800);
+    const r = await p2.evaluate(() => { const c = document.querySelector('[data-ah-card]')!; const st = getComputedStyle(c); return { vis: st.visibility, h: c.getBoundingClientRect().height, cls: (window as any).__cls as number, focusable: [...c.querySelectorAll<HTMLElement>('a, button')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.tabIndex >= 0).length }; });
+    expect(r.vis, `${w}px ${kind}: hidden`).toBe('hidden');
+    expect(r.h, `${w}px ${kind}: the room is kept`).toBeGreaterThan(100);
+    expect(r.focusable, `${w}px ${kind}: nothing in it can take focus`).toBe(0);
+    expect(r.cls, `${w}px ${kind}: layout shift`).toBeLessThanOrEqual(0.1);
+    await c2.close();
+  }
 });
 
 test('V57-03 (D-588, dev clock): a new hour shows when the page is shown again, not live', async ({ browser }) => {
@@ -497,6 +508,7 @@ test('V57-12 (V57-H2, D-578, D-593): neighbouring cards are the card gap apart, 
     ['S5', '/', '.home-continue:not(.ph)', '.home-recent:not(.ph)', '--gap-card'],
     ['S4', '/', '.home-recent:not(.ph)', '[data-ah-card]', '--gap-sec'],
     ['D-681', '/', '[data-ah-card]', '[data-home-today]', '--gap-sec'],
+    ['S6', '/saved/', '.saved > .continue', '#saved-h', '--gap-sec'],
     ['S7', '/saved/', '#saved-h', '#saved-h + *', '--gap-head'],
     ['S7b', '/', '#home-today-h', '#home-today-h + *', '--gap-head'],
     ['S14', '/settings/', '#set-g-reading', '#set-g-reading + *', '--gap-head'],
@@ -562,9 +574,8 @@ test('V57-13 (V57-H1, D-682 B): the item mini-player: Play, one-line title, Clos
       return { ids: ctl.map((e) => [...e.attributes].map((a) => a.name).find((n) => n.startsWith('data-mini-')) ?? ''), sizes: ctl.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }), lines: Math.round(now.getBoundingClientRect().height / lh), subFirst: sub.firstElementChild?.hasAttribute('data-mini-dua-sub') ?? false, playFirst: m.firstElementChild?.hasAttribute('data-mini-toggle') ?? false, fits: m.scrollWidth <= m.clientWidth + 1 && [...m.children].every((c) => { const b = c.getBoundingClientRect(); return b.width === 0 || (b.left >= -1 && b.right <= innerWidth + 1); }) };
     });
     expect(r.playFirst, `${w}px: Play first`).toBe(true);
-    // At large text the bar is compact (kit v56): Close is then in More too.
-    expect(r.ids, `${w}px`).toEqual(r.ids.includes('data-mini-close') ? ['data-mini-toggle', 'data-mini-close', 'data-mini-more'] : ['data-mini-toggle', 'data-mini-more']);
-    if (w === 390) expect(r.ids).toContain('data-mini-close');
+    // Kit v57.2 (QA v57.1 FIND-IH): at default text Close is in the bar at 390 and at 320 px (one tap to stop).
+    expect(r.ids, `${w}px`).toEqual(['data-mini-toggle', 'data-mini-close', 'data-mini-more']);
     expect(r.lines, `${w}px: title lines`).toBe(1);
     expect(r.subFirst, `${w}px: the number opens the second line`).toBe(true);
     for (const [x, y] of r.sizes) { expect(x, `${w}px target width`).toBeGreaterThanOrEqual(44); expect(y).toBeGreaterThanOrEqual(44); }
@@ -612,6 +623,36 @@ test('V57-14 (F-06, F-07, D-596, D-597): every Settings group is marked in order
       if (gap.end) expect(gap.gap, `${lang} ${w}px ${h}`).toBeGreaterThanOrEqual(6);
       else expect(Math.abs(gap.gap - 8), `${lang} ${w}px ${h}: 8 px under the bar`).toBeLessThanOrEqual(2);
     }
+    await ctx.close();
+  }
+});
+
+// Kit v57.2 (V571-H1): Share from the ayah of the hour card makes the image: the card's ayah carries the
+// build-time hash of its stored text (data-h), so the source check passes; ar and en, a fresh load and
+// after the dev clock moves to the next hour (another day file entry).
+test('V57-15 (V571-H1, D-505, FIND-GS): sharing the ayah of the hour reaches a ready image (data-share-check ok, not source)', async ({ browser }) => {
+  test.skip(!AH_N, 'needs a build with --ayah-hour');
+  test.setTimeout(120_000);
+  for (const lang of ['ar', 'en'] as const) for (const shift of [0, 3600000]) {
+    const ctx = await ctxOf(browser);
+    if (shift) await ctx.addInitScript((ms) => { try { sessionStorage.setItem('rifq.devShift', String(ms)); } catch { /* none */ } }, shift);
+    const page = await ctx.newPage();
+    await page.goto(lang === 'ar' ? '/' : '/en/');
+    await hydrated(page);
+    const card = page.locator('[data-ah-card]');
+    await expect(card).toHaveAttribute('data-ah-filled', '1');
+    const s = Number(await card.getAttribute('data-s')), a = Number(await card.getAttribute('data-a'));
+    const h = await card.locator('[data-ah-q] p.ayah').getAttribute('data-h');
+    expect(h, 'data-h on the card ayah').toMatch(/^[0-9a-f]{64}$/);
+    expect(h).toBe(createHash('sha256').update(sliceOf(s, a)).digest('hex'));
+    await page.waitForFunction(() => !document.querySelector('[data-ah-share][data-pending]'));
+    await card.locator('[data-ah-share]').click();
+    const sheet = page.locator('dialog[data-share-sheet]');
+    await expect(sheet).toHaveAttribute('data-share-state', /ready|failed/, { timeout: 30000 });
+    await expect(sheet, `${lang} shift ${shift}`).toHaveAttribute('data-share-state', 'ready');
+    await expect(sheet).toHaveAttribute('data-share-check', 'ok');
+    await expect(sheet).toHaveAttribute('data-share-names', new RegExp(`rifq-${s}-${a}`));
+    expect(await csp(page)).toEqual([]);
     await ctx.close();
   }
 });

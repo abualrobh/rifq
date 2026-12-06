@@ -3,7 +3,7 @@
 // room (v57.1, D-678 A: the longest pool ayah at the reader's size and width) is kept by CSS. This module picks order[H mod N] for the
 // device's local date and hour, fetches that slot's day file (same origin), and fills the card with
 // the ayah as stored, in the reader's markup (its number, D-068), with the reference link under it
-// (D-623). A failed fetch removes the card and its room (AH14). The ayah changes only on a new load
+// (D-623). A failed fetch hides the card and keeps its room (v57.2, FIND-IJ; was AH14: removed). The ayah changes only on a new load
 // or when the page is shown again (D-588), never under the reader's eyes; nothing is announced.
 // Nothing is stored or sent; viewing changes no reading data (AH11).
 import { slotOf, hourIndexOf, AH_DIR, type DayFile } from '../../core/ayah-hour.ts';
@@ -20,7 +20,10 @@ let shownH = -1;
 
 const card = () => document.querySelector<HTMLElement>('[data-ah-card]');
 const lang = (): Lang => (document.documentElement.lang === 'en' ? 'en' : 'ar');
-const off = () => { document.documentElement.removeAttribute('data-ah'); };
+// Kit v57.2 (QA v57.1 FIND-IJ): a failed day file (404, bad JSON, offline) no longer removes the card
+// after its room was drawn (Home jumped by 0.2 to 0.3): the card keeps its room, hidden (visibility,
+// so nothing in it is read or focused), and no text is added.
+const failed = (c: HTMLElement) => { c.dataset.ahFailed = '1'; };
 
 export async function fill(force = false): Promise<void> {
   const c = card();
@@ -33,15 +36,19 @@ export async function fill(force = false): Promise<void> {
     const r = await fetch(`/${AH_DIR}/${slot.file}.json`, { credentials: 'same-origin' });
     if (!r.ok) throw new Error(String(r.status));
     f = await r.json() as DayFile;
-  } catch { off(); return; }
+  } catch { failed(c); return; }
   const it = f.items?.[slot.entry];
-  if (!it || card() !== c) { if (!it) off(); return; }
+  if (!it || card() !== c) { if (!it) failed(c); return; }
+  delete c.dataset.ahFailed;
   shownH = h;
   const l = lang();
   const q = c.querySelector<HTMLElement>('[data-ah-q]')!;
   const p = document.createElement('p');
   p.className = 'ayah'; p.lang = 'ar'; p.dir = 'rtl'; p.translate = false;
   p.dataset.r = `${it.s}:${it.a}`;
+  // Kit v57.2 (V571-H1): the build-time hash of the stored text (as the reader's data-h), so Share can
+  // check that the card shows RIFQ's text unchanged (client/source-check.ts).
+  if (it.h) p.dataset.h = it.h;
   const x = splitAyahNumber(it.t);
   if (x) { p.append(x.head); const n = document.createElement('span'); n.className = x.mark ? 'ayah-no ayah-mark' : 'ayah-no'; n.textContent = x.no; p.append(n); }
   else p.append(it.t);

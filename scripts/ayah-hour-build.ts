@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AH_DIR, AH_FONT_PX, AH_FORMAT, AH_LINE_HEIGHT, AH_PER_FILE, AH_TEXT_WIDTH, fileCount, type AyahHourList, type DayFile } from '../src/core/ayah-hour.ts';
 import { FONT_FILES, numberCss } from './ayah-hour-measure.ts';
+import { textHash } from '../src/site/lib/text-hash.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
@@ -50,16 +51,24 @@ export function writeAyahHourFiles(site: string, list: AyahHourList, quran: { so
   const dir = join(site, AH_DIR);
   mkdirSync(dir, { recursive: true });
   const n = fileCount(list.items.length);
-  let mismatches = 0, entries = 0;
+  let mismatches = 0, hashMismatches = 0, entries = 0;
   for (let k = 0; k < n; k++) {
     const ids = list.order.slice(k * AH_PER_FILE, (k + 1) * AH_PER_FILE);
-    const f: DayFile = { v: 1, k, items: ids.map((i) => { const it = list.items[i]; return { s: it.s, a: it.a, t: slices[at.get(`${it.s}:${it.a}`)!].toString('utf8') }; }) };
+    // Kit v57.2 (V571-H1): each entry carries h = textHash(t), as the reader pages' data-h.
+    const f: DayFile = { v: 1, k, items: ids.map((i) => { const it = list.items[i]; const t = slices[at.get(`${it.s}:${it.a}`)!].toString('utf8'); return { s: it.s, a: it.a, t, h: textHash(t) }; }) };
     writeFileSync(join(dir, `${k}.json`), JSON.stringify(f));
     // AH5: read back; each text equals the approved file's bytes.
     const back = JSON.parse(readFileSync(join(dir, `${k}.json`), 'utf8')) as DayFile;
-    for (const it of back.items) { entries++; if (!Buffer.from(it.t, 'utf8').equals(slices[at.get(`${it.s}:${it.a}`)!])) mismatches++; }
+    for (const it of back.items) {
+      entries++;
+      const want = slices[at.get(`${it.s}:${it.a}`)!];
+      if (!Buffer.from(it.t, 'utf8').equals(want)) mismatches++;
+      // V571-H1: the hash is of the approved file's bytes (the text the card shows and shares).
+      if (it.h !== createHash('sha256').update(want).digest('hex') || it.h !== textHash(want.toString('utf8'))) hashMismatches++;
+    }
   }
-  const ok = mismatches === 0 && entries === list.items.length;
-  log({ step: 'ayah-hour-files', files: n, entries, mismatches, ok });
+  const ok = mismatches === 0 && hashMismatches === 0 && entries === list.items.length;
+  log({ step: 'ayah-hour-files', files: n, entries, mismatches, hashMismatches, ok });
+  if (!ok) { process.exitCode = 2; throw new Error(`ayah of the hour day files: ${mismatches} text and ${hashMismatches} hash mismatches`); }
   return { files: n, ok };
 }

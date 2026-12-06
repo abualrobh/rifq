@@ -197,7 +197,10 @@ bdi[data-ltr-run] { white-space: nowrap; }
 .continue-ref { display: block; font-size: .9rem; font-weight: 400; opacity: .95; }
 .saved { margin-block: 1rem; }
 /* Kit v57.1 (UX F-05 S6): the section margin gives the gap above these headings (was 1.5 rem). */
-.saved h2 { margin-block: 0 var(--gap-head); } /* .nts-sec h2: in the notes-prayer block (journey builds only) */
+.saved h2 { margin-block: 0 var(--gap-head); }
+/* Kit v57.2 (QA v57.1 FIND-II, UX S6): Continue to «bookmarks» is the section gap; the kept room (before
+   the island) has the same margin, so nothing moves when it loads. */
+.saved > .continue, .saved > .reserve-last > .continue { margin-block-end: var(--gap-sec); } /* .nts-sec h2: in the notes-prayer block (journey builds only) */
 .bookmarks { border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); padding-inline: .75rem; }
 .bookmarks li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-block: .25rem; border-bottom: 1px solid var(--line); }
 .bookmarks li:last-child { border-bottom: 0; }
@@ -1209,6 +1212,8 @@ main h2[id] { scroll-margin-top: calc(var(--header-h, 3.75rem) + .5rem); }
 .ah-card > h2 { grid-area: h; }
 .ah-card > .ah-actions { grid-area: acts; }
 .ah-body { grid-area: body; display: flex; flex-direction: column; justify-content: center; }
+/* Kit v57.2 (QA v57.1 FIND-IJ): a failed day file keeps the card's room, hidden (nothing read or focused). */
+.ah-card[data-ah-failed] { visibility: hidden; }
 /* D-679 B: the room is capped at half the space between the header and the tab bar (small viewport
    height, so it does not change as Safari's toolbar shows and hides). */
 .ah-card { --ah-cap: calc((100vh - var(--header-h, 3.75rem) - var(--tabbar-h, var(--tabbar-fb))) / 2); }

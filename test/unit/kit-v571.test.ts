@@ -99,3 +99,33 @@ test('V571-U07 (release check, D-397): no journey or notes class outside the fea
   const g = src('src/site/styles/global.css').replace(/\/\* @feature:start[\s\S]*?@feature:end \*\//g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(g, /\.(jn|nts)-/);
 });
+
+test('V572-U01 (V571-H1): each day-file entry carries h = textHash(t) (the reader\'s data-h), checked by the build; the card sets data-h', async () => {
+  const { mkdtempSync, readFileSync: rf } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { writeAyahHourFiles } = await import('../../scripts/ayah-hour-build.ts');
+  const { textHash } = await import('../../src/site/lib/text-hash.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'rifq-v572-u01-'));
+  const l = list(); l.items = [{ s: 2, a: 1, lines: 1 }, { s: 2, a: 2, lines: 1 }]; l.order = [1, 0];
+  // Placeholder texts (not Quran text): the check is on bytes and hashes only.
+  const slices = [Buffer.from('placeholder one 1', 'utf8'), Buffer.from('placeholder two 2', 'utf8')];
+  const logs: object[] = [];
+  const r = writeAyahHourFiles(dir, l, [{ sora: 2, aya_no: 1 }, { sora: 2, aya_no: 2 }], slices, (o) => logs.push(o));
+  assert.equal(r.ok, true);
+  const f = JSON.parse(rf(join(dir, 'data/ayah-hour/0.json'), 'utf8'));
+  assert.deepEqual(f.items.map((x: { s: number; a: number }) => `${x.s}:${x.a}`), ['2:2', '2:1']);
+  for (const it of f.items) assert.equal(it.h, textHash(it.t));
+  assert.deepEqual(logs.at(-1), { step: 'ayah-hour-files', files: 1, entries: 2, mismatches: 0, hashMismatches: 0, ok: true });
+  const c = src('src/site/client/ayah-hour.ts');
+  assert.match(c, /if \(it\.h\) p\.dataset\.h = it\.h;/);
+  assert.doesNotMatch(c, /removeAttribute\('data-ah'\)/, 'FIND-IJ: a failed day file keeps the card (hidden)');
+  assert.match(src('src/site/styles/global.css'), /\.ah-card\[data-ah-failed\] \{ visibility: hidden; \}/);
+});
+
+test('V572-U02 (FIND-IH, FIND-II): the item bar keeps Close down to 18 rem; Saved: Continue to the bookmarks heading is the section gap', () => {
+  const m = src('src/site/islands/MiniPlayer.tsx');
+  assert.match(m, /export const ITEM_FIT_REM = 18;/);
+  assert.match(m, /compact=\{snap\.dua\.kind === 'item' \? compactItem : compact\}/);
+  assert.match(src('src/site/styles/global.css'), /\.saved > \.continue, \.saved > \.reserve-last > \.continue \{ margin-block-end: var\(--gap-sec\); \}/);
+});

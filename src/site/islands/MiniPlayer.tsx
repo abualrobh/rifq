@@ -32,11 +32,15 @@ import { currentView, onMushaf, pageHref, pagesOn } from '../client/view.ts';
 // v41 bar had its own large-text layout. Width and text size only: the bar's own height never
 // changes the answer, so the two layouts cannot alternate.
 export const FIT_REM = 22;
-export function compactNow(): boolean {
+// Kit v57.1 (QA FIND-IH, D-682 B): the dua bar in item mode is Play, title, Close and More (three
+// 44 px buttons and a title), so it stays the full bar down to 18 rem (288 px at 100%), and Close
+// stays one tap at 320 px; the large-text rule below is unchanged.
+export const ITEM_FIT_REM = 18;
+export function compactNow(fit = FIT_REM): boolean {
   if (typeof document === 'undefined') return false;
   const root = document.documentElement;
   const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
-  if (root.clientWidth < FIT_REM * rem) return true;
+  if (root.clientWidth < fit * rem) return true;
   return root.classList.contains('rifq-tall-text') && matchMedia('(max-width: 51.99rem)').matches;
 }
 
@@ -58,6 +62,7 @@ export default function MiniPlayer({ lang: first, dev = false }: { lang: Lang; d
   // D-270 A: decided on the first render (from the page, not the bar), so the bar never shows in one
   // layout and then jumps to the other.
   const [compact, setCompact] = useState(compactNow);
+  const [compactItem, setCompactItem] = useState(() => compactNow(ITEM_FIT_REM));
   const [more, setMore] = useState(false);
 
   // Measured again when the screen width changes (ResizeObserver on the bar), when the text size
@@ -72,8 +77,10 @@ export default function MiniPlayer({ lang: first, dev = false }: { lang: Lang; d
     if (!shown) return;
     const check = () => {
       const next = compactNow();
-      if (next !== compact) refocus.current = focusedKey(box.current);
+      const nextItem = compactNow(ITEM_FIT_REM);
+      if (next !== compact || nextItem !== compactItem) refocus.current = focusedKey(box.current);
       setCompact(next);
+      setCompactItem(nextItem);
     };
     check();
     const ro = new ResizeObserver(check);
@@ -83,7 +90,7 @@ export default function MiniPlayer({ lang: first, dev = false }: { lang: Lang; d
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
     window.addEventListener('resize', check);
     return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener('resize', check); };
-  }, [shown, compact]); // again after a switch: the probe is a new element in the other layout
+  }, [shown, compact, compactItem]); // again after a switch: the probe is a new element in the other layout
 
   // After a switch (D-272 A): the same control in the new layout; go to and close are not in the
   // one-row bar, so they go to "more"; "more" is not in the two-row bar, so it goes to play/pause
@@ -99,7 +106,7 @@ export default function MiniPlayer({ lang: first, dev = false }: { lang: Lang; d
       el.focus({ preventScroll: true });
       if (document.activeElement === el) return;
     }
-  }, [compact]);
+  }, [compact, compactItem]);
 
   // The sheet: focus moves to its heading when it opens (a modal dialog: Tab stays inside, the page
   // behind is inert). If the bar stops being one row while it is open (the phone is turned, the text
@@ -128,7 +135,7 @@ export default function MiniPlayer({ lang: first, dev = false }: { lang: Lang; d
   }, [shown]);
 
   if (!shown) return null;
-  if (DUA_AUDIO && snap.dua) return <DuaMini lang={lang} snap={snap} engine={engine} compact={compact} box={box} probe={remProbe} />;
+  if (DUA_AUDIO && snap.dua) return <DuaMini lang={lang} snap={snap} engine={engine} compact={snap.dua.kind === 'item' ? compactItem : compact} box={box} probe={remProbe} />;
   const s = snap.s, a = snap.last || 1;
   const name = snap.names[lang];
   const list = snap.lists[lang] ?? snap.lists.ar ?? snap.lists.en;
