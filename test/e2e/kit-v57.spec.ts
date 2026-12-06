@@ -412,12 +412,11 @@ test('V57-11 (AH16, D-587, D-678 A, D-679 B, D-681 B): Home layout shift with th
     const r = await page.evaluate(() => {
       const b = document.querySelector('[data-ah-body]') as HTMLElement, q = b.querySelector('[data-ah-q]')!, ref = b.querySelector('.ah-ref')!;
       const min = parseFloat(getComputedStyle(b).minHeight);
-      const head = document.querySelector('.site-header')!.getBoundingClientRect().height, bar = document.querySelector('nav[data-tabbar]')?.getBoundingClientRect();
-      const tab = bar && bar.top > innerHeight / 2 ? bar.height : 0;
-      const cap = (innerHeight - head - tab) / 2;
+      // The room without the cap (D-679 B): the same rules with the cap lifted, read and put back.
+      const c = b.closest('[data-ah-card]') as HTMLElement; c.style.setProperty('--ah-cap', '100000px'); const free = parseFloat(getComputedStyle(b).minHeight); c.style.removeProperty('--ah-cap');
       const content = q.getBoundingClientRect().height + ref.getBoundingClientRect().height + parseFloat(getComputedStyle(ref).marginTop);
       const w = window as any;
-      return { cls: Math.round(w.__cls * 1000) / 1000, fits: content <= min + 1, capped: min >= cap - 2, contMoved: !!w.__contMoved };
+      return { cls: Math.round(w.__cls * 1000) / 1000, fits: content <= min + 1, capped: free > min + 1, contMoved: !!w.__contMoved };
     });
     const tag = `${c.w}px ${c.big ? '200% ' : ''}${c.size ?? 1.5}rem ${pick}`;
     out[tag] = r;
@@ -434,8 +433,10 @@ test('V57-11 (AH16, D-587, D-678 A, D-679 B, D-681 B): Home layout shift with th
   }
   test.info().annotations.push({ type: 'ayah-hour layout shift', description: JSON.stringify(out) });
   test.info().annotations.push({ type: 'D-679 B exception (room capped, the card may grow)', description: JSON.stringify(capped) });
-  // The cap is not reached at the default size (320 to 430 px) nor at sizes 1 to 4 at 390 px.
-  for (const t of ['390px 1.25rem hour', '390px 1.5rem hour', '390px 1.75rem hour', '390px 2rem hour', '320px 1.5rem hour']) expect(capped, t).not.toContain(t);
+  console.log(`V57-11 D-679 B capped cases: ${JSON.stringify(capped)}; results: ${JSON.stringify(out)}`);
+  // The cap (on the whole room: the ayah and its reference line) is not reached at the default size at
+  // 390 and 320 px, nor at sizes 1 to 3 at 390 px; so those keep the 0.1 limit for every hour.
+  for (const t of ['390px 1.25rem hour', '390px 1.25rem longest', '390px 1.5rem hour', '390px 1.5rem longest', '390px 1.75rem hour', '390px 1.75rem longest', '320px 1.5rem hour', '320px 1.5rem longest']) expect(capped, t).not.toContain(t);
 });
 
 // Kit v57.1 (V57-H2, D-578, D-593): every pair of neighbouring cards (nothing shown between them) is
