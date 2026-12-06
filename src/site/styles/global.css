@@ -1527,7 +1527,9 @@ html:has(.set-jump) { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--
 /* The Map / List toggle (D-649): two 44 px buttons; hidden without JavaScript, where both views show. */
 .at-toggle { display: none; gap: .5rem; }
 .at-places:not([data-view="both"]) .at-toggle { display: flex; }
-.at-tg { min-height: 2.75rem; flex: 1 1 0; font-weight: 700; }
+.at-places:not([data-view="both"]) .at-toggle { flex-wrap: wrap; }
+/* Kit v58.1 (FIND-IR, 300% page zoom): the two buttons wrap onto two lines rather than overflow. */
+.at-tg { min-height: 2.75rem; flex: 1 1 4rem; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
 .at-tg[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .at-places[data-view="map"] .at-listview { display: none; }
 .at-places[data-view="list"] .at-mapview { display: none; }
