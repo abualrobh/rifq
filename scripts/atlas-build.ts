@@ -62,7 +62,8 @@ export type AtlasView = {
 export function readPins(c: AtlasConfig): PinOut[] {
   const zipSha = sha(readFileSync(c.geonames.zip));
   if (zipSha !== c.geonames.sha256) throw new Error('atlas check failed: cities15000.zip SHA-256');
-  const txt = execFileSync('unzip', ['-p', c.geonames.zip, 'cities15000.txt'], { maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
+  // A small environment: the build's own RIFQ_* variables (the cities list) are larger than one argument may be (E2BIG).
+  const txt = execFileSync('unzip', ['-p', c.geonames.zip, 'cities15000.txt'], { maxBuffer: 64 * 1024 * 1024, env: { PATH: process.env.PATH ?? '/usr/bin:/bin' } }).toString('utf8');
   const want = new Map(c.pins.map((p) => [String(p.geonameid), p]));
   const got = new Map<string, { lat: number; lon: number }>();
   for (const line of txt.split('\n')) {
