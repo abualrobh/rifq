@@ -25,16 +25,14 @@ export function mount(): void {
     if (hold) return;
     if (atEnd) { select(links.length - 1); return; }
     const y = lineY();
-    // Kit v58.1 (D-698 A made the Data group shorter): groups whose heading can never reach the line
-    // (the page ends first) share the last part of the scroll range evenly, so each is still marked
-    // in turn while scrolling down (SG2), instead of being skipped for the last one.
+    // Kit v58.1 (D-698 A made the Data group shorter): each group is current from the scroll position
+    // where its heading reaches the line. Near the end of the page, where the last headings cannot
+    // reach it (or only for a few pixels), these positions are moved up so the last group starts at
+    // the end and each group before it has at least 80 px of scrolling (SG2: every group in turn).
     const sy = scrollY, max = root.scrollHeight - innerHeight;
     const at = heads.map((h) => sy + h.getBoundingClientRect().top - y);
-    const k = at.findIndex((v) => v > max);
-    if (k >= 0) {
-      const from = Math.max(k > 0 ? at[k - 1] : 0, max - 40 * (at.length - k + 1));
-      for (let j = k; j < at.length; j++) at[j] = from + ((max - from) * (j - k + 1)) / (at.length - k + 1);
-    }
+    let limit = max;
+    for (let i = at.length - 1; i >= 0; i--) { at[i] = Math.min(at[i], limit); limit = at[i] - 80; }
     let cur = 0;
     at.forEach((v, i) => { if (sy >= v - 2) cur = i; });
     select(cur);
