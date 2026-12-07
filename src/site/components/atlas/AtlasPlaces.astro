@@ -12,12 +12,12 @@
 // - Under the map: mapNote and «places without a pin» (noPinTitle), grouped as region (Egypt's dashed
 //   outline with egyptOutline beside place 10 only, D-647), not on the map yet (place 23, D-646), disputed.
 // - List: all 26 in four groups, each row name, wording, count and a chevron to the place page.
-// English: approved English names; Hamzeh's wording stays Arabic in <bdi lang="ar"> (open question 2).
+// English: approved English names and locations (atlasLoc, D-715).
 import Layout from '../../layouts/Layout.astro';
 import AtlasHead from './AtlasHead.astro';
 import AtlasGroup from './AtlasGroup.astro';
 import { t, type Lang, type Key } from '../../../core/strings.ts';
-import { atlas, atlasPath, placesPath, placePath, placeGroups, placeName } from '../../lib/atlas';
+import { atlas, atlasPath, placesPath, placePath, placeGroups, placeName, placeLoc } from '../../lib/atlas';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -70,7 +70,7 @@ const lead = (p: typeof v.pins[number]) => ({ x1: (p.x / 100) * W, y1: (p.y / 10
           <ul class="at-pin-list">
             {pl.map((x) => <li data-at-pin-place={x.id}>
               {pl.length > 1 && <h3 class="at-name">{placeName(lang, x)}</h3>}
-              <p>{lang === 'ar' ? <span class="at-loc">{x.locationAr}</span> : <span class="at-loc"><bdi lang="ar" dir="rtl">{x.locationAr}</bdi></span>}</p>
+              <p>{(() => { const l = placeLoc(lang, x); return l.ar ? <span class="at-loc" data-at-loc-text><bdi lang="ar" dir="rtl">{l.text}</bdi></span> : <span class="at-loc" data-at-loc-text>{l.text}</span>; })()}</p>
               {x.kind === 'approx' && <p class="hint" data-at-approx>{t(lang, 'approxPin', { city: city(p.cityKey) })}</p>}
               <p><a class="btn at-open" href={placePath(lang, x.id)} data-at-open={x.id}>{t(lang, 'openAyat', { n: x.n })}</a></p>
             </li>)}

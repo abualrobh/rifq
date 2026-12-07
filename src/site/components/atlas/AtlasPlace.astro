@@ -7,7 +7,7 @@ import Layout from '../../layouts/Layout.astro';
 import AtlasHead from './AtlasHead.astro';
 import AtlasCard from './AtlasCard.astro';
 import { t, type Lang } from '../../../core/strings.ts';
-import { atlas, placesPath, placePath, placeName } from '../../lib/atlas';
+import { atlas, placesPath, placePath, placeName, placeLoc } from '../../lib/atlas';
 interface Props { lang: Lang; id: number }
 const { lang, id } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -19,7 +19,7 @@ const title = placeName(lang, p);
 <Layout lang={lang} title={`${title} - ${t(lang, 'atlasTitle')}`} alt={placePath(other, id)} tab="home" audioPage>
   <div class="at-page" data-at-place-page={id}>
     <AtlasHead lang={lang} back={placesPath(lang)} backLabel={t(lang, 'placesTitle')} title={title} titleLang={lang === 'ar' ? 'ar' : 'en'} />
-    <p class="at-loc-line" data-at-loc><span class="at-loc-label">{t(lang, 'locLabel')}</span>{lang === 'ar' ? <span>{p.locationAr}</span> : <bdi lang="ar" dir="rtl">{p.locationAr}</bdi>}</p>
+    <p class="at-loc-line" data-at-loc><span class="at-loc-label">{t(lang, 'locLabel')}</span>{(() => { const l = placeLoc(lang, p); return l.ar ? <bdi lang="ar" dir="rtl" data-at-loc-text>{l.text}</bdi> : <span data-at-loc-text>{l.text}</span>; })()}</p>
     <section aria-labelledby="at-ayat-h">
       <h2 id="at-ayat-h">{t(lang, 'ayatH')}</h2>
       <ul class="at-cards" data-at-cards>{names.map((r) => <AtlasCard lang={lang} run={r} />)}</ul>

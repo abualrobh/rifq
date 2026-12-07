@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { test, expect, BUILD, MOBILE, sliceOf, utf8, ROOT_200, rootFontPx, noOverflow } from './helpers.ts';
-import { STRINGS } from '../../src/core/strings.ts';
+import { STRINGS, ATLAS_LOC_EN } from '../../src/core/strings.ts';
 import { hasArabic } from '../../src/core/atlas.ts';
 import type { AtlasView } from '../../scripts/atlas-build.ts';
 
@@ -156,6 +156,26 @@ test('V58-05 (D-648): at large text the chips hide and bigNote points to the lis
   await expect(page.locator('[data-at-big-note]')).toBeVisible();
   await expect(page.locator('[data-at-pin]').first()).toBeHidden();
   await noOverflow(page);
+});
+
+// Kit v58.1 (D-693 B, D-700 A, D-715): every place has its approved English location on the English
+// pages (place page, list rows, pin cards), with no Arabic wording left there; Arabic pages unchanged.
+test('V58-13 (D-715): every place shows its English location (atlasLoc1 to atlasLoc26) on /en/ pages', async ({ page }) => {
+  expect(Object.keys(ATLAS_LOC_EN).map(Number).sort((a, b) => a - b)).toEqual(VIEW!.places.map((p) => p.id).sort((a, b) => a - b));
+  for (const p of VIEW!.places) expect(hasArabic(ATLAS_LOC_EN[p.id]), `atlasLoc${p.id}`).toBe(false);
+  for (const p of VIEW!.places.filter((x) => x.n > 0)) {
+    await page.goto(`/en/atlas/places/${p.id}/`);
+    await expect(page.locator('[data-at-loc] [data-at-loc-text]'), `place ${p.id}`).toHaveText(ATLAS_LOC_EN[p.id]);
+    expect(hasArabic(await page.locator('[data-at-loc]').innerText()), `place ${p.id}: no Arabic wording`).toBe(false);
+  }
+  await page.goto('/en/atlas/places/');
+  await page.locator('[data-at-view="list"]').click();
+  for (const p of VIEW!.places) await expect(page.locator(`[data-at-listview] [data-at-place="${p.id}"] [data-at-loc-text]`), `list row ${p.id}`).toHaveText(ATLAS_LOC_EN[p.id]);
+  const cards = await page.$$eval('[data-at-pin-place]', (ls) => ls.map((l) => [Number(l.getAttribute('data-at-pin-place')), l.querySelector('[data-at-loc-text]')?.textContent ?? '']));
+  expect(cards.length).toBeGreaterThan(0);
+  for (const [id, text] of cards) expect(text, `pin card ${id}`).toBe(ATLAS_LOC_EN[id as number]);
+  await page.goto(`/atlas/places/${VIEW!.places[0].id}/`);
+  await expect(page.locator('[data-at-loc] [data-at-loc-text]')).toHaveText(VIEW!.places[0].locationAr);
 });
 
 test('V58-06 (D-651, D-664, D-628 A, AY1): a place page: naming ayat first with the approved bytes, then the context group', async ({ page }) => {

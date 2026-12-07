@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import type { AtlasView, PlaceOut, PinOut, ProphetOut } from '../../../scripts/atlas-build.ts';
 import { toRuns, type Run } from '../../core/atlas.ts';
-import type { Lang } from '../../core/strings.ts';
+import { ATLAS_LOC_EN, type Lang } from '../../core/strings.ts';
 import { surahs } from './data';
 
 export const atlasOn = process.env.RIFQ_ATLAS === 'on';
@@ -28,6 +28,9 @@ export const surahName = (lang: Lang, s: number) => { const su = surahs[s - 1]; 
 export const surahCount = (s: number) => surahs[s - 1]?.items.length ?? 0;
 export const prophetRuns = (p: ProphetOut): Run[] => toRuns(p.ayat);
 export const placeName = (l: Lang, p: PlaceOut) => (l === 'ar' ? p.nameAr : p.nameEn);
+// Kit v58.1 (D-715): the location line: Hamzeh's Arabic wording on Arabic pages; on English pages the
+// approved English wording (atlasLoc{id}), or the Arabic wording marked as Arabic if there is none.
+export const placeLoc = (l: Lang, p: PlaceOut): { text: string; ar: boolean } => (l === 'en' && ATLAS_LOC_EN[p.id] ? { text: ATLAS_LOC_EN[p.id], ar: false } : { text: p.locationAr, ar: l === 'en' });
 // List groups (D-646, D-647, PL5): on the map (by pin, north to south, then list order), not on the map
 // yet, region or country, disputed.
 export function placeGroups(v: AtlasView) {

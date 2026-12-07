@@ -1651,6 +1651,38 @@ const DUAS_AUDIO_STRINGS = typeof __RIFQ_DUAS_AUDIO__ === 'undefined' || __RIFQ_
 // Kit v58 (D-667): the Atlas strings only with --atlas.
 declare const __RIFQ_ATLAS__: boolean | undefined;
 const ATLAS_STRINGS = typeof __RIFQ_ATLAS__ === 'undefined' || __RIFQ_ATLAS__;
+// Kit v58.1 (D-693 B, D-700 A, D-715): the English wording of each place's present-day location
+// (keys atlasLoc1 to atlasLoc26, review-doc rows 713 to 738, approved as written). English pages show
+// it instead of the Arabic wording of the list. By place id; only in builds with --atlas.
+const enAtlasLoc: Record<number, string> = {
+  1: 'Makkah, Saudi Arabia',
+  2: 'The site of the Ka’bah in Makkah',
+  3: 'Makkah',
+  4: 'Makkah',
+  5: 'Jerusalem, Palestine',
+  6: 'Inside Al-Masjid al-Haram in Makkah',
+  7: 'Inside Al-Masjid al-Haram in Makkah',
+  8: 'The site of Arafat, east of Makkah',
+  9: 'Muzdalifah, between Arafat and Mina, in Makkah',
+  10: 'The Arab Republic of Egypt; the ayat do not name a particular city',
+  11: 'Traditionally linked to north-west Saudi Arabia near the Gulf of Aqaba, but its exact borders are not settled',
+  12: 'The ancient site of Babylon near Al-Hillah, Iraq',
+  13: 'An ancient kingdom in Yemen; its capital Ma’rib is linked to the present-day city of Ma’rib',
+  14: 'The Sinai Peninsula, Egypt; which mountain is meant exactly is disputed',
+  15: 'Linked to the Mount Sinai area; there is no agreed geographic location for the valley',
+  16: 'The site is disputed; some accounts link it to the Mount Cudi (Judi) area in Turkey',
+  17: 'The homeland of ‘Ad; a sandy area not precisely located, often placed in the south of the Arabian Peninsula',
+  18: 'The site is not settled; there is no agreed present-day location',
+  19: 'Al-Hijr / Mada’in Salih, near Al-Ula in Saudi Arabia',
+  20: 'The site is disputed; no present-day name on the map is confirmed',
+  21: 'The site is not determined, with several different accounts',
+  22: 'The town of Badr, Madinah Region, Saudi Arabia',
+  23: 'A valley between Makkah and At-Ta’if; its approximate location is in western Saudi Arabia',
+  24: 'Madinah, Saudi Arabia',
+  25: 'The old name of Madinah',
+  26: "A wide historical region of the Byzantine Empire; it does not match a single country on today's map",
+};
+export const ATLAS_LOC_EN: Record<number, string> = ATLAS_STRINGS ? enAtlasLoc : {};
 const ar = { ...ar0, ...(JOURNEY_STRINGS ? { ...arJourney, ...arNotes, ...arPrayer } : null), ...(DUAS_STRINGS ? arDuas : null), ...(DUAS_AUDIO_STRINGS ? arDuasAudio : null), ...(ATLAS_STRINGS ? arAtlas : null) } as typeof ar0 & typeof arJourney & typeof arNotes & typeof arPrayer & typeof arDuas & typeof arDuasAudio & typeof arAtlas;
 const en: typeof ar = { ...en0, ...(JOURNEY_STRINGS ? { ...enJourney, ...enNotes, ...enPrayer } : null), ...(DUAS_STRINGS ? enDuas : null), ...(DUAS_AUDIO_STRINGS ? enDuasAudio : null), ...(ATLAS_STRINGS ? enAtlas : null) } as typeof ar;
 

@@ -1,9 +1,9 @@
 ---
 // Kit v58: one group of the places page (list view and «places without a pin»): its heading, the note,
 // for the region group Egypt's dashed outline with egyptOutline (D-647), and the rows (name, Hamzeh's
-// wording, count, chevron). English: Hamzeh's wording stays Arabic in <bdi lang="ar"> (open question 2).
+// wording, count, chevron). English: the approved English location (atlasLoc, D-715) instead of his Arabic wording.
 import { t, type Lang, type Key } from '../../../core/strings.ts';
-import { atlas, placePath, placeName, type PlaceOut } from '../../lib/atlas';
+import { atlas, placePath, placeName, placeLoc, type PlaceOut } from '../../lib/atlas';
 interface Props { lang: Lang; h: Key; note: Key | null; list: PlaceOut[]; id: string; egypt?: boolean }
 const { lang, h, note, list, id, egypt = false } = Astro.props;
 const v = atlas!;
@@ -13,5 +13,5 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
   <h3 id={`at-grp-${id}`}>{t(lang, h)}</h3>
   {note && <p class="hint">{t(lang, note)}</p>}
   {egypt && <figure class="at-egypt" data-at-egypt><svg class="at-map-mini" viewBox={`0 0 ${v.map.W} ${v.map.H}`} aria-hidden="true" focusable="false"><path class="at-land" d={v.map.land} /><path class="at-egypt-path" d={v.map.egypt} /></svg><figcaption class="hint">{t(lang, 'egyptOutline')}</figcaption></figure>}
-  <ul class="browse-rows at-rows">{list.map((p) => <li><a href={placePath(lang, p.id)} data-at-place={p.id}><span class="at-row-main"><span class="at-name">{placeName(lang, p)}</span>{lang === 'ar' ? <span class="at-loc">{p.locationAr}</span> : <span class="at-loc"><bdi lang="ar" dir="rtl">{p.locationAr}</bdi></span>}</span><span class="br-n"><bdi dir="ltr">{p.n}</bdi></span><Fragment set:html={chev} /></a></li>)}</ul>
+  <ul class="browse-rows at-rows">{list.map((p) => <li><a href={placePath(lang, p.id)} data-at-place={p.id}><span class="at-row-main"><span class="at-name">{placeName(lang, p)}</span>{(() => { const l = placeLoc(lang, p); return l.ar ? <span class="at-loc" data-at-loc-text><bdi lang="ar" dir="rtl">{l.text}</bdi></span> : <span class="at-loc" data-at-loc-text>{l.text}</span>; })()}</span><span class="br-n"><bdi dir="ltr">{p.n}</bdi></span><Fragment set:html={chev} /></a></li>)}</ul>
 </section>}
