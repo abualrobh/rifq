@@ -114,7 +114,7 @@ self.addEventListener('fetch', (e) => {
   }));
 });
 
-type Msg = { t: 'save'; job: string; urls: string[]; c: number } | { t: 'cancel'; job: string } | { t: 'pages'; c: number } | { t: 'drop'; c: number };
+type Msg = { t: 'save'; job: string; urls: string[]; sizes?: (number | null)[]; c: number } | { t: 'cancel'; job: string } | { t: 'pages'; c: number } | { t: 'drop'; c: number };
 self.addEventListener('message', (e) => {
   const d = e.data as Msg;
   const port = e.ports[0];
@@ -126,7 +126,7 @@ self.addEventListener('message', (e) => {
     e.waitUntil((async () => {
       const cache = await caches.open(AUDIO_CACHE);
       const out = await saveFiles({
-        cache, urls: d.urls, fetch: (a, b) => fetch(a, b), online: () => siteReachable((x, y) => fetch(x, y), location.origin), cancelled: () => cancelled.has(d.job),
+        cache, urls: d.urls, sizes: Array.isArray(d.sizes) && d.sizes.length === d.urls.length ? d.sizes : undefined, fetch: (a, b) => fetch(a, b), online: () => siteReachable((x, y) => fetch(x, y), location.origin), cancelled: () => cancelled.has(d.job),
         progress: (n, m) => port.postMessage({ t: 'progress', n, m }),
       });
       cancelled.delete(d.job);

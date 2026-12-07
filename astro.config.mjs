@@ -103,6 +103,19 @@ const featureCssOff = {
 };
 
 // Kit v46 (D-353): the journey pages (/journey/, /en/journey/) only in builds with the journey.
+// Kit v58.1 (D-706 A, security review SEC-05): the development tool pages (/dev/verify-text/ and the
+// others of dev-tool.astro) are only part of development builds, so their islands (VerifyText,
+// QuoteCheck, EnCoverage) and script are not compiled into a release at all.
+const devRoutes = {
+  name: 'rifq-dev-routes',
+  hooks: {
+    'astro:config:setup': ({ injectRoute }) => {
+      if (process.env.RIFQ_MODE === 'release') return;
+      injectRoute({ pattern: '/dev/[tool]', entrypoint: './src/site/routes/dev-tool.astro' });
+    },
+  },
+};
+
 const journeyRoutes = {
   name: 'rifq-journey-routes',
   hooks: {
@@ -181,7 +194,7 @@ export default defineConfig({
   publicDir: './public',
   outDir: process.env.RIFQ_SITE_OUT ?? './.out/site',
   trailingSlash: 'always',
-  integrations: [react(), journeyRoutes, duasRoutes, atlasRoutes],
+  integrations: [react(), devRoutes, journeyRoutes, duasRoutes, atlasRoutes],
   build: { inlineStylesheets: 'never', format: 'directory' },
   // RQ-009 v0.3 (kit v43): the first ayah of each Mushaf page (604 numbers, s * 1000 + a; no Quran
   // text), set by scripts/build.ts in development builds, for the browser's page lookups. null in a

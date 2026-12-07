@@ -39,6 +39,8 @@ async function index(): Promise<Index> {
   return { cache, files, marked };
 }
 const needs = (m: AudioMap, c: number) => chapterSaveFiles(m, c).map((f) => f.url);
+// D-707 A: the recorded size of each file, in the same order.
+const sizesOf = (m: AudioMap, c: number) => chapterSaveFiles(m, c).map((f) => f.bytes);
 
 // The engine hooks (P-16): a saved copy first (also online), else the built URL for that kind and id.
 let hooked = false;
@@ -162,7 +164,7 @@ async function worker(lang: Lang): Promise<ServiceWorker | null> {
   } catch { return null; }
 }
 
-async function runSave(ui: Ui, urls: string[], cancelled: () => boolean, setCancel: (f: () => void) => void): Promise<SaveOutcome> {
+async function runSave(ui: Ui, urls: string[], sizes: (number | null)[], cancelled: () => boolean, setCancel: (f: () => void) => void): Promise<SaveOutcome> {
   const sw = await worker(ui.lang);
   if (sw) {
     const id = `${Date.now()}-${++job}`;
@@ -174,18 +176,19 @@ async function runSave(ui: Ui, urls: string[], cancelled: () => boolean, setCanc
         else if (d.t === 'result' && d.out) { ch.port1.close(); res(d.out); }
       };
       setCancel(() => sw.postMessage({ t: 'cancel', job: id }));
-      sw.postMessage({ t: 'save', job: id, urls, c: ui.c }, [ch.port2]);
+      sw.postMessage({ t: 'save', job: id, urls, sizes, c: ui.c }, [ch.port2]);
     });
   }
   const cache = await audioCache(true);
   if (!cache) return { ok: false, error: 'failed', stored: [] };
-  return saveFiles({ cache, urls, fetch: (a, b) => fetch(a, b), online: () => siteReachable((x, y) => fetch(x, y), location.origin), cancelled, progress: (n, m) => progress(ui, n, m) });
+  return saveFiles({ cache, urls, sizes, fetch: (a, b) => fetch(a, b), online: () => siteReachable((x, y) => fetch(x, y), location.origin), cancelled, progress: (n, m) => progress(ui, n, m) });
 }
 
 async function save(ui: Ui) {
   const m = await loadMap();
   if (!m) { announce(ui, t(ui.lang, 'duaSaveFailed'), true); return; }
   const urls = needs(m, ui.c);
+  const sizes = sizesOf(m, ui.c);
   const cache = await audioCache(true);
   if (!cache) { show(ui, 'blocked'); return; }
   // The marker first: a save cut short by the network then shows "not complete" (AC123).
@@ -197,7 +200,7 @@ async function save(ui: Ui) {
   show(ui, 'saving');
   progress(ui, 0, urls.length);
   announce(ui, '');
-  const out = await runSave(ui, urls, () => stop, (f) => { cancelFn = () => { stop = true; f(); }; });
+  const out = await runSave(ui, urls, sizes, () => stop, (f) => { cancelFn = () => { stop = true; f(); }; });
   running = null;
   if (out.ok) {
     show(ui, 'saved');

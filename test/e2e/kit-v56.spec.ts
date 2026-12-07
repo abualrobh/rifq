@@ -46,7 +46,10 @@ const AR = STRINGS.ar;
 const needAudio = () => test.skip(!map, 'needs a build with --duas-audio');
 type Hits = { url: string; method: string; range: string }[];
 // The host: each file answers with a WAV of `ms` (per URL), with CORS unless told not to, Range supported.
-async function host(ctx: BrowserContext, o: { ms?: (u: string) => number; cors?: boolean; fail?: (u: string, n: number) => 'abort' | 404 | 'offline' | null } = {}): Promise<Hits> {
+// Kit v58.1 (D-707 A): the answer has the byte size the build recorded for that URL (the WAV padded
+// with zeros), since a saved file of another size is refused; size() can give another size.
+const recorded = (u: string): number | null => { if (!map) return null; for (const e of [...Object.values(map.items), ...Object.values(map.chapters)]) if (e[0] === u) return e[1]; return null; };
+async function host(ctx: BrowserContext, o: { ms?: (u: string) => number; cors?: boolean; fail?: (u: string, n: number) => 'abort' | 404 | 'offline' | null; size?: (u: string) => number | null } = {}): Promise<Hits> {
   const hits: Hits = [];
   await ctx.route(`${HOST}/**`, async (route: Route) => {
     const req = route.request();
@@ -56,7 +59,8 @@ async function host(ctx: BrowserContext, o: { ms?: (u: string) => number; cors?:
     if (f === 'offline') { await ctx.setOffline(true); return route.abort('internetdisconnected'); }
     if (f === 'abort') return route.abort('failed');
     if (f === 404) return route.fulfill({ status: 404, body: 'no', headers: { 'access-control-allow-origin': '*' } });
-    const body = wav(o.ms?.(u) ?? 1000);
+    const w = wav(o.ms?.(u) ?? 1000), n = (o.size ?? recorded)(u);
+    const body = n === null ? w : n >= w.length ? Buffer.concat([w, Buffer.alloc(n - w.length)]) : w.subarray(0, n);
     // A refusal names another origin: Playwright adds an allowing header to a fulfilled cross-origin answer that has none.
     const cors: Record<string, string> = { 'access-control-allow-origin': o.cors === false ? 'https://example.invalid' : '*' };
     const m = /bytes=(\d+)-(\d*)/.exec(req.headers()['range'] ?? '');
@@ -426,6 +430,18 @@ test('V56-11 (AC123, AC125, AC126, AC128): network cut, CORS refusal, blocked st
   await expect(p2.locator('[data-du-save-box="90"]')).toHaveAttribute('data-state', 'none');
   expect((await keys(p2)).filter((u) => u.startsWith(HOST))).toEqual([]);
   await c2.close();
+  // Kit v58.1 (D-707 A): a file whose size is not the recorded one is refused: duaSaveFailed, nothing kept.
+  const c4 = await ctxOf(browser, true);
+  await host(c4, { size: (u) => (recorded(u) ?? 1000) + 1 });
+  const p4 = await c4.newPage();
+  await p4.goto('/duas/90/');
+  await ready(p4);
+  await p4.locator('[data-du-save-btn]').click();
+  await p4.locator('[data-du-save-yes]').click();
+  await expect(p4.locator('[data-du-save-alert]')).toHaveText(AR.duaSaveFailed, { timeout: 20000 });
+  await expect(p4.locator('[data-du-save-box="90"]')).toHaveAttribute('data-state', 'none');
+  expect((await keys(p4)).filter((u) => u.startsWith(HOST))).toEqual([]);
+  await c4.close();
   // AC126: storage blocked: the button is disabled with duaSaveBlocked; streaming works.
   const c3 = await ctxOf(browser, false, () => { Object.defineProperty(window, 'caches', { get() { throw new DOMException('blocked', 'SecurityError'); } }); });
   await host(c3);

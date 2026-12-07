@@ -27,6 +27,7 @@ import { gzipSync } from 'node:zlib';
 import { ayahHourCheck, writeAyahHourFiles } from './ayah-hour-build.ts';
 import { checkDuasBuilt, duasCodeIn, makeDuasView, type DuasOpts } from './duas-build.ts';
 import { atlasCodeIn, checkAtlasBuilt, makeAtlas, type AtlasOpts } from './atlas-build.ts';
+import { orphanChunks } from './orphan-chunks.ts';
 import { checkBasmalaBuilt } from './basmala-check.ts';
 import { pagesWithIds, stringsWithIds } from './decision-ids.ts';
 import { execFileSync } from 'node:child_process';
@@ -412,6 +413,12 @@ export async function build(recordPath: string, outDir: string, mode: Mode, gate
   const atlasBad = atlas ? !checkAtlasBuilt(atlas.view, src.list, src.slices, join(outDir, 'site'), log) : false;
   const atlasLeft = atlas ? null : atlasCodeIn(join(outDir, 'site'));
   if (atlasLeft) log({ step: 'atlas-left-out', folders: atlasLeft.folders, hits: atlasLeft.hits });
+  // Kit v58.1 (D-706 A, SEC-05): scripts in _astro/ that no page reaches. Reported here; not yet a
+  // failure, because a release still has the chunks of features it leaves out (the Mushaf page
+  // script and tools, the Tafseer view, the duas audio module): those follow in the next kit, and then
+  // any orphan fails the build.
+  const orphans = orphanChunks(join(outDir, 'site'));
+  log({ step: 'orphan-chunks', scripts: orphans.scripts, reached: orphans.reached, orphans: orphans.orphans });
   const bad0 = !bas.ok || audioBad || atlasBad || (atlasLeft !== null && (atlasLeft.folders.length > 0 || atlasLeft.hits.length > 0)) || (ahFiles !== null && !ahFiles.ok) || idStrings.length > 0 || idPages.hits.length > 0 || duasBad || (duasLeft !== null && (duasLeft.folders.length > 0 || duasLeft.hits.length > 0)) || citiesBad || creditBad || journeyBad || journeyLeak || (journeyCode !== null && (journeyCode.files.length > 0 || journeyCode.hits.length > 0)) || mushBad || nFiles >= 20000 || (lettersScan?.hits.length ?? 0) > 0 || reports.some((r) => r.mismatches.length || r.refErrors.length || r.equal !== src.list.length) || js.hits > 0;
 
   // 6. Local Worker entry and configs.

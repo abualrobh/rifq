@@ -130,3 +130,35 @@ test('D-690 A: the Atlas exemption covers exactly atlasGroupProphets and atlasPr
   assert.ok(names(repo('d690-other-file', { 'src/core/strings.ts': 'export const s = 1;\n', 'src/core/other.ts': `const a = {\n  atlasGroupProphets: '${n1}',\n};\n` })).length > 0, 'the key in another file is not exempt');
   assert.ok(names(repo('d690-free-text', { 'src/core/strings.ts': `// atlasGroupProphets: '${n1}'\nconst a = {\n  note: 'x ${n1} y',\n};\n` })).length > 0, 'the word outside the key line still fails');
 });
+
+// D-707 A (SEC-06): a saved duas audio file must have the size the D-510 check recorded; another size
+// is refused and nothing is stored. Made-up URLs and bodies.
+test('D-707 A: saveFiles stores a file only when its size equals the recorded size; null keeps the old behaviour', async () => {
+  const { saveFiles } = await import('../../src/core/duas-audio-save.ts');
+  const mem = () => { const m = new Map<string, Response>(); return { m, match: async (k: string) => m.get(k), put: async (k: string, r: Response) => { m.set(k, r); } }; };
+  const body = new Uint8Array(10);
+  const f = (async () => new Response(body, { headers: { 'content-type': 'audio/mpeg' } })) as unknown as typeof fetch;
+  const base = { fetch: f, online: () => true, cancelled: () => false, progress: () => undefined };
+  const ok = mem();
+  assert.deepEqual(await saveFiles({ ...base, cache: ok, urls: ['https://a.test/1.mp3'], sizes: [10] }), { ok: true, stored: ['https://a.test/1.mp3'] });
+  const r = ok.m.get('https://a.test/1.mp3')!;
+  assert.equal(r.headers.get('content-length'), '10');
+  assert.equal(r.headers.get('content-type'), 'audio/mpeg');
+  assert.equal((await r.arrayBuffer()).byteLength, 10);
+  const bad = mem();
+  assert.deepEqual(await saveFiles({ ...base, cache: bad, urls: ['https://a.test/1.mp3', 'https://a.test/2.mp3'], sizes: [11, 10] }), { ok: false, error: 'failed', stored: [] });
+  assert.equal(bad.m.size, 0, 'nothing stored');
+  const none = mem();
+  assert.ok((await saveFiles({ ...base, cache: none, urls: ['https://a.test/1.mp3'], sizes: [null] })).ok, 'no recorded size: stored as before');
+  assert.ok((await saveFiles({ ...base, cache: mem(), urls: ['https://a.test/1.mp3'] })).ok, 'no sizes given: stored as before');
+});
+
+test('D-706 A: orphanChunks follows HTML references, static and dynamic imports and preload lists; the rest are orphans', async () => {
+  const { orphanChunks } = await import('../../scripts/orphan-chunks.ts');
+  const d = mkdtempSync(join(tmpdir(), 'rifq-orph-'));
+  mkdirSync(join(d, '_astro')); mkdirSync(join(d, 'x'));
+  writeFileSync(join(d, 'x', 'index.html'), '<script type="module" src="/_astro/page.A.js"></script><astro-island component-url="/_astro/Island.B.js"></astro-island>');
+  writeFileSync(join(d, '_astro', 'page.A.js'), 'import{a}from"./dep.C.js";const m=["_astro/lazy.D.js"];import("./dyn.E.js")');
+  for (const f of ['Island.B.js', 'dep.C.js', 'lazy.D.js', 'dyn.E.js', 'Dev.F.js']) writeFileSync(join(d, '_astro', f), 'export{}');
+  assert.deepEqual(orphanChunks(d), { scripts: 6, reached: 5, orphans: ['_astro/Dev.F.js'] });
+});
