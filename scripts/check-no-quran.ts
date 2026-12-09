@@ -208,7 +208,13 @@ export const SOURCE_NAME_EXEMPTION: NameExemption = { file: 'src/core/strings.ts
 // is the everyday word that is also the name of surah 62. On the lines of this one key only, and for
 // surah 62 only, the surah-name checks do not report; every other check still runs on those lines.
 export const JUMUAH_NAME_EXEMPTION: NameExemption = { file: 'src/core/strings.ts', keys: ['prayerJumuah'], surahs: [62] };
-export const NAME_EXEMPTIONS: readonly NameExemption[] = [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION, JUMUAH_NAME_EXEMPTION];
+// D-690 A (Hamzeh, 2026-12-07, reviewed exception, done the same way as D-406 A, D-518 A and D-624):
+// exactly two approved Atlas interface strings (RQ-015 v0.2 §10.2, B-09 D-674), atlasGroupProphets and
+// atlasProphetsSourceItem, use the everyday word for "the prophets", which is also the name of surah 21.
+// On the lines of these two keys only, and for surah 21 only, the surah-name checks do not report;
+// every other check still runs on those lines, and the word stays blocked in every other key and file.
+export const ATLAS_NAME_EXEMPTION: NameExemption = { file: 'src/core/strings.ts', keys: ['atlasGroupProphets', 'atlasProphetsSourceItem'], surahs: [21] };
+export const NAME_EXEMPTIONS: readonly NameExemption[] = [SURAH_NAME_EXEMPTION, SOURCE_NAME_EXEMPTION, JUMUAH_NAME_EXEMPTION, ATLAS_NAME_EXEMPTION];
 export function exemptLines(rel: string, text: string, ex: NameExemption = SURAH_NAME_EXEMPTION): Set<number> {
   const out = new Set<number>();
   if (rel !== ex.file) return out;

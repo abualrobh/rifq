@@ -1,0 +1,10 @@
+---
+// Kit v58 (RQ-015 §5.3, D-629 A): one page per named place with naming ayat, only with --atlas.
+import AtlasPlace from '../components/atlas/AtlasPlace.astro';
+import { atlas } from '../lib/atlas';
+export function getStaticPaths() {
+  return (atlas?.places ?? []).filter((p) => p.n > 0).map((p) => ({ params: { id: String(p.id) }, props: { id: p.id } }));
+}
+const { id } = Astro.props as { id: number };
+---
+<AtlasPlace lang="en" id={id} />

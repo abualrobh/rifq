@@ -1,0 +1,102 @@
+---
+// Kit v58 (RQ-015 §4, RV1 to RV4, D-656 A, D-663 A, D-665 A): /dev/atlas-check/, development builds
+// with --atlas only, behind the password gate. Developer text in English (not in B-09, RV4).
+// - Prophets: one section per prophet in Hamzeh's order: his examples (flagged when not found among the
+//   hits, AT5), the proposed name forms with an "approve forms" control (D-663), and every hit as a
+//   card: the reference, the ayah from RIFQ's approved file with the matched word underlined (markup
+//   around whole words, the characters unchanged; only where the plain and the Uthmani spellings have
+//   the same number of words), the form matched, and Keep / Remove.
+// - Places: each place as parsed, with kind, pin and links, and the D-628 A changes marked. Confirm only.
+// Choices stay on the device (localStorage) and the export is text free (client/atlas-review.ts).
+import Layout from '../layouts/Layout.astro';
+import { splitAyahNumber } from '../../core/ayah-number.ts';
+import { hitAyat } from '../../core/atlas.ts';
+import { lettersOnlyWords } from '../../core/tafseer-quotes.ts';
+import { atlas } from '../lib/atlas';
+import { surahs } from '../lib/data';
+import { textHash } from '../lib/text-hash';
+const v = atlas!;
+const r = v.review!;
+const ayahOf = (s: number, a: number) => surahs[s - 1]?.items.find((x) => x.aya_no === a) ?? null;
+type Tok = { text: string; on: boolean };
+// The Uthmani head as tokens, a word token marked when its letters-only word index is in `on`.
+function marked(text: string, on: Set<number>): Tok[] {
+  const out: Tok[] = [];
+  let w = 0;
+  for (const part of text.split(/(\s+)/)) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) { out.push({ text: part, on: false }); continue; }
+    const n = lettersOnlyWords(part).length;
+    out.push({ text: part, on: Array.from({ length: n }, (_, i) => w + i).some((i) => on.has(i)) });
+    w += n;
+  }
+  return out;
+}
+function card(id: number, s: number, a: number, from?: { s: number; a: number; form: string; word: number }[]) {
+  const ay = ayahOf(s, a)!;
+  const hits = (from ?? r.prophets.find((p) => p.id === id)!.hits).filter((h) => h.s === s && h.a === a);
+  const plain = lettersOnlyWords(ay.aya_text_emlaey ?? '').length, uth = lettersOnlyWords(ay.aya_text).length;
+  const aligned = plain === uth;
+  const on = new Set<number>(aligned ? hits.flatMap((h) => Array.from({ length: h.form.split(' ').length }, (_, i) => h.word + i)) : []);
+  const x = splitAyahNumber(ay.aya_text);
+  return { ay, hits, aligned, toks: marked(x ? x.head : ay.aya_text, on), no: x?.no ?? null, mark: x?.mark ?? false };
+}
+const table = r.table;
+const added = (id: number, s: number, a: number) => table.add.some((x) => x.place === id && x.s === s && x.a === a);
+const runText = (l: { s: number; a: number; b: number }) => (l.a === l.b ? `${l.s}:${l.a}` : `${l.s}:${l.a}-${l.b}`);
+const totalHits = r.prophets.reduce((n, p) => n + hitAyat(p.hits).length, 0); // the review's hits (D-699 additions are decided)
+---
+<Layout lang="en" title="Atlas check (development)" alt="/dev/atlas-check/" inPlace={false}>
+  <div class="at-check" data-at-check data-data={r.dataSha} data-total={totalHits}>
+    <h1>Quran Atlas check</h1>
+    <p>Development page for the Atlas review (RQ-015 §4, D-656, D-663, D-665). Choices stay on this device. The export holds ids, references, keep/remove, the forms approval and fingerprints only.</p>
+    <dl class="src-dl" dir="ltr">
+      <dt>Candidates data</dt><dd><code>{r.dataSha}</code></dd>
+      {Object.entries(v.fingerprints).map(([f, h]) => <><dt>{f}</dt><dd><code>{h}</code></dd></>)}
+    </dl>
+    <p role="status" data-ar-status>Decided: 0 of {totalHits}</p>
+    <p class="at-check-acts"><button type="button" class="btn" data-ar-export>Export decisions</button> <button type="button" class="btn" data-ar-keep-all>Keep every undecided hit</button> <button type="button" class="btn" data-ar-clear>Clear my choices</button></p>
+    <h2>Prophets</h2>
+    {r.prophets.map((p) => { const meta = v.prophets.find((x) => x.id === p.id)!; const ayat = hitAyat(p.hits); return (
+      <details class="at-check-p" data-ar-prophet={p.id}>
+        <summary><span>{p.id}. </span><span lang="ar" dir="rtl">{meta.nameAr}</span> · <span data-ar-count={p.id}>{ayat.length} ayat</span></summary>
+        <p>Examples: {p.examples.map((x) => <code class={p.notFound.some((n) => n.s === x.s && n.a === x.a) ? 'at-flag' : ''}>{runText(x)}</code>)}{p.notFound.length > 0 && <strong data-ar-flag> · Not found as a named hit (shown to readers only if found and kept; D-657): {p.notFound.map(runText).join(', ')}</strong>}</p>
+        <p>Name forms matched ({p.forms.length}): <span lang="ar" dir="rtl">{p.forms.map((f) => <code class="at-form">{f}</code>)}</span></p>
+        <p><label><input type="checkbox" data-ar-forms={p.id} data-sha={p.formsSha} /> Approve these forms for {p.id}</label></p>
+        <ol class="at-check-hits">
+          {ayat.map((x) => { const c = card(p.id, x.s, x.a); return (
+            <li class="at-check-hit" data-ar-hit={`${p.id}:${x.s}:${x.a}`}>
+              <p><strong>{x.s}:{x.a}</strong> · form <code lang="ar" dir="rtl">{[...new Set(c.hits.map((h) => h.form))].join(' / ')}</code> · word {c.hits.map((h) => h.word + 1).join(', ')}{!c.aligned && ' · (word counts differ between the two spellings: not underlined)'}</p>
+              <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${x.s}:${x.a}`} data-h={textHash(c.ay.aya_text)}>{c.toks.map((k) => k.on ? <u>{k.text}</u> : k.text)}{c.no !== null && <span class={c.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{c.no}</span>}</p>
+              <p class="at-check-choice">
+                <label><input type="radio" name={`ar-${p.id}-${x.s}-${x.a}`} value="keep" data-ar-keep /> Keep</label>
+                <label><input type="radio" name={`ar-${p.id}-${x.s}-${x.a}`} value="remove" data-ar-remove /> Remove</label>
+              </p>
+            </li>); })}
+        </ol>
+        {/* D-699: forms added by Hamzeh's decision, with their hits; kept by that decision (no choice here). */}
+        {p.added.map((f) => <>
+          <p data-ar-added={p.id}>Form added by {f.decision} (Hamzeh's addition, kept): <code class="at-form" lang="ar" dir="rtl">{f.form}</code></p>
+          <ol class="at-check-hits">
+            {hitAyat(f.hits).map((x) => { const c = card(p.id, x.s, x.a, f.hits); return (
+              <li class="at-check-hit" data-ar-added-hit={`${p.id}:${x.s}:${x.a}`} data-choice="keep">
+                <p><strong>{x.s}:{x.a}</strong> · added form · word {c.hits.map((h) => h.word + 1).join(', ')} · kept by {f.decision}{!c.aligned && ' · (word counts differ between the two spellings: not underlined)'}</p>
+                <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${x.s}:${x.a}`} data-h={textHash(c.ay.aya_text)}>{c.toks.map((k) => k.on ? <u>{k.text}</u> : k.text)}{c.no !== null && <span class={c.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{c.no}</span>}</p>
+              </li>); })}
+          </ol>
+        </>)}
+      </details>); })}
+    <h2>Places</h2>
+    <p>As parsed from RIFQ's list with the D-628 A table ({table.decision}, {table.date}). Added ayat and context runs are marked. Excluded program hits: {table.exclude.map((x) => `${x.s}:${x.a} (place ${x.place})`).join(', ')}.</p>
+    <table class="at-check-places">
+      <thead><tr><th>Id</th><th>Name</th><th>Wording</th><th>Kind</th><th>Pin</th><th>Naming ayat</th><th>Context</th></tr></thead>
+      <tbody>
+        {v.places.map((p) => <tr data-ar-place={p.id}><td>{p.id}</td><td lang="ar" dir="rtl">{p.nameAr} / {p.nameEn}</td><td lang="ar" dir="rtl">{p.locationAr}</td><td>{p.kind}</td><td>{p.pin ?? '-'}</td>
+          <td>{p.links.filter((l) => l.role === 'names').map((l) => <code class={Array.from({ length: l.b - l.a + 1 }, (_, i) => l.a + i).some((a) => added(p.id, l.s, a)) ? 'at-flag' : ''}>{runText(l)}</code>)} ({p.n})</td>
+          <td>{p.links.filter((l) => l.role === 'context').map((l) => <code class="at-flag">{runText(l)}</code>)}</td></tr>)}
+      </tbody>
+    </table>
+    <p><label><input type="checkbox" data-ar-places /> Places confirmed as parsed</label></p>
+  </div>
+  <script>import '../client/atlas-review.ts';</script>
+</Layout>

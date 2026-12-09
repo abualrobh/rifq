@@ -18,3 +18,9 @@ export const ICON_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor"
 export function iconSvg(name: IconName): string {
   return `<svg class="hi hi-${name}" ${ICON_ATTRS}>${ICONS[name]}</svg>`;
 }
+
+// Kit v58 (D-636 A): the Atlas row's folded map, from the Atlas mockup (design/quran-atlas-2026-12-05).
+// Kit v58.1 (QA v58 FIND-IV): kept out of ICONS, which the Home island imports, so a build without the
+// Atlas has no trace of it in its JavaScript; only the Home page's server render uses it.
+export const ATLAS_ICON = '<path d="M3.5 6.2 9 4l6 2.2 5.5-2.2v13.8L15 20l-6-2.2-5.5 2.2z"/><path d="M9 4v13.8M15 6.2V20"/>';
+export const atlasIconSvg = () => `<svg class="hi hi-atlas" ${ICON_ATTRS}>${ATLAS_ICON}</svg>`;

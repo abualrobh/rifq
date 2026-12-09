@@ -1,0 +1,35 @@
+---
+// Kit v58 (RQ-015 §5.3, D-651, PL7, PL9): one place: the title (his name; English: the approved name),
+// locLabel with Hamzeh's wording (Arabic in <bdi lang="ar"> in English), ayatH with the naming ayat in
+// Mushaf order, then for places 22 and 26 the context group (ctxH, ctxNote) with ctxTag cards; the source
+// line (D-659).
+import Layout from '../../layouts/Layout.astro';
+import AtlasHead from './AtlasHead.astro';
+import AtlasCard from './AtlasCard.astro';
+import { t, type Lang } from '../../../core/strings.ts';
+import { atlas, placesPath, placePath, placeName, placeLoc } from '../../lib/atlas';
+interface Props { lang: Lang; id: number }
+const { lang, id } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const p = atlas!.places.find((x) => x.id === id)!;
+const names = p.links.filter((l) => l.role === 'names').sort((a, b) => a.s - b.s || a.a - b.a);
+const ctx = p.links.filter((l) => l.role === 'context');
+const title = placeName(lang, p);
+---
+<Layout lang={lang} title={`${title} - ${t(lang, 'atlasTitle')}`} alt={placePath(other, id)} tab="home" audioPage>
+  <div class="at-page" data-at-place-page={id}>
+    <AtlasHead lang={lang} back={placesPath(lang)} backLabel={t(lang, 'placesTitle')} title={title} titleLang={lang === 'ar' ? 'ar' : 'en'} />
+    <p class="at-loc-line" data-at-loc><span class="at-loc-label">{t(lang, 'locLabel')}</span>{(() => { const l = placeLoc(lang, p); return l.ar ? <bdi lang="ar" dir="rtl" data-at-loc-text>{l.text}</bdi> : <span data-at-loc-text>{l.text}</span>; })()}</p>
+    <section aria-labelledby="at-ayat-h">
+      <h2 id="at-ayat-h">{t(lang, 'ayatH')}</h2>
+      <ul class="at-cards" data-at-cards>{names.map((r) => <AtlasCard lang={lang} run={r} />)}</ul>
+    </section>
+    {ctx.length > 0 && <section aria-labelledby="at-ctx-h" data-at-ctx>
+      <h2 id="at-ctx-h">{t(lang, 'ctxH')}</h2>
+      <p class="hint">{t(lang, 'ctxNote')}</p>
+      <ul class="at-cards">{ctx.map((r) => <AtlasCard lang={lang} run={r} ctx />)}</ul>
+    </section>}
+    <p class="hint at-source" data-at-source>{t(lang, 'atlasListSource')}</p>
+  </div>
+  <script>import '../../client/atlas.ts';</script>
+</Layout>

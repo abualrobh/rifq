@@ -14,6 +14,7 @@ import { duasAudioOn } from '../lib/duas-audio';
 import { audioOn, tafseerOn, journeyOn, record } from '../lib/data';
 import { t, settingsPath, sourcesPath, prayerSettingsPath, type Lang } from '../../core/strings.ts';
 import { withoutDecisionIds } from '../../core/decision-ids.ts';
+import { atlas } from '../lib/atlas';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
@@ -47,6 +48,24 @@ const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" ar
     {duasAudioOn && <p data-src-duas-audio>{t(lang, 'duasAudioSourceItem')}</p>}
     <details data-src-duas-files><summary>{t(lang, 'duasSourcesLink')}</summary>
       <dl class="src-dl" dir="ltr">{Object.entries(duas.source.files).map(([f, h]) => <><dt>{f}</dt><dd><code>{h}</code></dd></>)}</dl>
+    </details>
+  </section>}
+  {/* Kit v58 (RQ-015 §5.5, SC1, D-640 A, D-659 A): the Atlas section after the duas source: one
+      sentence each for places and prophets, and a closed part with the review record as data (the
+      approval decision and date, the data fingerprints), the map credit (Natural Earth, via
+      world-atlas 2.0.2, ISC) and the GeoNames credit (D-405). Only in builds with the Atlas. */}
+  {atlas && <section class="set-sec src-atlas" aria-labelledby="src-atlas-h" data-src-atlas>
+    <h2 class="src-h" id="src-atlas-h">{t(lang, 'atlasTitle')}</h2>
+    <p data-src-atlas-places>{t(lang, 'atlasPlacesSourceItem')}</p>
+    <p data-src-atlas-prophets>{t(lang, 'atlasProphetsSourceItem')}</p>
+    <p data-src-atlas-ne>{t(lang, 'naturalEarthCredit')}</p>
+    <p data-src-atlas-geonames>{t(lang, 'atlasGeonamesCredit')}</p>
+    <details data-src-atlas-details><summary>{t(lang, 'atlasSourceDetails')}</summary>
+      <dl class="src-dl" dir="ltr">
+        {atlas.approval && <><dt>approval</dt><dd><code>{atlas.approval.decision} · {atlas.approval.date}</code></dd></>}
+        <dt>world-atlas</dt><dd><code>2.0.2 (ISC) · Natural Earth</code></dd>
+        {Object.entries(atlas.fingerprints).map(([f, h]) => <><dt>{f}</dt><dd><code>{h}</code></dd></>)}
+      </dl>
     </details>
   </section>}
   {journeyOn && <section class="set-sec src-prayer" aria-labelledby="src-prayer-h" data-src-prayer>

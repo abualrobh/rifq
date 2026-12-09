@@ -1,11 +1,12 @@
 ---
-// Private development pages (D-081 and the font check). Built only in development builds; on the
+// Private development pages (D-081 and the font check). Built only in development builds (kit v58.1,
+// D-706 A: injected only when not a release, astro.config.mjs devRoutes); on the
 // test site they sit behind the password gate like every other page. Not part of RIFQ.
-import Layout from '../../layouts/Layout.astro';
-import VerifyText from '../../islands/VerifyText.tsx';
-import QuoteCheck from '../../islands/QuoteCheck.tsx';
-import EnCoverage from '../../islands/EnCoverage.tsx';
-import { counts, dev, record, surahs, textCheck } from '../../lib/data';
+import Layout from '../layouts/Layout.astro';
+import VerifyText from '../islands/VerifyText.tsx';
+import QuoteCheck from '../islands/QuoteCheck.tsx';
+import EnCoverage from '../islands/EnCoverage.tsx';
+import { counts, dev, record, surahs, textCheck } from '../lib/data';
 // Kit v44: text-check only when the record names the D-045 development file to compare with (the
 // official record does); never in a release build (textCheck is null there).
 export const getStaticPaths = () => (dev ? [{ params: { tool: 'verify-text' } }, { params: { tool: 'font-check' } }, { params: { tool: 'clock' } }, { params: { tool: 'quote-check' } }, { params: { tool: 'tafseer-en-coverage' } }, ...(textCheck ? [{ params: { tool: 'text-check' } }] : [])] : []);
@@ -92,7 +93,7 @@ const rows = WANT.map(([s, a]) => surahs[s - 1]?.items[a - 1]).filter((x) => !!x
       </p>
       <p><a href="/">Home</a> · <a href="/daily/">Daily</a> · <a href="/en/">Home (English)</a></p>
       <script>
-        import { DEV_SHIFT_KEY, devNow, devShift } from '../../client/dev-clock.ts';
+        import { DEV_SHIFT_KEY, devNow, devShift } from '../client/dev-clock.ts';
         const out = document.querySelector('[data-clock-now]');
         const show = () => { if (out) out.textContent = `${devNow().toString()} (shift ${Math.round(devShift() / 60000)} min)`; };
         const set = (ms: number) => { try { if (ms) sessionStorage.setItem(DEV_SHIFT_KEY, String(ms)); else sessionStorage.removeItem(DEV_SHIFT_KEY); } catch { /* blocked */ } show(); };

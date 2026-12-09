@@ -1,0 +1,40 @@
+---
+// Kit v58 (RQ-015 §5.4, PR2 to PR5, D-634, D-660): one prophet: the title (name and honorific), then
+// every approved ayah in Mushaf order as cards (consecutive ayat as one run card, D-633). Past 10 cards
+// the rest are hidden by CSS once the inline script below marks the page (no JavaScript: all shown),
+// and atlasShowMore shows them (focus to the first new card); atlasShownOf says how many are shown.
+import Layout from '../../layouts/Layout.astro';
+import AtlasHead from './AtlasHead.astro';
+import AtlasCard from './AtlasCard.astro';
+import { prophetTitle } from '../../../core/atlas.ts';
+import { t, type Lang } from '../../../core/strings.ts';
+import { atlas, prophetsPath, prophetPath, prophetRuns } from '../../lib/atlas';
+interface Props { lang: Lang; id: number }
+const { lang, id } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const p = atlas!.prophets.find((x) => x.id === id)!;
+const title = prophetTitle(lang, p, t(lang, 'honorificPbuh'));
+const runs = prophetRuns(p);
+const FIRST = 10;
+const shownAyat = runs.slice(0, FIRST).reduce((n, r) => n + r.b - r.a + 1, 0);
+const total = p.ayat.length;
+const more = runs.length > FIRST;
+---
+<Layout lang={lang} title={`${title} - ${t(lang, 'atlasTitle')}`} alt={prophetPath(other, id)} tab="home" audioPage>
+  <div class="at-page" data-at-prophet-page={id}>
+    <AtlasHead lang={lang} back={prophetsPath(lang)} backLabel={t(lang, 'prophetsTitle')} title={title} titleLang={lang === 'ar' ? 'ar' : 'en'} />
+    <section aria-labelledby="at-ayat-h">
+      <h2 id="at-ayat-h">{t(lang, 'prophetAyatH')}</h2>
+      {more && <script is:inline>document.documentElement.setAttribute('data-at-more', '');</script>}
+      <ul class="at-cards" data-at-cards data-first={FIRST}>
+        {runs.map((r) => <AtlasCard lang={lang} run={r} />)}
+      </ul>
+      {more && <div class="at-more" data-at-more-box>
+        <p class="hint" role="status" data-at-shown data-label={t(lang, 'atlasShownOf', { k: '{k}', n: '{n}' })}>{t(lang, 'atlasShownOf', { k: shownAyat, n: total })}</p>
+        <button type="button" class="btn at-more-btn" data-at-more-btn>{t(lang, 'atlasShowMore', { n: total - shownAyat })}</button>
+      </div>}
+    </section>
+    <p class="hint at-source" data-at-source>{t(lang, 'atlasListSource')}</p>
+  </div>
+  <script>import '../../client/atlas.ts';</script>
+</Layout>

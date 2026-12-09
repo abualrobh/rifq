@@ -1510,3 +1510,96 @@ html:has(.set-jump) { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--
 .share-seg[hidden] { display: none; }
 .share-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
 .share-btns .btn { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .4rem; }
+/* @atlas:start (kit v58, RQ-015: the Quran Atlas; left out of builds without --atlas, astro.config.mjs, D-667) */
+:root { --at-sea: #CCDCD6; --at-land: #FBF9F3; --at-coast: #8FA39A; --at-pin: #174D3C; --at-ring: #FFFFFF; --at-region: #7A5A1E; }
+:root.dark { --at-sea: #0B1311; --at-land: #1A2A24; --at-coast: #4F665C; --at-pin: #7CC9AC; --at-ring: #0E1714; --at-region: #D9AE6E; }
+.at-page { display: flex; flex-direction: column; gap: var(--gap-card); }
+.at-page h2 { margin-block: calc(var(--gap-sec) - var(--gap-card)) var(--gap-head); }
+.at-page h3 { margin-block: .75rem .25rem; font-size: 1rem; }
+.at-head { display: flex; align-items: center; gap: .5rem; }
+.at-head .at-title { margin-block: .75rem; overflow-wrap: anywhere; min-width: 0; }
+.at-intro, .at-source, .at-loc-line { margin: 0; }
+.at-sec h2 { margin-block: .5rem var(--gap-head); }
+.at-rows { margin: 0; }
+.at-row-main { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.at-loc { color: var(--muted); font-weight: 400; font-size: .9rem; overflow-wrap: anywhere; }
+.at-loc-label { font-weight: 700; margin-inline-end: .35rem; }
+/* The Map / List toggle (D-649): two 44 px buttons; hidden without JavaScript, where both views show. */
+.at-toggle { display: none; gap: .5rem; }
+.at-places:not([data-view="both"]) .at-toggle { display: flex; }
+.at-places:not([data-view="both"]) .at-toggle { flex-wrap: wrap; }
+/* Kit v58.1 (FIND-IR, 300% page zoom): the two buttons wrap onto two lines rather than overflow. */
+.at-tg { min-height: 2.75rem; flex: 1 1 4rem; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.at-tg[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.at-places[data-view="map"] .at-listview { display: none; }
+.at-places[data-view="list"] .at-mapview { display: none; }
+.at-mapview, .at-listview, .at-nopin { display: flex; flex-direction: column; gap: var(--gap-card); }
+/* The map (D-643, D-645): the base map drawn left to right whatever the page direction; chips placed in % of the box. */
+.at-map { position: relative; border: 1px solid var(--line); border-radius: .875rem; overflow: hidden; background: var(--at-sea); direction: ltr; }
+.at-base { display: block; width: 100%; height: auto; }
+.at-land { fill: var(--at-land); stroke: var(--at-coast); stroke-width: 1.6; stroke-linejoin: round; }
+.at-lead { stroke: var(--at-pin); stroke-width: 2.5; }
+.at-dot { fill: var(--at-pin); stroke: var(--at-ring); stroke-width: 4; }
+.at-chip { position: absolute; transform: translate(0, -50%); display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; box-sizing: border-box; padding: 0 .7rem; border-radius: 22px; border: 2px solid var(--at-pin); background: var(--surface); color: var(--fg); font: inherit; font-size: .9rem; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgb(0 0 0 / .18); cursor: pointer; }
+.at-chip-l { transform: translate(-100%, -50%); }
+.at-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.at-chip[aria-expanded="true"] { background: var(--primary); color: var(--on-primary); }
+.at-n { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .3rem; box-sizing: border-box; border-radius: .7rem; background: var(--primary); color: var(--on-primary); font-size: .8rem; }
+.at-big-note { display: none; margin: 0; }
+/* D-648: at large interface text the chips and lines hide and bigNote points to the list. */
+:root.rifq-big .at-chip, :root.rifq-big .at-lead { display: none; }
+:root.rifq-big .at-big-note { display: block; }
+/* Kit v58.1 (QA v58 FIND-IR, PL3): the same when the chips would cross the map's edge or overlap,
+   measured after layout (page zoom keeps the root text size; the inline script on the page sets it). */
+[data-at-dots] .at-chip, [data-at-dots] .at-lead { display: none; }
+[data-at-dots] .at-big-note { display: block; }
+.at-egypt { margin: 0; display: flex; align-items: center; gap: .75rem; }
+.at-map-mini { flex: none; width: 4.5rem; height: auto; border: 1px solid var(--line); border-radius: .5rem; background: var(--at-sea); }
+.at-egypt-path { fill: color-mix(in srgb, var(--at-region) 22%, transparent); stroke: var(--at-region); stroke-width: 9; stroke-dasharray: 18 12; }
+.at-egypt figcaption { margin: 0; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+/* Kit v58.1 (QA v58 FIND-IT): at large text the caption goes under the small map, full width. */
+:root.rifq-big .at-egypt { flex-direction: column; align-items: flex-start; }
+:root.rifq-big .at-egypt figcaption { flex: none; width: 100%; }
+.at-grp { display: flex; flex-direction: column; gap: .25rem; }
+.at-grp .hint { margin: 0; }
+.at-pin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.at-pin-list p { margin: 0 0 .35rem; }
+.at-open { display: inline-flex; align-items: center; min-height: 2.75rem; }
+/* The ayah cards (AY1, AY2): reference, the whole ayah at the reader's size, Play and Share. */
+.at-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-card); }
+.at-card article { display: flex; flex-direction: column; gap: .5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); overflow-wrap: anywhere; }
+.at-ctx article { border-style: dashed; }
+.at-ref { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-weight: 700; }
+.at-ref a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.at-tag { display: inline-block; padding: .1rem .5rem; border: 1px dashed var(--muted); border-radius: .5rem; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.at-q { margin: 0; }
+.at-q .ayah { margin: 0; }
+.at-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.at-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.at-btn[data-pending] { visibility: hidden; }
+.at-btn .at-ic-pause { display: none; }
+.at-btn[aria-pressed="true"] { background: var(--selected); border-color: var(--link); }
+.at-btn[aria-pressed="true"] .at-ic-play { display: none; }
+.at-btn[aria-pressed="true"] .at-ic-pause { display: block; }
+/* Show more (D-634): past the first 10 cards on a prophet's page, until «atlasShowMore». */
+:root[data-at-more] [data-at-prophet-page] .at-cards > .at-card:nth-child(n+11) { display: none; }
+:root:not([data-at-more]) .at-more-btn { display: none; }
+.at-more { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.at-more .hint { margin: 0; }
+.at-more-btn { min-height: 2.75rem; }
+/* The development review page (/dev/atlas-check/, D-665). */
+.at-check { display: flex; flex-direction: column; gap: .75rem; }
+.at-check-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.at-check-p { border: 1px solid var(--line); border-radius: .875rem; padding: .5rem 1rem; background: var(--surface); }
+.at-check-p summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.at-check-hits { padding-inline-start: 1.25rem; display: flex; flex-direction: column; gap: .75rem; }
+.at-check-hit[data-choice="remove"] { opacity: .6; }
+.at-check-hit .ayah u { text-decoration-thickness: 2px; text-underline-offset: .35em; }
+.at-check-choice { display: flex; gap: 1rem; }
+.at-check-choice label { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .35rem; }
+.at-form { margin-inline-end: .5rem; }
+.at-flag { outline: 2px solid var(--alert); outline-offset: 1px; }
+.at-check-places { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.at-check-places :is(th, td) { border: 1px solid var(--line); padding: .25rem .4rem; vertical-align: top; }
+@media (forced-colors: active) { .at-chip { border-color: ButtonText; } .at-dot { fill: CanvasText; } .at-lead { stroke: CanvasText; } }
+/* @atlas:end */

@@ -25,10 +25,20 @@ export function mount(): void {
     if (hold) return;
     if (atEnd) { select(links.length - 1); return; }
     const y = lineY();
+    // Kit v58.1 (D-698 A made the Data group shorter): each group is current from the scroll position
+    // where its heading reaches the line. Near the end of the page, where the last headings cannot
+    // reach it (or only for a few pixels), these positions are moved up so the last group starts at
+    // the end and each group before it has at least 80 px of scrolling (SG2: every group in turn).
+    const sy = scrollY, max = root.scrollHeight - innerHeight;
+    const at = heads.map((h) => sy + h.getBoundingClientRect().top - y);
+    let limit = max;
+    for (let i = at.length - 1; i >= 0; i--) { at[i] = Math.min(at[i], limit); limit = at[i] - 80; }
     let cur = 0;
-    heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= y + 2) cur = i; });
+    at.forEach((v, i) => { if (sy >= v - 2) cur = i; });
     select(cur);
   };
+  let raf = 0;
+  const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
   const size = () => {
     root.style.setProperty('--set-bar-h', `${bar.offsetHeight}px`);
     bar.classList.toggle('set-jump-flat', bar.offsetHeight > innerHeight * 0.2);
@@ -68,6 +78,7 @@ export function mount(): void {
   bar.addEventListener('click', onClick);
   for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, onUser, { passive: true });
   addEventListener('resize', size);
+  addEventListener('scroll', onScroll, { passive: true });
   // A page opened at a group (a link such as jnSettingsLink, D-605): its heading gets focus, and its
   // link is selected (JS8).
   const fromHash = location.hash ? document.getElementById(location.hash.slice(1)) : null;
@@ -80,5 +91,5 @@ export function mount(): void {
       if (i >= 0) { select(i); clearTimeout(hold); hold = -1; }
     });
   } else update();
-  cleanup = () => { io.disconnect(); end.remove(); bar.removeEventListener('click', onClick); for (const ev of ['wheel', 'touchmove', 'keydown']) removeEventListener(ev, onUser); removeEventListener('resize', size); cleanup = null; };
+  cleanup = () => { io.disconnect(); end.remove(); bar.removeEventListener('click', onClick); for (const ev of ['wheel', 'touchmove', 'keydown']) removeEventListener(ev, onUser); removeEventListener('resize', size); removeEventListener('scroll', onScroll); cleanup = null; };
 }

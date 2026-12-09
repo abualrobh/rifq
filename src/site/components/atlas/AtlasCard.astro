@@ -1,0 +1,33 @@
+---
+// Kit v58 (RQ-015 CD1, D-633): one Atlas ayah card: the reference link to the reader at the ayah, the
+// whole ayah or run from RIFQ's approved file exactly as the reader renders it (its number, D-068;
+// data-h for the share check, FIND-GS), Play with the reader's reciter (one ayah or the run, stopping
+// at its end) and Share as image. A context card (D-651) carries a text tag. Buttons stay hidden with
+// their room kept until the Atlas script runs (no dead control without JavaScript).
+import { splitAyahNumber } from '../../../core/ayah-number.ts';
+import { t, ayahPath, type Lang } from '../../../core/strings.ts';
+import { textHash } from '../../lib/text-hash';
+import { ayatOf, surahName, surahCount, type Run } from '../../lib/atlas';
+import { audioOn } from '../../lib/data';
+interface Props { lang: Lang; run: Run; ctx?: boolean }
+const { lang, run, ctx = false } = Astro.props;
+const name = surahName(lang, run.s);
+const ab = run.a === run.b ? String(run.a) : `${run.a}–${run.b}`;
+const ref = t(lang, 'duaRef', { surah: name, a: ab });
+const ayat = ayatOf(run.s, run.a, run.b);
+const play = run.a === run.b ? t(lang, 'playAyah', { a: run.a }) : t(lang, 'playRun', { a: run.a, b: run.b });
+---
+<li class={ctx ? 'at-card at-ctx' : 'at-card'} data-at-card data-s={run.s} data-a={run.a} data-b={run.b}>
+  <article aria-labelledby={`at-r-${run.s}-${run.a}`}>
+    <p class="at-ref">{ctx && <span class="at-tag" data-at-ctx-tag>{t(lang, 'ctxTag')}</span>}<a id={`at-r-${run.s}-${run.a}`} href={ayahPath(lang, run.s, run.a)} data-at-ref>{ref}</a></p>
+    <blockquote class="at-q" lang="ar" dir="rtl" translate="no" data-at-q>
+      {ayat.map((a) => { const x = splitAyahNumber(a.aya_text); return x
+        ? <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{x.head}<span class={x.mark ? 'ayah-no ayah-mark' : 'ayah-no'}>{x.no}</span></p>
+        : <p class="ayah" lang="ar" dir="rtl" translate="no" data-r={`${a.sora}:${a.aya_no}`} data-h={textHash(a.aya_text)}>{a.aya_text}</p>; })}
+    </blockquote>
+    <div class="at-actions">
+      {audioOn && <button type="button" class="btn icon-btn at-btn" data-at-play data-s={run.s} data-a={run.a} data-b={run.b} data-count={surahCount(run.s)} data-name-ar={surahName('ar', run.s)} data-name-en={surahName('en', run.s)} data-label-play={play} aria-label={play} aria-pressed="false" data-pending tabindex="-1"><svg class="at-ic-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg><svg class="at-ic-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg></button>}
+      <button type="button" class="btn icon-btn at-btn" data-at-share data-s={run.s} data-a={run.a} data-b={run.b} data-name={name} aria-label={`${t(lang, 'shareImage')}: ${ref}`} data-pending tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5h14V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+    </div>
+  </article>
+</li>

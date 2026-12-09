@@ -1,0 +1,13 @@
+---
+// Kit v58: the head of an Atlas page: a back link (D-630 pattern of the duas pages), the h1, and in
+// development builds with draft data the draft note (atlasDevNote, the duasDevNote wording, RQ-015 §10.2).
+import { t, type Lang } from '../../../core/strings.ts';
+import { atlas } from '../../lib/atlas';
+interface Props { lang: Lang; back: string; backLabel: string; title: string; titleLang?: string }
+const { lang, back, backLabel, title, titleLang } = Astro.props;
+---
+{atlas?.draft && <p class="banner at-dev-note" role="note" data-at-dev-note>{t(lang, 'atlasDevNote')}</p>}
+<div class="at-head">
+  <a class="btn icon-btn rh-back" href={back} aria-label={backLabel} title={backLabel} data-at-back><svg class="rh-dir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+  <h1 class="home-title at-title" tabindex="-1" id="at-h1" lang={titleLang} data-at-title>{title}</h1>
+</div>

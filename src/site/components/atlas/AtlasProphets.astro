@@ -1,0 +1,27 @@
+---
+// Kit v58 (RQ-015 §5.4, PR1, D-662, D-671, D-673): the 25 prophets of Hamzeh's list in his order,
+// each row the name and honorific (Arabic as he wrote them; English: the approved name with "(PBUH)",
+// or the sign unchanged) and the count of approved ayat.
+import Layout from '../../layouts/Layout.astro';
+import AtlasHead from './AtlasHead.astro';
+import { prophetTitle } from '../../../core/atlas.ts';
+import { t, type Lang } from '../../../core/strings.ts';
+import { atlas, atlasPath, prophetsPath, prophetPath } from '../../lib/atlas';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const v = atlas!;
+const pbuh = t(lang, 'honorificPbuh');
+const chev = '<svg class="br-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+const list = v.prophets.filter((p) => p.ayat.length > 0);
+---
+<Layout lang={lang} title={`${t(lang, 'prophetsTitle')} - ${t(lang, 'atlasTitle')}`} alt={prophetsPath(other)} tab="home">
+  <div class="at-page" data-at-prophets>
+    <AtlasHead lang={lang} back={atlasPath(lang)} backLabel={t(lang, 'atlasBackToIndex')} title={t(lang, 'prophetsTitle')} />
+    <p class="at-intro">{t(lang, 'prophetsIntro')}</p>
+    <ul class="browse-rows at-rows" data-at-prophet-list>
+      {list.map((p) => <li><a href={prophetPath(lang, p.id)} data-at-prophet={p.id}><span lang={lang === 'ar' ? 'ar' : 'en'}>{prophetTitle(lang, p, pbuh)}</span><span class="br-n"><bdi dir="ltr">{p.ayat.length}</bdi></span><Fragment set:html={chev} /></a></li>)}
+    </ul>
+    <p class="hint at-source" data-at-source>{t(lang, 'atlasListSource')}</p>
+  </div>
+</Layout>

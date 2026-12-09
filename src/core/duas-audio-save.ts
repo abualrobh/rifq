@@ -22,8 +22,12 @@ export type SaveError = 'network' | 'quota' | 'failed' | 'cancel';
 export type SaveOutcome = { ok: true; stored: string[] } | { ok: false; error: SaveError; stored: string[] };
 type CacheLike = { match(k: string): Promise<Response | undefined>; put(k: string, r: Response): Promise<void> };
 
+// Kit v58.1 (D-707 A, security review SEC-06): sizes[i] is the byte size the D-510 check recorded for
+// urls[i] (from audio-map.json). A file whose body has another size is refused (not stored; the save
+// stops as failed), so a changed or substituted file is never kept. A file with no recorded size
+// (null) is stored as before.
 export async function saveFiles(o: {
-  cache: CacheLike; urls: string[]; fetch: typeof fetch; online: () => boolean | Promise<boolean>; cancelled: () => boolean;
+  cache: CacheLike; urls: string[]; sizes?: (number | null)[]; fetch: typeof fetch; online: () => boolean | Promise<boolean>; cancelled: () => boolean;
   progress: (n: number, m: number) => void;
 }): Promise<SaveOutcome> {
   const stored: string[] = [];
@@ -42,6 +46,14 @@ export async function saveFiles(o: {
     // AC125: an opaque response cannot be read into a blob: never stored.
     if (res.type === 'opaque' || res.type === 'opaqueredirect') return { ok: false, error: 'failed', stored };
     if (!res.ok) return { ok: false, error: 'network', stored };
+    const want = o.sizes?.[i] ?? null;
+    if (want !== null) {
+      let body: Blob;
+      try { body = await res.blob(); } catch { return { ok: false, error: 'network', stored }; }
+      if (o.cancelled()) return { ok: false, error: 'cancel', stored };
+      if (body.size !== want) return { ok: false, error: 'failed', stored };
+      res = new Response(body, { status: 200, headers: { 'content-type': res.headers.get('content-type') ?? 'audio/mpeg', 'content-length': String(body.size) } });
+    }
     try { await o.cache.put(u, res); }
     catch (e) { return { ok: false, error: (e as Error)?.name === 'QuotaExceededError' ? 'quota' : 'network', stored }; }
     stored.push(u);

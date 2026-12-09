@@ -1,0 +1,97 @@
+---
+// Kit v58 (RQ-015 §5.3, D-642 to D-650, PL1 to PL6, PL8, PL9, AY1, AY2): the places page.
+// - Map / List toggle (two buttons, aria-pressed), Map first, not saved (D-649). Without JavaScript
+//   both views show (the toggle stays hidden); with it, the inline script below marks the page before
+//   the first paint so only the map shows.
+// - Map: the base map inline (Natural Earth land, D-643; no image request), dots and leader lines
+//   (aria-hidden), and one 44 px chip per pin (a button named pinSr, with a count badge on a shared pin,
+//   D-645), placed by CSS classes written here from the pins' map positions (inline style, hashed in
+//   the CSP). At large interface text the chips hide and bigNote points to the list (D-648).
+// - A pin opens its card (a dialog, D-650): the places there, each with its name, Hamzeh's wording,
+//   approxPin where the pin is approximate (D-644), and openAyat with the naming-ayat count (D-664).
+// - Under the map: mapNote and «places without a pin» (noPinTitle), grouped as region (Egypt's dashed
+//   outline with egyptOutline beside place 10 only, D-647), not on the map yet (place 23, D-646), disputed.
+// - List: all 26 in four groups, each row name, wording, count and a chevron to the place page.
+// English: approved English names and locations (atlasLoc, D-715).
+import Layout from '../../layouts/Layout.astro';
+import AtlasHead from './AtlasHead.astro';
+import AtlasGroup from './AtlasGroup.astro';
+import { t, type Lang, type Key } from '../../../core/strings.ts';
+import { atlas, atlasPath, placesPath, placePath, placeGroups, placeName, placeLoc } from '../../lib/atlas';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const v = atlas!;
+const g = placeGroups(v);
+const sep = lang === 'ar' ? String.fromCharCode(0x60c) + ' ' : ', '; // the Arabic comma
+const W = v.map.W, H = v.map.H;
+const pinsN2S = [...v.pins].sort((a, b) => b.lat - a.lat);
+const at = (pin: string) => v.places.filter((p) => p.pin === pin);
+const city = (k: string) => t(lang, k as Key);
+// The chips' places: positions in % of the map box; the leader line runs from the dot to the chip's anchor.
+const ax = (p: typeof v.pins[number]) => p.x + (p.side === 'l' ? -p.dx : p.dx);
+const css = v.pins.map((p) => `.at-chip-${p.id}{left:${ax(p)}%;top:${p.y + p.dy}%}`).join('');
+const lead = (p: typeof v.pins[number]) => ({ x1: (p.x / 100) * W, y1: (p.y / 100) * H, x2: (ax(p) / 100) * W, y2: ((p.y + p.dy) / 100) * H });
+---
+<Layout lang={lang} title={`${t(lang, 'placesTitle')} - ${t(lang, 'atlasTitle')}`} alt={placesPath(other)} tab="home">
+  <div class="at-page at-places" data-at-places data-view="both">
+    <AtlasHead lang={lang} back={atlasPath(lang)} backLabel={t(lang, 'atlasBackToIndex')} title={t(lang, 'placesTitle')} />
+    <p class="at-intro">{t(lang, 'placesIntro')}</p>
+    <style is:inline set:html={css}></style>
+    <div class="at-toggle" role="group" aria-label={t(lang, 'viewLabel')} data-at-toggle>
+      <button type="button" class="btn at-tg" aria-pressed="true" data-at-view="map">{t(lang, 'viewMap')}</button>
+      <button type="button" class="btn at-tg" aria-pressed="false" data-at-view="list">{t(lang, 'viewList')}</button>
+    </div>
+    <script is:inline>(function(){var e=document.querySelector('[data-at-places]');if(e)e.setAttribute('data-view','map');})();</script>
+    <section class="at-mapview" data-at-mapview>
+      <div class="at-map" role="group" aria-label={t(lang, 'mapLabel')} data-at-map>
+        <svg class="at-base" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+          <path class="at-land" d={v.map.land} />
+          {v.pins.map((p) => { const l = lead(p); return <line class="at-lead" x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} />; })}
+          {v.pins.map((p) => <circle class="at-dot" cx={(p.x / 100) * W} cy={(p.y / 100) * H} r="13" />)}
+        </svg>
+        {pinsN2S.map((p) => { const pl = at(p.id); return pl.length > 0 && <button type="button" class={`at-chip at-chip-${p.side} at-chip-${p.id}`} aria-haspopup="dialog" aria-controls={`at-pin-${p.id}`} aria-label={t(lang, 'pinSr', { city: city(p.cityKey), names: pl.map((x) => placeName(lang, x)).join(sep) })} data-at-pin={p.id}><span>{placeName(lang, pl[0])}</span>{pl.length > 1 && <span class="at-n" aria-hidden="true"><bdi dir="ltr">{pl.length}</bdi></span>}</button>; })}
+      </div>
+      {/* Kit v58.1 (QA v58 FIND-IR, PL3): after layout, before the first paint, and again on resize,
+          on font load and when the map view is shown: a chip that would cross the map's side edge is
+          moved back inside it (FIND-IS: longer English names on narrow phones; its leader line still
+          ends under the chip); if a chip still crosses an edge or two chips overlap (narrow map, page
+          zoom, large text), the map shows dots only and bigNote points to the list (data-at-dots). Page zoom
+          (Safari aA) keeps the root text size, so the map's own layout decides, not the text size. */}
+      <script is:inline>(function(){function fit(){var r=document.querySelector('[data-at-places]'),m=r&&r.querySelector('[data-at-map]');if(!m)return;var cs=[].slice.call(m.querySelectorAll('[data-at-pin]'));r.removeAttribute('data-at-dots');cs.forEach(function(c){c.style.marginInlineStart='';c.style.marginLeft='';});var M=m.getBoundingClientRect();if(!M.width)return;cs.forEach(function(c){var b=c.getBoundingClientRect(),d=b.right>M.right?M.right-b.right:b.left<M.left?M.left-b.left:0;if(d)c.style.marginLeft=d+'px';});var bs=cs.map(function(c){return c.getBoundingClientRect();}),bad=bs.some(function(b){return b.left<M.left-0.5||b.right>M.right+0.5||b.top<M.top-0.5||b.bottom>M.bottom+0.5;});for(var i=0;i<bs.length&&!bad;i++)for(var j=i+1;j<bs.length;j++){var a=bs[i],b=bs[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom){bad=true;break;}}if(bad)r.setAttribute('data-at-dots','');}window.__rifqAtFit=fit;fit();if(!window.__rifqAtFitOn){window.__rifqAtFitOn=1;addEventListener('resize',function(){if(window.__rifqAtFit)window.__rifqAtFit();});if(document.fonts){document.fonts.ready.then(function(){if(window.__rifqAtFit)window.__rifqAtFit();});document.fonts.addEventListener('loadingdone',function(){if(window.__rifqAtFit)window.__rifqAtFit();});}}})();</script>
+      <p class="hint at-big-note" data-at-big-note>{t(lang, 'bigNote')}</p>
+      <p class="hint" data-at-map-note>{t(lang, 'mapNote')}</p>
+      {pinsN2S.map((p) => { const pl = at(p.id); return pl.length > 0 && <dialog class="sheet at-pin-card" id={`at-pin-${p.id}`} aria-labelledby={`at-pin-h-${p.id}`} data-at-pin-card={p.id}>
+        <div class="sheet-in">
+          <div class="sheet-head">
+            <h2 class="sheet-title" id={`at-pin-h-${p.id}`} tabindex="-1" data-at-pin-h>{pl.length > 1 ? t(lang, 'sheetPlacesH') : placeName(lang, pl[0])}</h2>
+            <button type="button" class="btn icon-btn sheet-close" aria-label={t(lang, 'close')} title={t(lang, 'close')} data-at-pin-close><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+          <ul class="at-pin-list">
+            {pl.map((x) => <li data-at-pin-place={x.id}>
+              {pl.length > 1 && <h3 class="at-name">{placeName(lang, x)}</h3>}
+              <p>{(() => { const l = placeLoc(lang, x); return l.ar ? <span class="at-loc" data-at-loc-text><bdi lang="ar" dir="rtl">{l.text}</bdi></span> : <span class="at-loc" data-at-loc-text>{l.text}</span>; })()}</p>
+              {x.kind === 'approx' && <p class="hint" data-at-approx>{t(lang, 'approxPin', { city: city(p.cityKey) })}</p>}
+              <p><a class="btn at-open" href={placePath(lang, x.id)} data-at-open={x.id}>{t(lang, 'openAyat', { n: x.n })}</a></p>
+            </li>)}
+          </ul>
+        </div>
+      </dialog>; })}
+      <section class="at-nopin" aria-labelledby="at-nopin-h" data-at-nopin>
+        <h2 id="at-nopin-h">{t(lang, 'noPinTitle')}</h2>
+        <AtlasGroup lang={lang} h="grpRegion" note={'grpRegionNote'} list={g.region} id="region-m" egypt />
+        <AtlasGroup lang={lang} h="grpApprox" note={'grpApproxNote'} list={g.approx} id="approx-m" />
+        <AtlasGroup lang={lang} h="grpDisputed" note={'grpDisputedNote'} list={g.disputed} id="disputed-m" />
+      </section>
+    </section>
+    <section class="at-listview" aria-labelledby="at-list-h" data-at-listview>
+      <h2 id="at-list-h" class="sr-only">{t(lang, 'viewList')}</h2>
+      <AtlasGroup lang={lang} h="grpOnMap" note={null} list={g.onMap} id="onmap" />
+      <AtlasGroup lang={lang} h="grpApprox" note={'grpApproxNote'} list={g.approx} id="approx" />
+      <AtlasGroup lang={lang} h="grpRegion" note={'grpRegionNote'} list={g.region} id="region" />
+      <AtlasGroup lang={lang} h="grpDisputed" note={'grpDisputedNote'} list={g.disputed} id="disputed" />
+    </section>
+    <p class="hint at-source" data-at-source>{t(lang, 'atlasListSource')}</p>
+  </div>
+  <script>import '../../client/atlas.ts';</script>
+</Layout>
