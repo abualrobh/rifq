@@ -1519,6 +1519,9 @@ html:has(.set-jump) { scroll-padding-top: calc(var(--header-h, 3.75rem) + var(--
 .at-head { display: flex; align-items: center; gap: .5rem; }
 .at-head .at-title { margin-block: .75rem; overflow-wrap: anywhere; min-width: 0; }
 .at-intro, .at-source, .at-loc-line { margin: 0; }
+/* Kit v58.2 (QA v58.1 FIND-IZ): the location line wraps anywhere (long English words at 200% text). */
+.at-loc-line { overflow-wrap: anywhere; }
+.at-loc-line [data-at-loc-text] { overflow-wrap: anywhere; }
 .at-sec h2 { margin-block: .5rem var(--gap-head); }
 .at-rows { margin: 0; }
 .at-row-main { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }

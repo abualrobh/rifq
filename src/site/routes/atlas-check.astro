@@ -76,7 +76,7 @@ const totalHits = r.prophets.reduce((n, p) => n + hitAyat(p.hits).length, 0); //
         </ol>
         {/* D-699: forms added by Hamzeh's decision, with their hits; kept by that decision (no choice here). */}
         {p.added.map((f) => <>
-          <p data-ar-added={p.id}>Form added by {f.decision} (Hamzeh's addition, kept): <code class="at-form" lang="ar" dir="rtl">{f.form}</code></p>
+          <p data-ar-added={p.id}>Form added by decision {f.decision}, kept: <code class="at-form" lang="ar" dir="rtl">{f.form}</code></p>
           <ol class="at-check-hits">
             {hitAyat(f.hits).map((x) => { const c = card(p.id, x.s, x.a, f.hits); return (
               <li class="at-check-hit" data-ar-added-hit={`${p.id}:${x.s}:${x.a}`} data-choice="keep">
