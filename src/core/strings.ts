@@ -725,7 +725,7 @@ const arDuas = {
   hisnSavedNone: 'لا توجد أدعية أو أذكار محفوظة على هذا الجهاز.',
   hisnUnavailable: 'لم يعد هذا العنصر في البيانات الحالية.',
   hisnLimit: 'بلغت الحد الأقصى وهو {max}. لم يتغير شيء.',
-  hisnSettingsCount: 'الأدعية والأذكار المحفوظة على هذا الجهاز: {n}',
+  hisnSettingsCount: 'الأدعية والأذكار المحفوظة: {n}', // kit v58.2 (D-733 B, D-735: review doc row 739)
   hisnClear: 'مسح الأدعية والأذكار المحفوظة',
   hisnClearTitle: 'مسح الأدعية والأذكار المحفوظة؟',
   hisnClearBody: 'ستُحذف من هذا الجهاز. لن تتغير علاماتك ولا التدبر ولا رحلتك.',
@@ -1409,7 +1409,7 @@ const enDuas: typeof arDuas = {
   hisnSavedNone: 'No duas or adhkar are saved on this device.',
   hisnUnavailable: 'This item is no longer in the current data.',
   hisnLimit: 'You reached the limit of {max}. Nothing changed.',
-  hisnSettingsCount: 'Duas and adhkar saved on this device: {n}',
+  hisnSettingsCount: 'Saved duas and adhkar: {n}', // kit v58.2 (D-733 B, D-735: row 739)
   hisnClear: 'Clear saved duas and adhkar',
   hisnClearTitle: 'Clear saved duas and adhkar?',
   hisnClearBody: 'They will be deleted from this device. Your bookmarks, reflections and journey do not change.',
@@ -1465,7 +1465,7 @@ const arDuasAudio = {
   duaStorageFull: "لا توجد مساحة كافية على هذا الجهاز. لم يُحفظ صوت الباب.",
   duaSaveFailed: "تعذّر حفظ صوت الباب.",
   duaSaveBlocked: "الحفظ على هذا الجهاز غير متاح في هذا المتصفح.",
-  duaAudioSettingsTitle: "الصوت المحفوظ",
+  duaAudioSettingsTitle: "الصوت المحفوظ للاستماع دون اتصال", // kit v58.2 (D-733 B, D-735: row 740)
   duaAudioSettingsCount: "أبواب محفوظة: {n} · الحجم: {size} ميغابايت",
   duaAudioClear: "إزالة الصوت المحفوظ",
   duaAudioClearTitle: "إزالة الصوت المحفوظ؟",
@@ -1506,7 +1506,7 @@ const enDuasAudio: typeof arDuasAudio = {
   duaStorageFull: "There is not enough space on this device. The chapter's audio was not saved.",
   duaSaveFailed: "The chapter's audio could not be saved.",
   duaSaveBlocked: "Saving on this device is not available in this browser.",
-  duaAudioSettingsTitle: "Saved audio",
+  duaAudioSettingsTitle: "Audio saved for offline listening", // kit v58.2 (D-733 B, D-735: row 740)
   duaAudioSettingsCount: "Saved chapters: {n} · Size: {size} MB",
   duaAudioClear: "Remove saved audio",
   duaAudioClearTitle: "Remove saved audio?",

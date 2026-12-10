@@ -136,7 +136,7 @@ for (const lang of ['ar', 'en'] as const) for (const z of [1.5, 2, 3]) {
 
 // Kit v58.1 (QA v58 FIND-IT, AY5): English at 200% text, 300 and 320 px: the Egypt caption wraps.
 for (const w of [300, 320]) {
-  test(`V58-12 (FIND-IT): English, 200% text, ${w} px: the Egypt caption wraps inside the page, no sideways scroll`, async ({ page }) => {
+  test(`V58-12 (FIND-IT, FIND-IZ): English, 200% text, ${w} px: the Egypt caption and every place page's location line wrap inside the page, no sideways scroll`, async ({ page }) => {
     await page.addInitScript(ROOT_200);
     await page.setViewportSize({ width: w, height: 700 });
     await page.goto('/en/atlas/places/');
@@ -146,6 +146,15 @@ for (const w of [300, 320]) {
     expect(cap.r).toBeLessThanOrEqual(w + 1);
     expect(cap.sw).toBeLessThanOrEqual(cap.cw + 1);
     await noOverflow(page);
+    // Kit v58.2 (QA v58.1 FIND-IZ): every English place page: the location line wraps, no sideways scroll.
+    for (const p of VIEW!.places.filter((x) => x.n > 0)) {
+      await page.goto(`/en/atlas/places/${p.id}/`);
+      const l = await page.locator('[data-at-loc]').evaluate((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, sw: e.scrollWidth, cw: e.clientWidth }; });
+      expect(l.l, `place ${p.id}`).toBeGreaterThanOrEqual(0);
+      expect(l.r, `place ${p.id}`).toBeLessThanOrEqual(w + 1);
+      expect(l.sw, `place ${p.id}: nothing cut`).toBeLessThanOrEqual(l.cw + 1);
+      await noOverflow(page);
+    }
   });
 }
 
